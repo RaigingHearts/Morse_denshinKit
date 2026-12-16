@@ -1,0 +1,148 @@
+# morse_denshin\morse-sound-generator\appconfig.py
+
+# 自分のコールサインとロケーションの設定
+MY_CALLSIGN = "KNFHTOR"
+MY_STATE = "NIIGATA"
+MY_CITY = "SADO"
+
+# 相手のコールサインリスト
+THEIR_CALLSIGN = ["コールサインを選択", "JIJJSNK", "KSMORST", "JPSKTSK", "MPTSLKT", "KSOSTSTT", "XUTSKVST"]
+
+# モールス信号の文字マッピング
+MORSE_TAB = {
+    'A': '.-',          'a': '.-',
+    'B': '-...',        'b': '-...',
+    'C': '-.-.',        'c': '-.-.',
+    'D': '-..',         'd': '-..',
+    'E': '.',           'e': '.',
+    'F': '..-.',        'f': '..-.',
+    'G': '--.',         'g': '--.',
+    'H': '....',        'h': '....',
+    'I': '..',          'i': '..',
+    'J': '.---',        'j': '.---',
+    'K': '-.-',         'k': '-.-',
+    'L': '.-..',        'l': '.-..',
+    'M': '--',          'm': '--',
+    'N': '-.',          'n': '-.',
+    'O': '---',         'o': '---',
+    'P': '.--.',        'p': '.--.',
+    'Q': '--.-',        'q': '--.-',
+    'R': '.-.',         'r': '.-.',
+    'S': '...',         's': '...',
+    'T': '-',           't': '-',
+    'U': '..-',         'u': '..-',
+    'V': '...-',        'v': '...-',
+    'W': '.--',         'w': '.--',
+    'X': '-..-',        'x': '-..-',
+    'Y': '-.--',        'y': '-.--',
+    'Z': '--..',        'z': '--..',
+    '0': '-----',       ',': '--..--',
+    '1': '.----',       '.': '.-.-.-',
+    '2': '..---',       '?': '..--..',
+    '3': '...--',       ';': '-.-.-.',
+    '4': '....-',       ':': '---...',
+    '5': '.....',       "'": '.----.',
+    '6': '-....',       '-': '-....-',
+    '7': '--...',       '/': '-..-.',
+    '8': '---..',       '(': '-.--.-',
+    '9': '----.',       ')': '-.--.-',
+    ' ': ' ',           '_': '..--.-',
+}
+
+# 定型句カテゴリとボタンの定義 
+"""
+indexnum(int)をつけた辞書をsorted(phrases_dict.items())で取り出すことで
+indexnumの順番でボタンの並びを固定する
+
+"indexnum(int'key')": tuple'value'("buttonlabel", "value"), 
+"""
+PHRASE_CATEGORIES = {
+    "基本定型句 (Basic Phrases)": {
+        1: ("全局呼出符号\nCQ (3回)", "CQ CQ CQ"),
+        2: ("個別呼出符号\nCP(3回)", "CP CP CP"),
+        3: ("～から\nDE", "DE"),
+        4: ("どうぞ\nPSE K", "PSE K"),
+        5: ("さようなら\nE E", "E E"),
+        6: ("Old Man\nOM", "OM"),
+        7: ("Yung Lady\nYL", "YL"),
+        8: ("よろしく\n73", "73"),
+        9: ("了解、送れ\nKN", "KN"),
+        10: ("受信\nR", "R"),
+        11: ("受信最良\nRST 599", "RST 599"),
+        12: ("受信最良の返答\n5NN", "5NN"),
+        13: ("無音発信\nスペース", " "),
+        # 14: (),
+        # 15: ("", ""),
+    },
+    "特殊符号": {
+        1: ("送信終了\nAR", "AR"),
+        2: ("区切り\nBT", "BT"),
+        3: ("ブレーク\nBK", "BK"),
+        4: ("サイニングオフ\nSK", "SK"),
+        5: ("通信完了\nVA", "VA"),
+        6: ("発信開始\nKA", "KA"),
+        7: ("終結符号\nK", "K"),
+        # 8: ("", ""),
+    },
+    "Q符号 (Q-Signals)": {
+        1: ("QRM\n(混信)", "QRM"),
+        2: ("QRN\n(雑音)", "QRN"),
+        3: ("QTH\n(発信場所)", "QTH"),
+        4: ("QSL\n(受信証明確認)", "QSL"),
+        5: ("QSO\n(対話交信)", "QSO"),
+        6: ("QRV\n(準備OK)", "QRV"),
+        7: ("QRT\n(送信中止)", "QRT"),
+        # 8: ("", ""),
+    },
+    "一般的な略語 (Common Abbreviations)": {
+        1: ("ES\n(and)", "ES"),
+        2: ("TU\n(Thank you)", "TU"),
+        3: ("HW\n(How copy?)", "HW"),
+        4: ("NR\n(Number)", "NR"),
+        5: ("GM\n(Good morning)", "GM"),
+        6: ("GA\n(Good afternoon)", "GA"),
+        7: ("GE\n(Good evening)", "GE"),
+        8: ("GD\n(Good day)", "GD"),
+        9: ("CU\n(See you)", "CU"),
+        10: ("GL\n(Good luck)", "GL"),
+        11: ("GN\n(Good night)", "GN"),
+        12: ("AS\n(Wait)", "AS"),
+        13: ("PSE\n(Please)", "PSE"),
+        14: ("FB\n(Fine Business)", "FB"),
+        15: ("WX\n(Weather)", "WX"),
+        16: ("BTR\n(Better)", "BTR"),
+        17: ("DX\n(Distance)", "DX"),
+        18: ("UR\n(Your)", "UR"),
+        19: ("AGN\n(Again)", "AGN"),
+        20: ("SRI\n(Sorry)", "SRI"),
+        21: ("TKS\n(Thanks)", "TKS"),
+        22: ("TNX\n(Thanks)", "TNX"),
+        23: ("TRX\n(Transceiver)", "TRX"),
+        24: ("PWR\n(Power)", "PWR"),
+        25: ("CBA\n(Call Book Address)", "CBA"),
+        # 26: ("", ""),
+    }
+}
+
+# 相手方のロケーション設定リスト
+STATE_VALUES = [
+    ("都道府県を選択", "None"), 
+    ("北海道", "HOKKAIDO"), ("青森県", "AOMORI"), ("岩手県", "IWATE"), ("宮城県", "MIYAGI"), ("秋田県", "AKITA"),
+    ("山形県", "YAMAGATA"), ("福島県", "FUKUSHIMA"), ("茨城県", "IBARAKI"), ("栃木県", "TOCHIGI"), ("群馬県", "GUNMA"),
+    ("埼玉県", "SAITAMA"), ("千葉県", "CHIBA"), ("東京都", "TOKYO"), ("神奈川県", "KANAGAWA"), ("新潟県", "NIIGATA"),
+    ("富山県", "TOYAMA"), ("石川県", "ISHIKAWA"), ("福井県", "FUKUI"), ("山梨県", "YAMANASHI"), ("長野県", "NAGANO"),
+    ("岐阜県", "GIFU"), ("静岡県", "SHIZUOKA"), ("愛知県", "AICHI"), ("三重県", "MIE"), ("滋賀県", "SHIGA"),
+    ("京都府", "KYOTO"), ("大阪府", "OSAKA"), ("兵庫県", "HYOGO"), ("奈良県", "NARA"), ("和歌山県", "WAKAYAMA"),
+    ("鳥取県", "TOTTORI"), ("島根県", "SHIMANE"), ("岡山県", "OKAYAMA"), ("広島県", "HIROSHIMA"), ("山口県", "YAMAGUCHI"),
+    ("徳島県", "TOKUSHIMA"), ("香川県", "KAGAWA"), ("愛媛県", "EHIME"), ("高知県", "KOCHI"), ("福岡県", "FUKUOKA"),
+    ("佐賀県", "SAGA"), ("長崎県", "NAGASAKI"), ("熊本県", "KUMAMOTO"), ("大分県", "OITA"), ("宮崎県", "MIYAZAKI"),
+    ("鹿児島県", "KAGOSHIMA"), ("沖縄県", "OKINAWA"),
+]
+
+CITY_VALUES = [
+    ("市区町村を選択", "None"), 
+    ("札幌市", "SAPPORO"), ("仙台市", "SENDAI"), ("さいたま市", "SAITAMA"), ("千葉市", "CHIBA"), ("横浜市", "YOKOHAMA"),
+    ("川崎市", "KAWASAKI"), ("相模原市", "SAGAMIHARA"), ("新潟市", "NIIGATA"), ("静岡市", "SHIZUOKA"), ("浜松市", "HAMAMATSU"),
+    ("名古屋市", "NAGOYA"), ("京都市", "KYOTO"), ("大阪市", "OSAKA"), ("堺市", "SAKAI"), ("神戸市", "KOBE"),
+    ("岡山市", "OKAYAMA"), ("広島市", "HIROSHIMA"), ("北九州市", "KITAKYUSHU"), ("福岡市", "FUKUOKA"), ("熊本市", "KUMAMOTO"),
+]
