@@ -429,19 +429,23 @@ class MorseTelegraphApp:
         """
         モールス信号の再生処理を別スレッドで行います。
         """
+        player = None
         try:
-            # 各再生ごとに新しいMorsePlayerインスタンスを作成
-            player = MorsePlayer(SAMPLERATE, FREQUENCY)
+            # 先に符号化し、未対応文字ではオーディオストリームを開かない
             morse_line = morse(message)
+            player = MorsePlayer(SAMPLERATE, FREQUENCY)
             play_morse_sequence(morse_line, player)
-            player.close() # 再生が完了するまでブロックし、ストリームを閉じる
             self.text_area.delete("1.0", tk.END) # 再生後、テキストエリアをクリア
             # messagebox.showinfo("再生完了", "モールス信号の再生が完了しました。")
         except Exception as e:
             messagebox.showerror("再生エラー", f"モールス信号の再生中にエラーが発生しました: {e}")
         finally:
-            # 再生ボタンを再度有効にする
-            self.master.after(0, self._enable_buttons) # GUIスレッドでボタンを有効化
+            try:
+                if player is not None:
+                    player.close() # 例外時もオーディオストリームを閉じる
+            finally:
+                # 再生ボタンを再度有効にする
+                self.master.after(0, self._enable_buttons) # GUIスレッドでボタンを有効化
 
     def _enable_buttons(self):
         """
