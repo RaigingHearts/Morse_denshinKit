@@ -152,5 +152,12 @@ class SharedMorseModelTests(unittest.TestCase):
                     self.model.encode_character(character)
 
 
+    def test_non_ascii_lookalikes_are_not_uppercase_normalized(self):
+        for character in ("ſ", "Ａ"):
+            with self.subTest(character=character):
+                with self.assertRaises(self.model.UnsupportedMorseCharacter):
+                    self.model.encode_character(character)
+
+
 if __name__ == "__main__":
     unittest.main()
