@@ -78,3 +78,29 @@ def encode_text(text):
             raise UnsupportedMorseCharacter(character, index)
 
     return result
+
+
+
+def encode_playback_sequence(text, letter_separator="\\001"):
+    """Encode text into the legacy flat sequence consumed by the audio players.
+
+    The sequence uses letter_separator between ordinary characters and a
+    literal space for a word boundary. Timing and audio output remain the
+    responsibility of the existing sender implementations.
+    """
+    patterns = encode_text(text)
+    sequence = []
+    previous_was_character = False
+
+    for pattern in patterns:
+        if pattern == " ":
+            sequence.append(" ")
+            previous_was_character = False
+            continue
+
+        if previous_was_character:
+            sequence.append(letter_separator)
+        sequence.append(pattern)
+        previous_was_character = True
+
+    return "".join(sequence)
