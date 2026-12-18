@@ -4,7 +4,6 @@ The model contains only mappings that agree between the current sender and
 receiver implementations. Prosigns and disputed punctuation are excluded.
 """
 
-import unicodedata
 
 
 MORSE_CODE = {
@@ -40,6 +39,9 @@ def encode_character(character):
     if not isinstance(character, str) or len(character) != 1:
         raise ValueError("encode_character expects exactly one character")
 
+    if not character.isascii():
+        raise UnsupportedMorseCharacter(character, 0)
+
     normalized = character.upper()
     try:
         return MORSE_CODE[normalized]
@@ -65,10 +67,6 @@ def encode_text(text):
             if result:
                 pending_word_boundary = True
             continue
-
-        # Do not silently normalize visually similar or compatibility forms.
-        if unicodedata.normalize("NFC", character) != character:
-            raise UnsupportedMorseCharacter(character, index)
 
         if pending_word_boundary:
             result.append(" ")
