@@ -89,5 +89,65 @@ class ExistingMorseTablesTests(unittest.TestCase):
         self.assertNotIn(" ", self.decoder)
 
 
+class SharedMorseModelTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        import sys
+
+        module_path = ROOT / "morse_common.py"
+        spec = importlib.util.spec_from_file_location("morse_common", str(module_path))
+        cls.model = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = cls.model
+        spec.loader.exec_module(cls.model)
+
+    def test_letters_and_digits_use_sender_receiver_common_mapping(self):
+        for character in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789":
+            with self.subTest(character=character):
+                self.assertEqual(
+                    self.model.MORSE_CODE[character],
+                    self.cli[character],
+                )
+                self.assertEqual(
+                    self.model.MORSE_CODE[character],
+                    self.decoder[character],
+                )
+
+    def test_only_unambiguous_shared_punctuation_is_enabled(self):
+        expected = {",", ".", "?", "-", "/"}
+        actual = set(self.model.MORSE_CODE) - set(
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        )
+        self.assertEqual(actual, expected)
+        for character in expected:
+            self.assertEqual(
+                self.model.MORSE_CODE[character],
+                self.cli[character],
+            )
+            self.assertEqual(
+                self.model.MORSE_CODE[character],
+                self.decoder[character],
+            )
+
+    def test_encode_text_normalizes_case_and_word_boundaries(self):
+        self.assertEqual(
+            self.model.encode_text("  sos  help\\r\\nNOW "),
+            ["...", "---", "...", " ", "....", ".", ".-..", ".--.", " ", "-.", "---", ".--"],
+        )
+
+    def test_unsupported_character_reports_original_index(self):
+        with self.assertRaises(self.model.UnsupportedMorseCharacter) as caught:
+            self.model.encode_text("SOS 🙂")
+
+        self.assertEqual(caught.exception.character, "🙂")
+        self.assertEqual(caught.exception.index, 4)
+
+    def test_parentheses_and_sender_receiver_only_symbols_remain_unsupported(self):
+        for character in "();:_=+@":
+            with self.subTest(character=character):
+                with self.assertRaises(self.model.UnsupportedMorseCharacter):
+                    self.model.encode_character(character)
+
+
 if __name__ == "__main__":
     unittest.main()
