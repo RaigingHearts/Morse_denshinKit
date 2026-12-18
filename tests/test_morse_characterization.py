@@ -170,5 +170,62 @@ class SharedMorseModelTests(unittest.TestCase):
                     self.model.encode_character(character)
 
 
+class TkinterPlaybackThreadSafetyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        source_path = ROOT / "morse_sound_generator" / "tk_main.py"
+        cls.module = ast.parse(
+            source_path.read_text(encoding="utf-8"), filename=str(source_path)
+        )
+        app_class = next(
+            node for node in cls.module.body
+            if isinstance(node, ast.ClassDef) and node.name == "MorseTelegraphApp"
+        )
+        cls.methods = {
+            node.name: node for node in app_class.body
+            if isinstance(node, ast.FunctionDef)
+        }
+
+    def test_playback_worker_does_not_access_tk_widgets_or_schedule_callbacks(self):
+        worker = self.methods["_play_morse_in_thread"]
+        accessed_attributes = {
+            node.attr for node in ast.walk(worker)
+            if isinstance(node, ast.Attribute)
+        }
+        self.assertNotIn("text_area", accessed_attributes)
+        self.assertNotIn("master", accessed_attributes)
+        self.assertNotIn("after", accessed_attributes)
+        self.assertNotIn("showerror", accessed_attributes)
+        self.assertIn("_playback_results", accessed_attributes)
+
+    def test_result_polling_and_window_close_are_main_thread_methods(self):
+        poller = self.methods["_poll_playback_results"]
+        closer = self.methods["_on_close"]
+        poller_attributes = {
+            node.attr for node in ast.walk(poller)
+            if isinstance(node, ast.Attribute)
+        }
+        close_attributes = {
+            node.attr for node in ast.walk(closer)
+            if isinstance(node, ast.Attribute)
+        }
+        self.assertIn("get_nowait", poller_attributes)
+        self.assertIn("text_area", poller_attributes)
+        self.assertIn("destroy", poller_attributes)
+        self.assertIn("is_alive", close_attributes)
+        self.assertIn("destroy", close_attributes)
+
+    def test_playback_disables_text_area_and_registers_close_handler(self):
+        source = "\n".join(
+            ast.get_source_segment(
+                (ROOT / "morse_sound_generator" / "tk_main.py").read_text(encoding="utf-8"),
+                node,
+            ) or ""
+            for node in self.module.body
+        )
+        self.assertIn("self.text_area.config(state=tk.DISABLED)", source)
+        self.assertIn("self.master.protocol(\"WM_DELETE_WINDOW\", self._on_close)", source)
+
+
 if __name__ == "__main__":
     unittest.main()
