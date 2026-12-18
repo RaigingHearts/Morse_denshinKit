@@ -8,6 +8,8 @@ import time
 import getopt
 import msvcrt # Windows固有のキーボード入力を扱うためにインポート
 
+from morse_common import encode_playback_sequence
+
 # DAH should be three DOTs.
 # Space between DOTs and DAHs should be one DOT.
 # Space between two letters should be one DAH.
@@ -193,27 +195,8 @@ def interruptible_input(prompt):
 
 # 文字列をモース符号に変換
 def morse(line):
-    """
-    文字列をモース符号表現に変換します。
-    文字間には'\001'を挿入します。
-
-    Args:
-        line (str): 変換する入力文字列。
-
-    Returns:
-        str: モース符号表現の文字列。
-    """
-    res = ''
-    for i, c in enumerate(line):
-        try:
-            res += morsetab[c]
-            # 単語の区切り（スペース）でない限り、文字の後に区切り記号を追加
-            if c != ' ' and i < len(line) - 1:
-                res += '\001' # 文字間の区切り
-        except KeyError:
-            # マッピングにない文字はスキップ
-            pass
-    return res
+    """Convert text to the legacy playback sequence using the shared model."""
+    return encode_playback_sequence(line)
 
 # モース符号を再生
 def play(morse_line, player):
