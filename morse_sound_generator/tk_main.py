@@ -1,6 +1,7 @@
 # morse_denshin\morse-sound-generator\tk_main.py
 
 import math
+import queue
 import threading
 import time
 import tkinter as tk
@@ -339,6 +340,11 @@ class MorseTelegraphApp:
                     row_num += 1
 
         self.player_instance = None # MorsePlayerインスタンスを保持
+        self._playback_results = queue.Queue()
+        self._playback_thread = None
+        self._closing = False
+        self.master.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.master.after(50, self._poll_playback_results)
 
     def selected_their_callsign(self, selected_callsign):
         """
@@ -399,8 +405,12 @@ class MorseTelegraphApp:
             messagebox.showwarning("警告", "再生する電信文がありません。")
             return
 
+        if self._closing or (self._playback_thread is not None and self._playback_thread.is_alive()):
+            return
+
         # 再生ボタンと他のボタンを無効にする
         self.play_button.config(state=tk.DISABLED, text="再生中...")
+        self.text_area.config(state=tk.DISABLED)
         self.clear_button.config(state=tk.DISABLED)
         self.insert_my_callsign_button.config(state=tk.DISABLED)
         self.insert_my_callsign_no_DE_button.config(state=tk.DISABLED) # 追加: DEなし挿入ボタンも無効化
@@ -421,31 +431,70 @@ class MorseTelegraphApp:
                 child.config(state=tk.DISABLED)
 
 
-        # 別スレッドで再生処理を実行
-        play_thread = threading.Thread(target=self._play_morse_in_thread, args=(message,))
-        play_thread.start()
+        # 別スレッドは音声処理だけを担当し、結果をQueue経由でGUIスレッドへ返す
+        self._playback_thread = threading.Thread(
+            target=self._play_morse_in_thread,
+            args=(message,),
+            name="morse-playback",
+        )
+        try:
+            self._playback_thread.start()
+        except Exception as error:
+            self._playback_thread = None
+            self._enable_buttons()
+            self.text_area.config(state=tk.NORMAL)
+            messagebox.showerror("再生エラー", "再生スレッドを開始できませんでした: {}".format(error))
 
     def _play_morse_in_thread(self, message):
-        """
-        モールス信号の再生処理を別スレッドで行います。
-        """
+        """音声処理だけを行い、結果をスレッドセーフなQueueへ通知する。"""
         player = None
+        error_message = None
         try:
-            # 先に符号化し、未対応文字ではオーディオストリームを開かない
             morse_line = morse(message)
             player = MorsePlayer(SAMPLERATE, FREQUENCY)
             play_morse_sequence(morse_line, player)
-            self.text_area.delete("1.0", tk.END) # 再生後、テキストエリアをクリア
-            # messagebox.showinfo("再生完了", "モールス信号の再生が完了しました。")
-        except Exception as e:
-            messagebox.showerror("再生エラー", f"モールス信号の再生中にエラーが発生しました: {e}")
+        except Exception as error:
+            error_message = str(error)
         finally:
             try:
                 if player is not None:
-                    player.close() # 例外時もオーディオストリームを閉じる
-            finally:
-                # 再生ボタンを再度有効にする
-                self.master.after(0, self._enable_buttons) # GUIスレッドでボタンを有効化
+                    player.close()
+            except Exception as error:
+                if error_message is None:
+                    error_message = str(error)
+            self._playback_results.put((error_message is None, error_message))
+
+    def _poll_playback_results(self):
+        """QueueをGUIスレッドで処理し、ウィジェットを更新する。"""
+        try:
+            while True:
+                succeeded, error_message = self._playback_results.get_nowait()
+                self._playback_thread = None
+                if self._closing:
+                    self.master.destroy()
+                    return
+                self._enable_buttons()
+                self.text_area.config(state=tk.NORMAL)
+                if succeeded:
+                    self.text_area.delete("1.0", tk.END)
+                else:
+                    messagebox.showerror(
+                        "再生エラー",
+                        "モールス信号の再生中にエラーが発生しました: {}".format(error_message),
+                    )
+        except queue.Empty:
+            pass
+
+        if not self._closing:
+            self.master.after(50, self._poll_playback_results)
+
+    def _on_close(self):
+        """再生中は音声ストリームの終了通知を受け取るまで破棄を待つ。"""
+        self._closing = True
+        if self._playback_thread is not None and self._playback_thread.is_alive():
+            self.play_button.config(state=tk.DISABLED)
+            return
+        self.master.destroy()
 
     def _enable_buttons(self):
         """
