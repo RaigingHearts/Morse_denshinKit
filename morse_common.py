@@ -81,7 +81,7 @@ def encode_text(text):
 
 
 
-def encode_playback_sequence(text, letter_separator="\\001"):
+def encode_playback_sequence(text, letter_separator="\001"):
     """Encode text into the legacy flat sequence consumed by the audio players.
 
     The sequence uses letter_separator between ordinary characters and a
