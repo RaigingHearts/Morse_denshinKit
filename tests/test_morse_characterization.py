@@ -134,7 +134,7 @@ class SharedMorseModelTests(unittest.TestCase):
 
     def test_encode_text_normalizes_case_and_word_boundaries(self):
         self.assertEqual(
-            self.model.encode_text("  sos  help\\r\\nNOW "),
+            self.model.encode_text("  sos  help\r\nNOW "),
             ["...", "---", "...", " ", "....", ".", ".-..", ".--.", " ", "-.", "---", ".--"],
         )
 
