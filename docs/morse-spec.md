@@ -64,3 +64,14 @@ python -m unittest discover -s tests -v
 - Prosign は引き続き対象外。通常文字列の連続送信を prosign とみなさない。
 
 この範囲は「既存の両アプリで一致していること」を根拠にした保守的な初期共通範囲であり、国際規格全体の完全な文字セットを宣言するものではない。括弧や追加句読点の採否・受信時の表記、prosign の表記と復号方式は別途仕様決定が必要。
+
+
+## 送信CLI／GUIの共通モデル接続（初期移行）
+
+送信CLIの morse_sound_generator/main.py::morse と送信GUIの morse_sound_generator/tk_main.py::morse は、文字列の符号化を morse_common.encode_playback_sequence に委譲する。
+
+encode_playback_sequence は共通モデルの文字ごとの符号列を、既存プレーヤーが受け取る平坦な列へ変換する。通常文字間は既存区切り文字 \\001、単語境界は半角スペースで表す。音声生成・再生タイミングの実装はこの段階では変更しない。
+
+この接続により、送信CLI／GUIは共通モデルの対応範囲のみを送信し、未対応文字があれば UnsupportedMorseCharacter を呼び出し元へ送出する。従来の morsetab／appconfig.MORSE_TAB 定義は、この移行コミットでは characterization と既存参照のため残置しているが、各 morse() の符号化処理では使用しない。
+
+注意：現行CLI／GUIの呼び出し元は、未対応文字例外を利用者向けに表示する処理をまだ持たない。現時点では無言の読み飛ばしを避ける代わりに、例外が送信処理まで伝播する。GUI側のエラー表示とCLI側の入力再試行は後続工程で追加する。
