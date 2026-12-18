@@ -10,6 +10,7 @@ import numpy as np
 import sounddevice as sd
 
 import appconfig
+from morse_common import encode_playback_sequence
 
 # --- モールス信号生成のための定数とマッピング ---
 # DAHは3つのDOTの長さ。
@@ -76,24 +77,8 @@ class MorsePlayer:
         self.stream.close()
 
 def morse(line):
-    """
-    文字列をモールス符号表現に変換します。
-    文字間には'\001'を挿入します。
-    """
-    # モールス信号の文字マッピング (appconfigから取得)
-    morsetab = appconfig.MORSE_TAB
-
-    res = ''
-    for i, c in enumerate(line):
-        try:
-            res += morsetab[c]
-            # 単語の区切り（スペース）でない限り、文字の後に区切り記号を追加
-            if c != ' ' and i < len(line) - 1:
-                res += '\001' # 文字間の区切り
-        except KeyError:
-            # マッピングにない文字はスキップ
-            pass
-    return res
+    """Convert text to the legacy playback sequence using the shared model."""
+    return encode_playback_sequence(line)
 
 def play_morse_sequence(morse_line, player):
     """
