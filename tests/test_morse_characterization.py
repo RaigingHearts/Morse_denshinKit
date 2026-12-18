@@ -142,7 +142,7 @@ class SharedMorseModelTests(unittest.TestCase):
     def test_encode_playback_sequence_preserves_letter_and_word_boundaries(self):
         self.assertEqual(
             self.model.encode_playback_sequence("SOS HELP"),
-            "...\\001---\\001... ....\\001.\\001.-..\\001.--.",
+            "...\001---\001... ....\001.\001.-..\001.--.",
         )
 
     def test_encode_playback_sequence_rejects_unsupported_text(self):
