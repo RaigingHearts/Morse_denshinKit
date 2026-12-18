@@ -8,7 +8,7 @@ import time
 import getopt
 import msvcrt # Windows固有のキーボード入力を扱うためにインポート
 
-from morse_common import encode_playback_sequence
+from morse_common import UnsupportedMorseCharacter, encode_playback_sequence
 
 # DAH should be three DOTs.
 # Space between DOTs and DAHs should be one DOT.
@@ -255,11 +255,18 @@ def main():
             if not user_input:
                 continue # 空行の場合はスキップ
 
+            try:
+                mline = morse(user_input)
+            except UnsupportedMorseCharacter as error:
+                sys.stderr.write("未対応文字のため送信できません: {}\\n".format(error))
+                continue
+
             # 各入力行ごとに新しいプレイヤーインスタンスを作成
             player = MorsePlayer(SAMPLERATE, frequency)
-            mline = morse(user_input)
-            play(mline, player)
-            player.close() # 再生が完了するまでブロックし、ストリームを閉じる
+            try:
+                play(mline, player)
+            finally:
+                player.close() # 再生が完了するまでブロックし、ストリームを閉じる
             
     except KeyboardInterrupt:
         # Ctrl+Cが押されたらループを終了
