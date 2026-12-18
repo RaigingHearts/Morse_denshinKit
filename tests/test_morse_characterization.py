@@ -95,6 +95,9 @@ class SharedMorseModelTests(unittest.TestCase):
         import importlib.util
         import sys
 
+        cls.cli = load_mapping("morse_sound_generator/main.py", "morsetab")
+        cls.decoder = load_mapping("morse_decoader/main.py", "MORSE_CODE_DICT")
+
         module_path = ROOT / "morse_common.py"
         spec = importlib.util.spec_from_file_location("morse_common", str(module_path))
         cls.model = importlib.util.module_from_spec(spec)
