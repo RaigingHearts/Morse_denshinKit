@@ -218,6 +218,11 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         )
         self.assertTrue(app.output_queue.empty())
 
+    def test_input_device_override_is_explicitly_named(self):
+        source = DECODER_PATH.read_text(encoding="utf-8")
+        self.assertIn("INPUT_DEVICE_INDEX = 2", source)
+        self.assertIn("sd.default.device = INPUT_DEVICE_INDEX", source)
+
     def test_audio_worker_uses_pcm_sample_positions_not_wall_clock(self):
         worker = self.methods["process_audio"]
         attributes = {

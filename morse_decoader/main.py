@@ -42,6 +42,7 @@ _AUDIO_THREAD_FINISHED = object()
 # --- 定数 ---
 # オーディオ設定 (環境に合わせて調整)
 SAMPLE_RATE = 44100       # サンプリングレート (Hz)
+INPUT_DEVICE_INDEX = 2    # 現在の利用環境向け暫定設定。環境ごとに異なる。
 CHUNK_SIZE = 256         # 一度に処理するサンプル数 (小さいほど低遅延)
 RMS_THRESHOLD = DEFAULT_RMS_THRESHOLD  # 現行固定RMS閾値（環境適応は未実装）
 # RMS_THRESHOLD = 0.02     # 高めの設定例 (ノイズが多い場合)
@@ -72,9 +73,8 @@ class MorseDecoderApp(tk.Tk):
             print("利用可能なオーディオデバイス:")
             print(sd.query_devices())
             print(f"デフォルト入力デバイス: {sd.query_devices(kind='input')}")
-            # 特定のデバイスを使いたい場合 (インデックス番号や名前の一部で指定)
-            # sd.default.device = 1 # 例: デバイス番号1を使う
-            sd.default.device = 2 # 例: デバイス番号1を使う
+            # 入力デバイス番号は環境依存。必要に応じて INPUT_DEVICE_INDEX を変更する。
+            sd.default.device = INPUT_DEVICE_INDEX
         except Exception as e:
             print(f"オーディオデバイスの取得に失敗しました: {e}")
             messagebox.showerror("エラー", f"オーディオデバイスの初期化に失敗しました。\nマイクが接続されているか確認してください。\n{e}")
