@@ -17,7 +17,11 @@ from tkinter import messagebox
 from morse_decoder_core import MorseDecoderCore
 from morse_signal import DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 
-from morse_decoder_codes import MORSE_CODE_DICT, REVERSE_MORSE_CODE_DICT
+from morse_decoder_codes import (
+    MORSE_CODE_DICT,
+    PROSIGN_DECODE_DICT,
+    REVERSE_MORSE_CODE_DICT,
+)
 
 _STATUS_UPDATE = object()
 _AUDIO_THREAD_FINISHED = object()
@@ -45,7 +49,10 @@ class MorseDecoderApp(tk.Tk):
         self.output_queue = queue.Queue()
 
         # ハードウェアに依存しない符号・タイミング解析状態
-        self.decoder_core = MorseDecoderCore(MORSE_CODE_DICT)
+        self.decoder_core = MorseDecoderCore(
+            MORSE_CODE_DICT,
+            prosign_code_dict=PROSIGN_DECODE_DICT,
+        )
         self._worker_finished = False
         self._closing = False
 
