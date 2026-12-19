@@ -1,16 +1,25 @@
 # morse_denshin\morse-sound-generator\tk_main.py
 
 import math
+import os
 import queue
+import sys
 import threading
 import time
 import tkinter as tk
 from tkinter import messagebox, scrolledtext, ttk
 
+# Support both direct-script execution and package execution. When this file is
+# run directly, Python starts with morse_sound_generator/ on sys.path; add the
+# repository root so shared modules and package imports resolve consistently.
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
 import numpy as np
 import sounddevice as sd
 
-import appconfig
+from morse_sound_generator import appconfig
 from morse_common import encode_playback_sequence
 
 # --- モールス信号生成のための定数とマッピング ---
