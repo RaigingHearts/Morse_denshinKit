@@ -1,13 +1,13 @@
 import tkinter as tk
 import tkinter.scrolledtext as scrolledtext
 import sounddevice as sd
-import numpy as np
 import queue
 import threading
 import time
 from tkinter import messagebox
 
 from morse_decoder_core import MorseDecoderCore
+from morse_signal import is_signal_present
 
 # --- モールス符号定義 ---
 MORSE_CODE_DICT = {
@@ -185,8 +185,7 @@ class MorseDecoderApp(tk.Tk):
                         last_activity_time = current_time
                         continue
 
-                    rms = np.sqrt(np.mean(audio_chunk ** 2))
-                    is_loud = rms > RMS_THRESHOLD
+                    is_loud = is_signal_present(audio_chunk, RMS_THRESHOLD)
 
                     if state == "SILENCE":
                         if is_loud:
