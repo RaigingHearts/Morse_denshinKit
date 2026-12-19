@@ -64,9 +64,10 @@ def is_signal_present(samples, threshold=DEFAULT_RMS_THRESHOLD):
 class AdaptiveSignalDetector:
     """Track a quiet noise floor and apply bounded hysteretic RMS thresholds.
 
-    The initial calibration interval is assumed to contain no Morse signal.
-    During calibration the detector deliberately reports silence; callers
-    should treat this interval as startup calibration, not decoded audio.
+    During startup calibration the legacy fixed threshold remains active, so
+    ordinary-strength Morse audio is not unconditionally discarded. Only
+    chunks classified as silence contribute to calibration. The caller must
+    start in a sufficiently quiet interval for calibration to complete.
     """
 
     def __init__(
@@ -151,8 +152,22 @@ class AdaptiveSignalDetector:
             self.start_threshold * self.release_ratio,
         )
 
+    def _update_noise_floor(self, rms):
+        if self.noise_floor is None:
+            self.noise_floor = rms
+        else:
+            self.noise_floor += self.noise_floor_alpha * (
+                rms - self.noise_floor
+            )
+        self._update_thresholds()
+
     def process_rms(self, rms, frame_count):
-        """Consume one chunk RMS and return the current sound/silence state."""
+        """Consume one chunk RMS and return the current sound/silence state.
+
+        The current chunk is compared against thresholds calculated from
+        earlier silence. A chunk that starts or ends a signal never changes
+        the noise estimate; adaptation resumes on the following silence chunk.
+        """
         rms = self._finite_real(rms, "rms")
         if rms < 0.0:
             raise ValueError("rms must be non-negative")
@@ -161,34 +176,29 @@ class AdaptiveSignalDetector:
         if frame_count <= 0:
             raise ValueError("frame_count must be positive")
 
+        if self.is_signal:
+            if rms >= self.end_threshold:
+                return True
+            self.is_signal = False
+            if not self.calibrated:
+                self._update_noise_floor(rms)
+                self.calibration_position += frame_count
+                if self.calibration_position >= self.calibration_samples:
+                    self.calibrated = True
+            return False
+
+        threshold = self.start_threshold if self.calibrated else self.initial_threshold
+        if rms > threshold:
+            self.is_signal = True
+            return True
+
+        self._update_noise_floor(rms)
         if not self.calibrated:
-            if self.noise_floor is None:
-                self.noise_floor = rms
-            else:
-                self.noise_floor += self.noise_floor_alpha * (
-                    rms - self.noise_floor
-                )
             self.calibration_position += frame_count
             if self.calibration_position >= self.calibration_samples:
                 self.calibrated = True
-                self.is_signal = False
                 self._update_thresholds()
-            return False
-
-        if self.is_signal:
-            if rms < self.end_threshold:
-                self.is_signal = False
-                self.noise_floor += self.noise_floor_alpha * (
-                    rms - self.noise_floor
-                )
-                self._update_thresholds()
-            return self.is_signal
-
-        self.noise_floor += self.noise_floor_alpha * (rms - self.noise_floor)
-        self._update_thresholds()
-        if rms > self.start_threshold:
-            self.is_signal = True
-        return self.is_signal
+        return False
 
 
 class PcmSignalTracker:
