@@ -205,7 +205,7 @@ class AudioDeviceSelectionErrorTests(unittest.TestCase):
         app.is_decoding = False
         app.audio_thread = None
         app.input_device_variable = FakeVariable("[4] Removed device")
-        app.input_device_by_label = {"システム既定": None}
+        app.input_device_by_label = {"システム既定": None, "[4] Removed device": 4}
 
         with mock.patch.object(
             self.receiver.sd, "InputStream", side_effect=RuntimeError("device unavailable")
