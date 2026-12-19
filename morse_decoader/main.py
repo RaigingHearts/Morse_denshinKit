@@ -196,6 +196,8 @@ class MorseDecoderApp(tk.Tk):
             self.text_area.config(state=tk.NORMAL)
             self.start_button.config(state=tk.NORMAL)
             self.stop_button.config(state=tk.DISABLED)
+            self.input_device_combobox.config(state="readonly")
+            self.refresh_input_devices_button.config(state=tk.NORMAL)
             self.update_status_label()
             messagebox.showerror("エラー", "音声処理スレッドを開始できませんでした。\n{}".format(error))
             return
