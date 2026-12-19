@@ -7,19 +7,61 @@ The timing contract is expressed in dot units:
 - inter-character gap: 3 units
 - inter-word gap: 7 units
 
-The encoded input uses "." and "-" for marks, "\001" between letters,
-and a single space between words.
+The encoded input uses "." and "-" for marks, "\\001" between ordinary
+characters/prosigns, a single space between words, and morse_common.AA_PROSIGN
+for an indivisible AA prosign token.
 """
 
+from morse_common import AA_PROSIGN
+
 DEFAULT_DOT_DURATION_MS = 60
-LETTER_SEPARATOR = "\001"
+LETTER_SEPARATOR = "\\001"
+AA_PROSIGN_PATTERN = ".-.-"
+
+
+def _parse_sequence(sequence):
+    """Split a playback sequence into Morse tokens and their separators."""
+    if not sequence:
+        return [], []
+
+    tokens = []
+    separators = []
+    current = None
+
+    for character in sequence:
+        if character in (LETTER_SEPARATOR, " "):
+            if current is None or current == "":
+                raise ValueError("separators must occur between Morse tokens")
+            tokens.append(current)
+            separators.append(character)
+            current = None
+        elif character == AA_PROSIGN:
+            if current is not None:
+                raise ValueError("AA prosign must be a complete Morse token")
+            current = AA_PROSIGN
+        elif character in (".", "-"):
+            if current == AA_PROSIGN:
+                raise ValueError("AA prosign cannot contain external Morse marks")
+            if current is None:
+                current = ""
+            current += character
+        else:
+            raise ValueError("sequence contains an unsupported playback symbol")
+
+    if current is None or current == "":
+        raise ValueError("sequence cannot end with a separator")
+    tokens.append(current)
+
+    return tokens, separators
 
 
 def build_playback_events(sequence, dot_duration_ms=DEFAULT_DOT_DURATION_MS):
     """Return a validated list of (kind, duration_ms) playback events.
 
-    No trailing silence is emitted after the final mark. Separators select
-    the complete standard gap from the end of the preceding tone.
+    AA_PROSIGN is expanded to its four Morse marks as one token: the normal
+    one-unit element gaps remain inside AA, but no character gap is inserted
+    between its A-like halves. Separators before and after AA use the normal
+    character/word spacing rules. No trailing silence follows the last token.
     """
     if not isinstance(sequence, str):
         raise TypeError("sequence must be str")
@@ -28,38 +70,24 @@ def build_playback_events(sequence, dot_duration_ms=DEFAULT_DOT_DURATION_MS):
     if dot_duration_ms <= 0:
         raise ValueError("dot_duration_ms must be greater than zero")
 
-    allowed = {".", "-", LETTER_SEPARATOR, " "}
-    if any(character not in allowed for character in sequence):
-        raise ValueError("sequence contains an unsupported playback symbol")
-
-    if sequence and sequence[0] in (LETTER_SEPARATOR, " "):
-        raise ValueError("sequence cannot start with a separator")
-    if sequence and sequence[-1] in (LETTER_SEPARATOR, " "):
-        raise ValueError("sequence cannot end with a separator")
-
-    for index, character in enumerate(sequence):
-        if character in (LETTER_SEPARATOR, " "):
-            if index == 0 or index == len(sequence) - 1:
-                raise ValueError("separator must be between Morse characters")
-            if sequence[index - 1] in (LETTER_SEPARATOR, " ") or sequence[index + 1] in (LETTER_SEPARATOR, " "):
-                raise ValueError("separators cannot be adjacent")
-
+    tokens, separators = _parse_sequence(sequence)
     events = []
-    for index, character in enumerate(sequence):
-        if character not in (".", "-"):
-            continue
 
-        tone_duration = dot_duration_ms if character == "." else 3 * dot_duration_ms
-        events.append(("tone", tone_duration))
+    for token_index, token in enumerate(tokens):
+        pattern = AA_PROSIGN_PATTERN if token == AA_PROSIGN else token
 
-        if index + 1 < len(sequence):
-            next_character = sequence[index + 1]
-            if next_character in (".", "-"):
-                gap_units = 1
-            elif next_character == LETTER_SEPARATOR:
-                gap_units = 3
-            else:
-                gap_units = 7
+        for mark_index, mark in enumerate(pattern):
+            tone_duration = (
+                dot_duration_ms if mark == "." else 3 * dot_duration_ms
+            )
+            events.append(("tone", tone_duration))
+
+            if mark_index + 1 < len(pattern):
+                events.append(("silence", dot_duration_ms))
+
+        if token_index + 1 < len(tokens):
+            separator = separators[token_index]
+            gap_units = 3 if separator == LETTER_SEPARATOR else 7
             events.append(("silence", gap_units * dot_duration_ms))
 
     return events
