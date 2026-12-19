@@ -148,7 +148,7 @@ class MorseDecoderApp(tk.Tk):
             self.start_button.config(state=tk.NORMAL)
             self.stop_button.config(state=tk.DISABLED)
             self.update_status_label()
-            messagebox.showerror("エラー", "音声処理スレッドを開始できませんでした。\\n{}".format(error))
+            messagebox.showerror("エラー", "音声処理スレッドを開始できませんでした。\n{}".format(error))
             return
 
         # キューの監視はGUIスレッドで継続する
@@ -181,7 +181,7 @@ class MorseDecoderApp(tk.Tk):
                 while not self.stop_event.is_set():
                     audio_chunk, overflowed = stream.read(CHUNK_SIZE)
                     if overflowed:
-                        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\\n")
+                        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
 
                     rms = np.sqrt(np.mean(audio_chunk ** 2))
                     current_time = time.monotonic()
@@ -199,7 +199,7 @@ class MorseDecoderApp(tk.Tk):
                         ):
                             decoded_char = self.decoder_core.flush()
                             if decoded_char:
-                                self.output_queue.put(decoded_char + "?\\n")
+                                self.output_queue.put(decoded_char + "?\n")
                             last_activity_time = current_time
 
                     elif state == "SOUND":
@@ -213,12 +213,12 @@ class MorseDecoderApp(tk.Tk):
 
         except sd.PortAudioError as error:
             self.output_queue.put(
-                "\\nオーディオエラー: {}\\nマイクが利用できなくなった可能性があります。\\n".format(error)
+                "\nオーディオエラー: {}\nマイクが利用できなくなった可能性があります。\n".format(error)
             )
         except Exception as error:
             import traceback
             traceback.print_exc()
-            self.output_queue.put("\\n予期せぬエラー: {}\\n".format(error))
+            self.output_queue.put("\n予期せぬエラー: {}\n".format(error))
         finally:
             if state == "SOUND":
                 self.process_sound_element(time.monotonic() - event_start_time)
@@ -286,7 +286,7 @@ class MorseDecoderApp(tk.Tk):
         self.text_area.config(state=tk.NORMAL)
         if final_character:
             self.text_area.insert(tk.END, final_character)
-        self.text_area.insert(tk.END, "\\n--- デコード停止 ---\\n")
+        self.text_area.insert(tk.END, "\n--- デコード停止 ---\n")
         self.text_area.see(tk.END)
         self.text_area.config(state=tk.DISABLED)
         self.start_button.config(state=tk.NORMAL)
