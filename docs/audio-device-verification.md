@@ -49,7 +49,7 @@ A Windows 7 hardware session previously showed the decoder diagnostic `device=2`
 - A stale sender selection is rejected before a playback worker is started.
 - Receiver stream-open failure is shown through the GUI error dialog.
 
-The test file was added on the working branch after the previously confirmed Windows 7 result of 156 passing tests. The new eight tests have not yet been executed on the user's Windows 7 environment. GitHub Actions Run #209 completed successfully on code/test HEAD `32f678057b0e6d5b78b1998d29e0e016de601d34`: **166 tests passed**. This includes the eight audio-device GUI refresh/selection-error tests. The later documentation-only commit does not change the tested code.
+GitHub Actions Run #209 completed successfully on code/test HEAD `32f678057b0e6d5b78b1998d29e0e016de601d34`: **166 tests passed**. The user then ran the same 166-test suite on Windows 7 / Python 3.8.10: **166 passed in 7.54s**. Both results include the eight audio-device GUI refresh/selection-error tests. Later changes to this document and `docs/morse-spec.md` are documentation-only.
 
 ## Verification boundary
 
