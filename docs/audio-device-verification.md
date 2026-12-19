@@ -49,7 +49,7 @@ A Windows 7 hardware session previously showed the decoder diagnostic `device=2`
 - A stale sender selection is rejected before a playback worker is started.
 - Receiver stream-open failure is shown through the GUI error dialog.
 
-The test file was added on the working branch after the previously confirmed Windows 7 result of 156 passing tests. The new eight tests have not yet been executed on the user's Windows 7 environment. The GitHub Actions workflow did not report a run for this API-created commit, so no CI result is claimed for this addition.
+The test file was added on the working branch after the previously confirmed Windows 7 result of 156 passing tests. The new eight tests have not yet been executed on the user's Windows 7 environment. GitHub Actions Run #209 is in progress on the current working branch HEAD; its result is not yet claimed here.
 
 ## Verification boundary
 
