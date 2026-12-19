@@ -19,6 +19,7 @@ from morse_audio import (
     MorsePlayer,
     validate_audio_settings,
 )
+from morse_audio_devices import format_device_label, query_audio_devices
 
 # DAH should be three DOTs.
 # Space between DOTs and DAHs should be one DOT.
@@ -145,13 +146,15 @@ def main():
     メイン関数：コマンドライン引数を処理し、モース信号を生成して再生します。
     """
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'f:') # '-o'オプションは不要になったため削除
+        opts, args = getopt.getopt(sys.argv[1:], 'f:d:l')
     except getopt.error as err:
         sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ]\n')
         sys.stderr.write(f'エラー: {err}\n')
         sys.exit(1)
 
     frequency = FREQUENCY # デフォルト周波数
+    selected_device = None
+    list_devices = False
     for o, a in opts:
         if o == '-f':
             try:
@@ -184,7 +187,7 @@ def main():
                 continue
 
             # 各入力行ごとに新しいプレイヤーインスタンスを作成
-            player = MorsePlayer(SAMPLERATE, frequency)
+            player = MorsePlayer(SAMPLERATE, frequency, device=selected_device)
             try:
                 play(mline, player)
             finally:
