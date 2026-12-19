@@ -324,7 +324,10 @@ class MorseTelegraphApp:
                 )
             return
 
-        previous_index = self.output_device_index
+        current_label = self.output_device_variable.get()
+        previous_index = self.output_device_by_label.get(
+            current_label, self.output_device_index
+        )
         self.output_devices = devices
         self.output_device_by_label = {"システム既定": None}
         labels = ["システム既定"]
