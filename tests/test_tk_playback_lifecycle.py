@@ -235,6 +235,21 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         )
         self.assertIsNotNone(button)
 
+    def test_playback_start_passes_trailing_line_break_to_worker(self):
+        app = self.make_app("CQ\nTEST\n")
+        thread = FakeStartedThread(None, ())
+
+        with mock.patch.object(
+            self.module.threading, "Thread", return_value=thread
+        ) as thread_factory:
+            with mock.patch.object(self.module.tk, "Button", FakeWidget):
+                app.play_morse_message()
+
+        self.assertEqual(
+            thread_factory.call_args.kwargs["args"],
+            ("CQ\nTEST\n",),
+        )
+
     def test_message_extraction_preserves_user_line_endings(self):
         app = self.make_app("A\n\nB\n")
 
