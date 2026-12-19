@@ -213,7 +213,8 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         app = self.make_app()
         thread = FakeStartedThread(None, ())
         with mock.patch.object(self.module.threading, "Thread", return_value=thread):
-            app.play_morse_message()
+            with mock.patch.object(self.module.tk, "Button", FakeWidget):
+                app.play_morse_message()
 
         self.assertTrue(thread.started)
         self.assertEqual(thread.kwargs["name"], "morse-playback")
