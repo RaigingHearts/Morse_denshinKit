@@ -56,7 +56,14 @@ def load_user_settings(config_module=_AUTO_CONFIG):
     if config_module is _AUTO_CONFIG:
         try:
             from . import user_config as config_module
-        except ImportError:
+        except ModuleNotFoundError as error:
+            # Ignore only the optional local file being absent. If that file
+            # exists but one of its own imports is broken, surface the error.
+            if error.name not in (
+                "morse_sound_generator.user_config",
+                "user_config",
+            ):
+                raise
             config_module = None
 
     if config_module is None:
