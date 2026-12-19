@@ -1,5 +1,6 @@
 """End-to-end tests from the sender timing contract through PCM decoding."""
 
+import math
 import unittest
 
 from morse_common import encode_playback_sequence
@@ -10,18 +11,32 @@ from morse_timing import build_playback_events
 
 
 def iter_pcm_chunks(events, sample_rate, chunk_size):
-    """Render sender events as simple PCM and yield fixed-size input chunks."""
+    """Render sender events as a continuous-phase sine wave and fixed chunks."""
     pending = []
+    frequency = 882
+    amplitude = 0.2
+    phase = 0.0
+    phase_step = 2.0 * math.pi * frequency / sample_rate
+
     for kind, duration_ms in events:
         frame_count = int(round(sample_rate * duration_ms / 1000.0))
-        sample = 0.2 if kind == "tone" else 0.0
-        remaining = frame_count
+        if kind == "tone":
+            samples = [
+                amplitude * math.sin(phase + phase_step * index)
+                for index in range(frame_count)
+            ]
+        else:
+            samples = [0.0] * frame_count
 
-        while remaining:
+        # The sender oscillator phase continues advancing during silence.
+        phase = (phase + phase_step * frame_count) % (2.0 * math.pi)
+
+        offset = 0
+        while offset < frame_count:
             available = chunk_size - len(pending)
-            take = min(available, remaining)
-            pending.extend([sample] * take)
-            remaining -= take
+            take = min(available, frame_count - offset)
+            pending.extend(samples[offset:offset + take])
+            offset += take
             if len(pending) == chunk_size:
                 yield pending
                 pending = []
@@ -68,6 +83,14 @@ def decode_sender_text(text):
 class SenderToReceiverPcmIntegrationTests(unittest.TestCase):
     def test_sender_timing_round_trips_multiword_callsign_message(self):
         message = "CQ CQ CQ DE HFBDKSM PSE K"
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_full_alphabet_and_digits(self):
+        message = "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789"
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_supported_punctuation(self):
+        message = "SOS, TEST? 42/7-OK."
         self.assertEqual(decode_sender_text(message), message)
 
     def test_sender_timing_round_trips_single_character_and_word_boundary(self):
