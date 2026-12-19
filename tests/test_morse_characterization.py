@@ -164,6 +164,19 @@ class SharedMorseModelTests(unittest.TestCase):
         )
 
 
+    def test_encode_playback_sequence_maps_line_ending_to_one_aa_token(self):
+        self.assertEqual(
+            self.model.encode_playback_sequence("A\nB"),
+            ".-" + "\001" + self.model.AA_PROSIGN + "\001" + "-...",
+        )
+
+    def test_encode_playback_sequence_keeps_consecutive_line_endings(self):
+        self.assertEqual(
+            self.model.encode_playback_sequence("A\n\nB"),
+            ".-" + "\001" + self.model.AA_PROSIGN
+            + "\001" + self.model.AA_PROSIGN + "\001" + "-...",
+        )
+
     def test_encode_playback_sequence_preserves_letter_and_word_boundaries(self):
         self.assertEqual(
             self.model.encode_playback_sequence("SOS HELP"),
