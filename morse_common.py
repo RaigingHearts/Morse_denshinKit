@@ -77,14 +77,14 @@ def encode_text(text):
 
         if character in ("\\r", "\\n"):
             pending_word_boundary = False
-            result.append(AA_PROSIGN)
+            result.append(LINE_END_MARKER)
             if character == "\\r" and index + 1 < len(text) and text[index + 1] == "\\n":
                 index += 1
             index += 1
             continue
 
         if character in (" ", "\\t", "\\v", "\\f"):
-            if result and result[-1] != AA_PROSIGN:
+            if result and result[-1] != LINE_END_MARKER:
                 pending_word_boundary = True
             index += 1
             continue
@@ -122,7 +122,10 @@ def encode_playback_sequence(text, letter_separator="\\001"):
 
         if previous_was_token:
             sequence.append(letter_separator)
-        sequence.append(pattern)
+        if pattern == LINE_END_MARKER:
+            sequence.append(AA_PROSIGN)
+        else:
+            sequence.append(pattern)
         previous_was_token = True
 
     return "".join(sequence)
