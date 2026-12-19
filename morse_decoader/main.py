@@ -175,7 +175,9 @@ class MorseDecoderApp(tk.Tk):
             ):
                 pass
         except Exception as e:
-            print(f"マイクのオープンに失敗: {e}")
+            # The GUI dialog is the user-facing error path. Avoid a Japanese
+            # console print here: CI/redirected consoles may use cp1252 and
+            # raise UnicodeEncodeError before the dialog can be shown.
             messagebox.showerror("エラー", f"マイクのオープンに失敗しました。\nマイク設定を確認してください。\n{e}")
             return
 
