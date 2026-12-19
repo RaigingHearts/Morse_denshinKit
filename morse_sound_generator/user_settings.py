@@ -1,20 +1,50 @@
-"""Load per-user operator settings without committing them to the repository."""
+"""Load per-user station settings without treating text as proof of a license."""
 
 DEFAULT_THEIR_CALLSIGN = ["コールサインを選択"]
+DEFAULT_STATION = {
+    "callsign": "",
+    "license_number": "",
+    "verification_status": "unverified",
+}
+VALID_VERIFICATION_STATUSES = ("unverified", "verified", "synthetic")
 
 
-def _text_value(module, name):
-    value = getattr(module, name, "")
-    if value is None:
+def _text(value):
+    if value is None or not isinstance(value, str):
         return ""
-    return str(value).strip()
+    return value.strip()
+
+
+def _load_station(config_module):
+    raw = getattr(config_module, "MY_STATION", {})
+    if not isinstance(raw, dict):
+        raw = {}
+
+    callsign = _text(raw.get("callsign")).upper()
+    license_number = _text(raw.get("license_number"))
+    status = _text(raw.get("verification_status")).lower()
+    if status not in VALID_VERIFICATION_STATUSES:
+        status = "unverified"
+
+    if status == "synthetic":
+        license_number = ""
+    elif status == "verified" and not (callsign and license_number):
+        status = "unverified"
+
+    return {
+        "callsign": callsign,
+        "license_number": license_number,
+        "verification_status": status,
+    }
 
 
 def load_user_settings(config_module=None):
-    """Load and normalize settings from the optional local user_config module.
+    """Load and normalize the optional local user_config module.
 
-    Passing a module-like object is supported for tests. If the local file is
-    absent, neutral defaults are returned and the application remains usable.
+    A station's callsign and radio-station license number are stored together.
+    The application does not contact an authority or independently verify
+    either value. Legacy flat callsign/location settings are intentionally
+    ignored; no Git-history migration is performed.
     """
     if config_module is None:
         try:
@@ -23,32 +53,31 @@ def load_user_settings(config_module=None):
             config_module = None
 
     if config_module is None:
-        return {
-            "MY_CALLSIGN": "",
-            "MY_STATE": "",
-            "MY_CITY": "",
-            "THEIR_CALLSIGN": list(DEFAULT_THEIR_CALLSIGN),
-        }
+        station = dict(DEFAULT_STATION)
+        candidates = DEFAULT_THEIR_CALLSIGN
+    else:
+        station = _load_station(config_module)
+        candidates = getattr(config_module, "THEIR_CALLSIGN", DEFAULT_THEIR_CALLSIGN)
 
-    candidates = getattr(config_module, "THEIR_CALLSIGN", DEFAULT_THEIR_CALLSIGN)
     if not isinstance(candidates, (list, tuple)):
         candidates = DEFAULT_THEIR_CALLSIGN
     callsigns = []
     for value in candidates:
-        if isinstance(value, str):
-            value = value.strip()
-            if value and value != DEFAULT_THEIR_CALLSIGN[0] and value not in callsigns:
-                callsigns.append(value)
+        value = _text(value)
+        if value and value != DEFAULT_THEIR_CALLSIGN[0] and value.upper() not in callsigns:
+            callsigns.append(value.upper())
 
     return {
-        "MY_CALLSIGN": _text_value(config_module, "MY_CALLSIGN"),
-        "MY_STATE": _text_value(config_module, "MY_STATE"),
-        "MY_CITY": _text_value(config_module, "MY_CITY"),
+        "MY_STATION": station,
+        "MY_CALLSIGN": station["callsign"],
+        "MY_STATE": "",
+        "MY_CITY": "",
         "THEIR_CALLSIGN": list(DEFAULT_THEIR_CALLSIGN) + callsigns,
     }
 
 
 USER_SETTINGS = load_user_settings()
+MY_STATION = USER_SETTINGS["MY_STATION"]
 MY_CALLSIGN = USER_SETTINGS["MY_CALLSIGN"]
 MY_STATE = USER_SETTINGS["MY_STATE"]
 MY_CITY = USER_SETTINGS["MY_CITY"]
