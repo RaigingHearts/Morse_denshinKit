@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def load_audio_module():
     numpy_stub = types.ModuleType("numpy")
     sounddevice_stub = types.ModuleType("sounddevice")
+    sounddevice_stub.OutputStream = mock.Mock()
     with mock.patch.object(sys, "path", [str(ROOT)] + sys.path):
         with mock.patch.dict(
             sys.modules,
