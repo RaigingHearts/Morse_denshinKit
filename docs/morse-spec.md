@@ -269,3 +269,10 @@ Windows 7実機で512フレーム読み取りへ変更した後も、連続受�
 - 最終符号列がAAの場合もflushで改行へ変換する。
 - BT／BK等の他のprosignはこの変更では未登録であり、未対応符号列のフォールバック表示を維持する。
 - 合成PCM往復テストで複数行、連続改行、先頭／末尾改行を検証する。
+- 通常文字列 `A A` がprosign AAへ誤認されず、2文字として復号されることも合成PCM往復テストで確認する。
+
+### 検証記録（2026-12-19）
+- Windows 7／Python 3.8.10：`python -m pytest -q`、**138 passed in 7.66s**。
+- GitHub Actions：対象HEAD `d5b4740d67ff7212e7b5fb7fd7f1f30082dcb974`、Run #136、**success**。
+- Windows 7実機で `GM`、`PSE K`、`E E`、`TEST AA`、`TEST A A` を受信。AAは行区切りとして表示され、`A A` は通常の2文字として保持された。
+- この確認はAA改行prosignの自動テスト・CI・実機受信を対象とする。Issue #1全体の完了を意味しない。
