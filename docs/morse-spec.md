@@ -81,9 +81,9 @@ python -m unittest discover -s tests -v
 - その他の未対応文字は従来どおりUnsupportedMorseCharacterとして拒否する。
 
 ### 内部表現・送信タイミング
-- `morse_common.AA_PROSIGN` は送信時の内部符号トークンであり、`morse_common.LINE_END_MARKER` は論理的な2スペース＋AA表現を保持する入力境界マーカーである。の不可視トークンであり、通常文字や音声記号ではない。符号化段階で行境界を失わず、タイミング層へ渡すために使う。
+- `morse_common.LINE_END_MARKER` は論理的な2スペース＋AA表現を保持する入力境界マーカーである。`morse_common.AA_PROSIGN` は送信時の不可視な内部符号トークンであり、通常文字や単語区切りとは別にタイミング層へ渡す。
 - `encode_text()` は通常文字の符号パターン、単語境界マーカー、LINE_END_MARKER（2スペース＋AA）を順序どおり返す。
-- `encode_playback_sequence()` はAA_PROSIGNを通常文字A・Aへ展開せず、独立した1トークンとして保持する。
+- `encode_playback_sequence()` はLINE_END_MARKERから2スペースの識別部分を取り除いてAA_PROSIGNトークンへ変換し、通常文字A・Aへ展開せず独立した1トークンとして保持する。
 - `morse_timing.build_playback_events()` はAA_PROSIGNを `.-.-` として展開し、4要素の内部間隔は各1 ditとする。AAの途中に文字間隔を挿入しない。
 - AAの前後は通常の文字境界として3 dit、単語境界として7 ditを適用する。行末トークンの後に次の文字がなければ、末尾の追加無音は出力しない。
 - BT／BK等は別の運用prosignであり、改行制御AAと同一視しない。
