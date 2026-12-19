@@ -3,7 +3,7 @@
 import unittest
 
 from morse_common import encode_playback_sequence
-from morse_common import MORSE_CODE
+from morse_decoder_codes import MORSE_CODE_DICT
 from morse_decoder_core import MorseDecoderCore
 from morse_signal import PcmSignalTracker
 from morse_timing import build_playback_events
@@ -37,7 +37,7 @@ def decode_sender_text(text):
     sample_rate = 44100
     chunk_size = 256
     tracker = PcmSignalTracker(sample_rate)
-    decoder = MorseDecoderCore(MORSE_CODE)
+    decoder = MorseDecoderCore(MORSE_CODE_DICT)
     output = []
 
     for chunk in iter_pcm_chunks(events, sample_rate, chunk_size):

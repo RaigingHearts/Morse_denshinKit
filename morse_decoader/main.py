@@ -16,25 +16,7 @@ from tkinter import messagebox
 from morse_decoder_core import MorseDecoderCore
 from morse_signal import DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 
-# --- モールス符号定義 ---
-MORSE_CODE_DICT = {
-    'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
-    'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..',
-    'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.',
-    'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-',
-    'Y': '-.--', 'Z': '--..',
-    '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....',
-    '6': '-....', '7': '--...', '8': '---..', '9': '----.', '0': '-----',
-    ',': '--..--', '.': '.-.-.-', '?': '..--..', '/': '-..-.', '-': '-....-',
-    '(': '-.--.', ')': '-.--.-', '=': '-...-', '+': '.-.-.', '@': '.--.-.',
-    # よく使われる略号など (必要に応じて追加)
-    # 'AR': '.-.-.', # End of message
-    # 'AS': '.-...', # Wait
-    # 'K': '-.-',   # Go ahead
-    # 'SK': '...-.-' # End of contact (Silent Key)
-}
-# 逆引き辞書: デコード用
-REVERSE_MORSE_CODE_DICT = {v: k for k, v in MORSE_CODE_DICT.items()}
+from morse_decoder_codes import MORSE_CODE_DICT, REVERSE_MORSE_CODE_DICT
 
 _STATUS_UPDATE = object()
 _AUDIO_THREAD_FINISHED = object()

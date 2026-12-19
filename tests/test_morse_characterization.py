@@ -43,7 +43,7 @@ class ExistingMorseTablesTests(unittest.TestCase):
             "morse_sound_generator/appconfig.py", "MORSE_TAB"
         )
         cls.decoder = load_mapping(
-            "morse_decoader/main.py", "MORSE_CODE_DICT"
+            "morse_decoder_codes.py", "MORSE_CODE_DICT"
         )
         cls.legacy_sample = load_mapping(
             "morse_sound_generator/sample.py", "morsetab"
