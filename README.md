@@ -40,7 +40,7 @@ python morse_sound_generator\main.py -f 882
 python morse_sound_generator\tk_main.py
 ```
 
-再生中は入力欄・操作ボタンを無効化し、再生完了後に操作を戻します。再生ワーカーからTkinterを直接操作せず、Queueを介してGUIスレッドで結果を反映します。
+改行ボタンで入力した行境界は送信時にAAプロサインへ変換します。再生中は入力欄・操作ボタンを無効化し、再生完了後に操作を戻します。再生ワーカーからTkinterを直接操作せず、Queueを介してGUIスレッドで結果を反映します。
 
 ### 受信デコーダ
 
