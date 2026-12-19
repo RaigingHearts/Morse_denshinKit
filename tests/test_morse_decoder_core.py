@@ -94,6 +94,13 @@ class MorseDecoderCoreTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     decoder.process_silence_gap(value)
 
+
+    def test_default_history_updates_after_eight_samples(self):
+        decoder = self.make_decoder()
+        for index in range(7):
+            self.assertFalse(decoder.process_sound_element(0.06 + index * 0.001))
+        self.assertTrue(decoder.process_sound_element(0.067))
+
     def test_adaptive_timing_uses_validated_history_and_clamps(self):
         decoder = self.make_decoder(history_size=4)
         decoder.recent_dit_durations.extend([0.06, 0.08])

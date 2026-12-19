@@ -32,7 +32,7 @@ class MorseDecoderCore:
         self.min_dit_duration = min_dit_duration
         self.max_dit_duration = max_dit_duration
         self.history_size = history_size
-        self._history_threshold = max(1, history_size // 2)
+        self._history_threshold = max(1, int(math.ceil(history_size / 2.0)))
         self.recent_dit_durations = deque(maxlen=history_size)
         self.recent_intra_char_gap_durations = deque(maxlen=history_size)
         self.reset()
