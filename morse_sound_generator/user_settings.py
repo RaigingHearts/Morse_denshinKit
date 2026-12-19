@@ -1,5 +1,7 @@
 """Load per-user station settings without treating text as proof of a license."""
 
+import importlib
+
 DEFAULT_THEIR_CALLSIGN = ["コールサインを選択"]
 DEFAULT_STATION = {
     "callsign": "",
@@ -55,14 +57,14 @@ def load_user_settings(config_module=_AUTO_CONFIG):
     """
     if config_module is _AUTO_CONFIG:
         try:
-            from . import user_config as config_module
+            config_module = importlib.import_module(
+                ".user_config", __package__
+            )
         except ModuleNotFoundError as error:
             # Ignore only the optional local file being absent. If that file
             # exists but one of its own imports is broken, surface the error.
-            if error.name not in (
-                "morse_sound_generator.user_config",
-                "user_config",
-            ):
+            expected_name = "{}.user_config".format(__package__)
+            if error.name != expected_name:
                 raise
             config_module = None
 
