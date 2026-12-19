@@ -166,7 +166,9 @@ class MorseDecoderApp(tk.Tk):
         """Mark any partial character as uncertain and reset event timing."""
         partial_character = self.decoder_core.flush()
         if partial_character:
-            self.output_queue.put(partial_character + "?\n")
+            if not partial_character.endswith("?"):
+                partial_character += "?"
+            self.output_queue.put(partial_character + "\n")
         self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
 
     def process_audio(self):

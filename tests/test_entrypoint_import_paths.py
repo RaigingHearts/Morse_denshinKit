@@ -35,17 +35,18 @@ class EntryPointImportPathTests(unittest.TestCase):
                     ),
                     None,
                 )
+                shared_modules = {"morse_common", "morse_decoder_core", "morse_signal"}
                 shared_import_index = next(
                     (
                         index
                         for index, node in enumerate(statements)
                         if (
                             isinstance(node, ast.ImportFrom)
-                            and node.module == "morse_common"
+                            and node.module in shared_modules
                         )
                         or (
                             isinstance(node, ast.Import)
-                            and any(alias.name == "morse_common" for alias in node.names)
+                            and any(alias.name in shared_modules for alias in node.names)
                         )
                     ),
                     None,
