@@ -3,8 +3,8 @@
 import unittest
 
 from morse_common import encode_playback_sequence
+from morse_common import MORSE_CODE
 from morse_decoder_core import MorseDecoderCore
-from morse_decoader.main import CHUNK_SIZE, MORSE_CODE_DICT, SAMPLE_RATE
 from morse_signal import PcmSignalTracker
 from morse_timing import build_playback_events
 
@@ -34,17 +34,19 @@ def iter_pcm_chunks(events, sample_rate, chunk_size):
 def decode_sender_text(text):
     sequence = encode_playback_sequence(text)
     events = build_playback_events(sequence)
-    tracker = PcmSignalTracker(SAMPLE_RATE)
-    decoder = MorseDecoderCore(MORSE_CODE_DICT)
+    sample_rate = 44100
+    chunk_size = 256
+    tracker = PcmSignalTracker(sample_rate)
+    decoder = MorseDecoderCore(MORSE_CODE)
     output = []
 
-    for chunk in iter_pcm_chunks(events, SAMPLE_RATE, CHUNK_SIZE):
+    for chunk in iter_pcm_chunks(events, sample_rate, chunk_size):
         transition = tracker.process_chunk(chunk)
         if transition is None:
             continue
 
         previous_state, duration_samples = transition
-        duration = duration_samples / float(SAMPLE_RATE)
+        duration = duration_samples / float(sample_rate)
         if previous_state == PcmSignalTracker.SILENCE:
             decoded, _ = decoder.process_silence_gap(duration)
             if decoded:
@@ -54,7 +56,7 @@ def decode_sender_text(text):
 
     if tracker.state == PcmSignalTracker.SOUND:
         decoder.process_sound_element(
-            tracker.elapsed_samples() / float(SAMPLE_RATE)
+            tracker.elapsed_samples() / float(sample_rate)
         )
 
     final_character = decoder.flush()
