@@ -113,7 +113,10 @@ class MorseDecoderApp(tk.Tk):
                 )
             return
 
-        previous_index = self.input_device_index
+        current_label = self.input_device_variable.get()
+        previous_index = self.input_device_by_label.get(
+            current_label, self.input_device_index
+        )
         self.input_devices = devices
         self.input_device_by_label = {"システム既定": None}
         labels = ["システム既定"]
