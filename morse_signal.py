@@ -206,13 +206,16 @@ class PcmSignalTracker:
 
     A transition is reported at the start of the current chunk. Therefore each
     duration has at most one-chunk boundary uncertainty, but is not affected by
-    Python thread scheduling or callback latency.
+    Python thread scheduling or callback latency. An optional adaptive detector
+    can replace the fixed RMS comparison without changing sample-position timing.
     """
 
     SILENCE = "SILENCE"
     SOUND = "SOUND"
 
-    def __init__(self, sample_rate, threshold=DEFAULT_RMS_THRESHOLD):
+    def __init__(
+        self, sample_rate, threshold=DEFAULT_RMS_THRESHOLD, detector=None
+    ):
         if isinstance(sample_rate, bool) or not isinstance(sample_rate, int):
             raise TypeError("sample_rate must be an integer")
         if sample_rate <= 0:
@@ -222,9 +225,14 @@ class PcmSignalTracker:
         threshold = float(threshold)
         if not math.isfinite(threshold) or threshold < 0:
             raise ValueError("threshold must be finite and non-negative")
+        if detector is not None and not isinstance(detector, AdaptiveSignalDetector):
+            raise TypeError("detector must be an AdaptiveSignalDetector or None")
+        if detector is not None and detector.sample_rate != sample_rate:
+            raise ValueError("detector sample_rate must match tracker sample_rate")
 
         self.sample_rate = sample_rate
         self.threshold = threshold
+        self.detector = detector
         self.reset()
 
     def reset(self):
@@ -232,6 +240,8 @@ class PcmSignalTracker:
         self.state = self.SILENCE
         self.sample_position = 0
         self._state_start_sample = 0
+        if self.detector is not None:
+            self.detector.reset()
 
     @staticmethod
     def _frame_count(samples):
@@ -249,7 +259,12 @@ class PcmSignalTracker:
         Returns None when the signal state did not change.
         """
         frame_count = self._frame_count(samples)
-        signal_present = is_signal_present(samples, self.threshold)
+        if self.detector is None:
+            signal_present = is_signal_present(samples, self.threshold)
+        else:
+            signal_present = self.detector.process_rms(
+                calculate_rms(samples), frame_count
+            )
         chunk_start = self.sample_position
         self.sample_position += frame_count
 
@@ -272,6 +287,8 @@ class PcmSignalTracker:
         self.sample_position += self._frame_count(samples)
         self.state = self.SILENCE
         self._state_start_sample = self.sample_position
+        if self.detector is not None:
+            self.detector.reset()
 
     def elapsed_samples(self):
         """Return samples elapsed in the current signal state."""
