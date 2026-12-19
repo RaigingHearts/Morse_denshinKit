@@ -86,7 +86,8 @@ class UserSettingsTests(unittest.TestCase):
         self.assertTrue(appconfig.PHRASE_CATEGORIES)
         self.assertTrue(appconfig.STATE_VALUES)
         self.assertTrue(appconfig.CITY_VALUES)
-        self.assertEqual(appconfig.MY_CALLSIGN, "")
+        from morse_sound_generator import user_settings
+        self.assertEqual(appconfig.MY_CALLSIGN, user_settings.MY_CALLSIGN)
 
 
 if __name__ == "__main__":

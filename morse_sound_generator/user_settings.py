@@ -9,6 +9,7 @@ DEFAULT_STATION = {
     "city": "",
 }
 VALID_VERIFICATION_STATUSES = ("unverified", "verified", "synthetic")
+_AUTO_CONFIG = object()
 
 
 def _text(value):
@@ -43,7 +44,7 @@ def _load_station(config_module):
     }
 
 
-def load_user_settings(config_module=None):
+def load_user_settings(config_module=_AUTO_CONFIG):
     """Load and normalize the optional local user_config module.
 
     A station's callsign and radio-station license number are stored together.
@@ -52,7 +53,7 @@ def load_user_settings(config_module=None):
     does not contact an authority or independently verify any value.
     Legacy flat callsign/location settings are intentionally ignored.
     """
-    if config_module is None:
+    if config_module is _AUTO_CONFIG:
         try:
             from . import user_config as config_module
         except ImportError:
