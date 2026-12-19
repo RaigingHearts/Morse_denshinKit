@@ -7,10 +7,13 @@ import unittest
 from unittest import mock
 
 # The CLI module imports the shared audio engine, but this test only exercises
-# keyboard input. Keep the optional PortAudio binding out of the test process.
-sounddevice_stub = types.ModuleType("sounddevice")
-sounddevice_stub.OutputStream = mock.Mock()
-with mock.patch.dict(sys.modules, {"sounddevice": sounddevice_stub}):
+# keyboard input. Replace that module before importing the CLI.
+audio_stub = types.ModuleType("morse_audio")
+audio_stub.DEFAULT_FREQUENCY = 882
+audio_stub.DEFAULT_SAMPLERATE = 44100
+audio_stub.MorsePlayer = mock.Mock()
+audio_stub.validate_audio_settings = mock.Mock()
+with mock.patch.dict(sys.modules, {"morse_audio": audio_stub}):
     from morse_sound_generator import main as cli
 
 
