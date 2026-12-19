@@ -1,6 +1,5 @@
 """Tests for local station settings and callsign/license pairing."""
 
-import builtins
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -93,34 +92,28 @@ class UserSettingsTests(unittest.TestCase):
 
 
     def test_absent_optional_local_module_uses_defaults(self):
-        original_import = builtins.__import__
-
-        def import_without_user_config(name, globals=None, locals=None, fromlist=(), level=0):
-            if name == "morse_sound_generator.user_config":
-                raise ModuleNotFoundError(
-                    "No module named 'morse_sound_generator.user_config'",
-                    name="morse_sound_generator.user_config",
-                )
-            return original_import(name, globals, locals, fromlist, level)
-
-        with mock.patch("builtins.__import__", side_effect=import_without_user_config):
+        missing_module = ModuleNotFoundError(
+            "No module named 'morse_sound_generator.user_config'",
+            name="morse_sound_generator.user_config",
+        )
+        with mock.patch(
+            "morse_sound_generator.user_settings.importlib.import_module",
+            side_effect=missing_module,
+        ):
             settings = load_user_settings()
 
         self.assertEqual(settings["MY_STATION"]["verification_status"], "unverified")
         self.assertEqual(settings["MY_CALLSIGN"], "")
 
     def test_import_error_inside_optional_local_config_is_not_hidden(self):
-        original_import = builtins.__import__
-
-        def import_with_broken_dependency(name, globals=None, locals=None, fromlist=(), level=0):
-            if name == "morse_sound_generator.user_config":
-                raise ModuleNotFoundError(
-                    "No module named 'broken_local_dependency'",
-                    name="broken_local_dependency",
-                )
-            return original_import(name, globals, locals, fromlist, level)
-
-        with mock.patch("builtins.__import__", side_effect=import_with_broken_dependency):
+        broken_dependency = ModuleNotFoundError(
+            "No module named 'broken_local_dependency'",
+            name="broken_local_dependency",
+        )
+        with mock.patch(
+            "morse_sound_generator.user_settings.importlib.import_module",
+            side_effect=broken_dependency,
+        ):
             with self.assertRaisesRegex(ModuleNotFoundError, "broken_local_dependency"):
                 load_user_settings()
 
