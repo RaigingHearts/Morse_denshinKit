@@ -75,6 +75,7 @@ class MorseDecoderApp(tk.Tk):
             print(f"デフォルト入力デバイス: {sd.query_devices(kind='input')}")
             # 特定のデバイスを使いたい場合 (インデックス番号や名前の一部で指定)
             # sd.default.device = 1 # 例: デバイス番号1を使う
+            sd.default.device = 2 # 例: デバイス番号1を使う
         except Exception as e:
             print(f"オーディオデバイスの取得に失敗しました: {e}")
             messagebox.showerror("エラー", f"オーディオデバイスの初期化に失敗しました。\nマイクが接続されているか確認してください。\n{e}")
