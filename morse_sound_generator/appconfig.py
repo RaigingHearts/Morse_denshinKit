@@ -1,12 +1,10 @@
-# morse_denshin\morse-sound-generator\appconfig.py
+"""Application-wide phrase and lookup data.
 
-# 自分のコールサインとロケーションの設定
-MY_CALLSIGN = "KNFHTOR"
-MY_STATE = "NIIGATA"
-MY_CITY = "SADO"
+Personal operator settings are loaded separately from the ignored
+user_config.py file through user_settings.py.
+"""
 
-# 相手のコールサインリスト
-THEIR_CALLSIGN = ["コールサインを選択", "JIJJSNK", "KSMORST", "JPSKTSK", "MPTSLKT", "KSOSTSTT", "XUTSKVST"]
+from .user_settings import MY_CALLSIGN, MY_STATE, MY_CITY, THEIR_CALLSIGN
 
 # モールス信号の文字マッピング
 MORSE_TAB = {
