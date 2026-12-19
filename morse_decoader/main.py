@@ -208,7 +208,7 @@ class MorseDecoderApp(tk.Tk):
             self.text_area.config(state=tk.NORMAL)
             self.start_button.config(state=tk.NORMAL)
             self.stop_button.config(state=tk.DISABLED)
-            if hasattr(self, "input_device_combobox"):
+            if "input_device_combobox" in self.__dict__:
                 self.input_device_combobox.config(state="readonly")
                 self.refresh_input_devices_button.config(state=tk.NORMAL)
             self.update_status_label()
@@ -401,7 +401,7 @@ class MorseDecoderApp(tk.Tk):
         self.text_area.config(state=tk.DISABLED)
         self.start_button.config(state=tk.NORMAL)
         self.stop_button.config(state=tk.DISABLED)
-        if hasattr(self, "input_device_combobox"):
+        if "input_device_combobox" in self.__dict__:
             self.input_device_combobox.config(state="readonly")
             self.refresh_input_devices_button.config(state=tk.NORMAL)
         self.update_status_label()
@@ -414,7 +414,7 @@ class MorseDecoderApp(tk.Tk):
             self.stop_event.set()
             self.start_button.config(state=tk.DISABLED)
             self.stop_button.config(state=tk.DISABLED)
-            if hasattr(self, "input_device_combobox"):
+            if "input_device_combobox" in self.__dict__:
                 self.input_device_combobox.config(state=tk.DISABLED)
                 self.refresh_input_devices_button.config(state=tk.DISABLED)
             return
