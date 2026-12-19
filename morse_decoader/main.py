@@ -206,16 +206,16 @@ class MorseDecoderApp(tk.Tk):
                     ):
                         decoded_char = self.decoder_core.flush()
                         if decoded_char:
-                            self.output_queue.put(decoded_char + "?\\n")
+                            self.output_queue.put(decoded_char + "?\n")
 
         except sd.PortAudioError as error:
             self.output_queue.put(
-                "\\nオーディオエラー: {}\\nマイクが利用できなくなった可能性があります。\\n".format(error)
+                "\nオーディオエラー: {}\nマイクが利用できなくなった可能性があります。\n".format(error)
             )
         except Exception as error:
             import traceback
             traceback.print_exc()
-            self.output_queue.put("\\n予期せぬエラー: {}\\n".format(error))
+            self.output_queue.put("\n予期せぬエラー: {}\n".format(error))
         finally:
             if signal_tracker.state == PcmSignalTracker.SOUND:
                 duration = signal_tracker.elapsed_samples() / float(SAMPLE_RATE)
