@@ -59,27 +59,27 @@ class MorseDecoderCoreTests(unittest.TestCase):
         self.assertEqual(list(decoder.recent_intra_char_gap_durations), [0.08])
 
     def test_aa_prosign_decodes_as_line_break(self):
-        decoder = self.make_decoder(prosign_code_dict={".-.-": "\\n"})
+        decoder = self.make_decoder(prosign_code_dict={".-.-": "\n"})
         for duration in (0.08, 0.17, 0.08, 0.17):
             decoder.process_sound_element(duration)
         decoded, timing_changed = decoder.process_silence_gap(0.16)
-        self.assertEqual(decoded, "\\n")
+        self.assertEqual(decoded, "\n")
         self.assertFalse(timing_changed)
         self.assertEqual(decoder.current_sequence, "")
 
     def test_aa_prosign_does_not_gain_trailing_word_space(self):
-        decoder = self.make_decoder(prosign_code_dict={".-.-": "\\n"})
+        decoder = self.make_decoder(prosign_code_dict={".-.-": "\n"})
         for duration in (0.08, 0.17, 0.08, 0.17):
             decoder.process_sound_element(duration)
         decoded, timing_changed = decoder.process_silence_gap(0.40)
-        self.assertEqual(decoded, "\\n")
+        self.assertEqual(decoded, "\n")
         self.assertFalse(timing_changed)
 
     def test_aa_prosign_is_decoded_by_final_flush(self):
-        decoder = self.make_decoder(prosign_code_dict={".-.-": "\\n"})
+        decoder = self.make_decoder(prosign_code_dict={".-.-": "\n"})
         for duration in (0.08, 0.17, 0.08, 0.17):
             decoder.process_sound_element(duration)
-        self.assertEqual(decoder.flush(), "\\n")
+        self.assertEqual(decoder.flush(), "\n")
         self.assertIsNone(decoder.flush())
 
     def test_unknown_sequence_is_preserved_in_visible_fallback(self):
