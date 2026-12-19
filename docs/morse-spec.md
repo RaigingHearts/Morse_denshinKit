@@ -217,6 +217,7 @@ RMS閾値は現状0.008の固定値のまま。入力オーバーフロー時は
 - 旧送信辞書 `morsetab`／`MORSE_TAB` はCharacterization用の記録として残すが、送信の実行経路では参照しない。
 - 受信側の `REVERSE_MORSE_CODE_DICT` は共通定義と受信専用拡張から生成する。Characterization testは実際の受信辞書をimportして検証し、共通集合の一致と逆引きの一意性を確認する。
 - この変更では受信辞書の有効な対応文字・符号を変更しない。括弧の符号不一致や追加句読点の採否は、仕様決定まで保留する。
+- 自動検証：コードHEAD `d4b3564518c365cfa53022355152ed2f4aaeaa0a` のGitHub Actions Run #168で **149 tests passed**。この共通定義接続変更についてWindows 7実機試験は未実施。
 
 
 ### 実マイクログ確認に基づく停止・無音確定の扱い
