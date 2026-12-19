@@ -134,3 +134,240 @@ class TkinterPlaybackLifecycleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeTextArea(FakeWidget):
+    def __init__(self, value="CQ TEST"):
+        super().__init__()
+        self.value = value
+
+    def get(self, *args):
+        return self.value
+
+
+class FakeContainer(FakeWidget):
+    def __init__(self, children=None):
+        super().__init__()
+        self.children = children or []
+
+    def winfo_children(self):
+        return self.children
+
+
+class FakeStartedThread:
+    def __init__(self, target, args, **kwargs):
+        self.target = target
+        self.args = args
+        self.kwargs = kwargs
+        self.started = False
+
+    def start(self):
+        self.started = True
+
+
+class TkinterPlaybackStartTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_tk_module()
+
+    def make_app(self, message="CQ TEST"):
+        app = self.module.MorseTelegraphApp.__new__(
+            self.module.MorseTelegraphApp
+        )
+        widget_names = (
+            "play_button",
+            "clear_button",
+            "insert_my_callsign_button",
+            "insert_my_callsign_no_DE_button",
+            "insert_their_callsign_button",
+            "select_their_callsign_optionmenu",
+            "insert_my_location_button",
+            "insert_their_location_button",
+            "select_their_state_combobox",
+            "select_their_state_button",
+            "select_their_city_combobox",
+            "select_their_city_button",
+        )
+        for name in widget_names:
+            setattr(app, name, FakeWidget())
+        app.text_area = FakeTextArea(message)
+        app.all_phrase_buttons = [FakeWidget(), FakeWidget()]
+        app.template_phrase_frame = FakeContainer([FakeWidget(), FakeWidget()])
+        app._playback_thread = None
+        app._closing = False
+        app._playback_results = queue.Queue()
+        app._enable_buttons = mock.Mock()
+        return app
+
+    def test_empty_input_shows_warning_without_starting_thread(self):
+        app = self.make_app("   ")
+        with mock.patch.object(self.module.messagebox, "showwarning") as warning:
+            with mock.patch.object(self.module.threading, "Thread") as thread:
+                app.play_morse_message()
+
+        warning.assert_called_once()
+        thread.assert_not_called()
+        self.assertEqual(app.text_area.config_calls, [])
+
+    def test_start_disables_all_playback_related_controls(self):
+        app = self.make_app()
+        thread = FakeStartedThread(None, ())
+        with mock.patch.object(self.module.threading, "Thread", return_value=thread):
+            app.play_morse_message()
+
+        self.assertTrue(thread.started)
+        self.assertEqual(thread.kwargs["name"], "morse-playback")
+        self.assertEqual(thread.args, ("CQ TEST",))
+        self.assertEqual(app.text_area.config_calls, [{"state": self.module.tk.DISABLED}])
+        for name in (
+            "play_button", "clear_button", "insert_my_callsign_button",
+            "insert_my_callsign_no_DE_button", "insert_their_callsign_button",
+            "select_their_callsign_optionmenu", "insert_my_location_button",
+            "insert_their_location_button", "select_their_state_combobox",
+            "select_their_state_button", "select_their_city_combobox",
+            "select_their_city_button",
+        ):
+            self.assertEqual(
+                getattr(app, name).config_calls[-1]["state"],
+                self.module.tk.DISABLED,
+                name,
+            )
+        for widget in app.all_phrase_buttons + app.template_phrase_frame.children:
+            self.assertEqual(widget.config_calls[-1]["state"], self.module.tk.DISABLED)
+
+    def test_active_playback_prevents_duplicate_start(self):
+        app = self.make_app()
+        app._playback_thread = FakeThread(True)
+        with mock.patch.object(self.module.threading, "Thread") as thread:
+            app.play_morse_message()
+
+        thread.assert_not_called()
+        self.assertEqual(app.text_area.config_calls, [])
+
+    def test_closing_app_prevents_playback_start(self):
+        app = self.make_app()
+        app._closing = True
+        with mock.patch.object(self.module.threading, "Thread") as thread:
+            app.play_morse_message()
+
+        thread.assert_not_called()
+        self.assertEqual(app.text_area.config_calls, [])
+
+    def test_thread_start_failure_restores_input_and_controls(self):
+        app = self.make_app()
+        thread = mock.Mock()
+        thread.start.side_effect = RuntimeError("thread unavailable")
+        with mock.patch.object(self.module.threading, "Thread", return_value=thread):
+            with mock.patch.object(self.module.messagebox, "showerror") as showerror:
+                app.play_morse_message()
+
+        self.assertIsNone(app._playback_thread)
+        self.assertEqual(
+            app.text_area.config_calls[-1],
+            {"state": self.module.tk.NORMAL},
+        )
+        app._enable_buttons.assert_called_once_with()
+        showerror.assert_called_once()
+        self.assertIn("thread unavailable", showerror.call_args[0][1])
+
+
+class TkinterPlaybackWorkerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_tk_module()
+
+    def make_app(self):
+        app = self.module.MorseTelegraphApp.__new__(
+            self.module.MorseTelegraphApp
+        )
+        app._playback_results = queue.Queue()
+        return app
+
+    def test_worker_closes_player_and_reports_success(self):
+        app = self.make_app()
+        player = mock.Mock()
+        with mock.patch.object(self.module, "morse", return_value=".-"):
+            with mock.patch.object(self.module, "MorsePlayer", return_value=player):
+                with mock.patch.object(self.module, "play_morse_sequence") as play:
+                    app._play_morse_in_thread("A")
+
+        play.assert_called_once_with(".-", player)
+        player.close.assert_called_once_with()
+        self.assertEqual(app._playback_results.get_nowait(), (True, None))
+
+    def test_worker_reports_playback_error_and_still_closes_player(self):
+        app = self.make_app()
+        player = mock.Mock()
+        with mock.patch.object(self.module, "morse", return_value=".-"):
+            with mock.patch.object(self.module, "MorsePlayer", return_value=player):
+                with mock.patch.object(
+                    self.module, "play_morse_sequence",
+                    side_effect=RuntimeError("stream write failed"),
+                ):
+                    app._play_morse_in_thread("A")
+
+        player.close.assert_called_once_with()
+        self.assertEqual(
+            app._playback_results.get_nowait(),
+            (False, "stream write failed"),
+        )
+
+    def test_worker_reports_player_construction_error(self):
+        app = self.make_app()
+        with mock.patch.object(self.module, "morse", return_value=".-"):
+            with mock.patch.object(
+                self.module, "MorsePlayer",
+                side_effect=RuntimeError("no output device"),
+            ):
+                app._play_morse_in_thread("A")
+
+        self.assertEqual(
+            app._playback_results.get_nowait(),
+            (False, "no output device"),
+        )
+
+    def test_worker_reports_encoding_error_without_creating_player(self):
+        app = self.make_app()
+        with mock.patch.object(
+            self.module, "morse",
+            side_effect=ValueError("unsupported character"),
+        ):
+            with mock.patch.object(self.module, "MorsePlayer") as player_factory:
+                app._play_morse_in_thread("あ")
+
+        player_factory.assert_not_called()
+        self.assertEqual(
+            app._playback_results.get_nowait(),
+            (False, "unsupported character"),
+        )
+
+    def test_close_error_is_reported_when_playback_succeeded(self):
+        app = self.make_app()
+        player = mock.Mock()
+        player.close.side_effect = RuntimeError("stream close failed")
+        with mock.patch.object(self.module, "morse", return_value=".-"):
+            with mock.patch.object(self.module, "MorsePlayer", return_value=player):
+                with mock.patch.object(self.module, "play_morse_sequence"):
+                    app._play_morse_in_thread("A")
+
+        self.assertEqual(
+            app._playback_results.get_nowait(),
+            (False, "stream close failed"),
+        )
+
+    def test_close_error_does_not_replace_primary_playback_error(self):
+        app = self.make_app()
+        player = mock.Mock()
+        player.close.side_effect = RuntimeError("stream close failed")
+        with mock.patch.object(self.module, "morse", return_value=".-"):
+            with mock.patch.object(self.module, "MorsePlayer", return_value=player):
+                with mock.patch.object(
+                    self.module, "play_morse_sequence",
+                    side_effect=RuntimeError("stream write failed"),
+                ):
+                    app._play_morse_in_thread("A")
+
+        self.assertEqual(
+            app._playback_results.get_nowait(),
+            (False, "stream write failed"),
+        )
