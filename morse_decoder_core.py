@@ -26,8 +26,10 @@ class MorseDecoderCore:
         min_dit_duration=MIN_DIT_DURATION,
         max_dit_duration=MAX_DIT_DURATION,
         history_size=ADAPTIVE_HISTORY_SIZE,
+        prosign_code_dict=None,
     ):
         self.reverse_code = {value: key for key, value in morse_code_dict.items()}
+        self.reverse_prosign = dict(prosign_code_dict or {})
         self.initial_dit_duration = initial_dit_duration
         self.min_dit_duration = min_dit_duration
         self.max_dit_duration = max_dit_duration
@@ -51,6 +53,8 @@ class MorseDecoderCore:
             raise ValueError("duration must be finite and non-negative")
 
     def _decode_current_sequence(self):
+        if self.current_sequence in self.reverse_prosign:
+            return self.reverse_prosign[self.current_sequence]
         return self.reverse_code.get(
             self.current_sequence,
             "[{}]?".format(self.current_sequence),
@@ -112,8 +116,12 @@ class MorseDecoderCore:
             return None, False
 
         if duration >= self.dit_duration * WORD_GAP_FACTOR_MIN:
-            decoded = self._decode_current_sequence() + " "
+            decoded = self._decode_current_sequence()
             self.current_sequence = ""
+            # A line-ending prosign already carries its own boundary. Do not
+            # append a word-space after it.
+            if decoded != "\n":
+                decoded += " "
             return decoded, False
 
         if duration >= self.dit_duration * INTER_CHAR_GAP_FACTOR_MIN:
