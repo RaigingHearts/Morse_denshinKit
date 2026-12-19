@@ -97,15 +97,15 @@ class SenderToReceiverPcmIntegrationTests(unittest.TestCase):
         self.assertEqual(decode_sender_text(message), message)
 
     def test_sender_timing_round_trips_line_break_as_aa_prosign(self):
-        message = "CQ CQ\\nPSE K"
+        message = "CQ CQ\nPSE K"
         self.assertEqual(decode_sender_text(message), message)
 
     def test_sender_timing_round_trips_consecutive_line_breaks(self):
-        message = "A\\n\\nT"
+        message = "A\n\nT"
         self.assertEqual(decode_sender_text(message), message)
 
     def test_sender_timing_round_trips_leading_and_trailing_line_breaks(self):
-        for message in ("\\nA", "A\\n"):
+        for message in ("\nA", "A\n"):
             with self.subTest(message=message):
                 self.assertEqual(decode_sender_text(message), message)
 
