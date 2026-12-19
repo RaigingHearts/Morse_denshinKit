@@ -172,5 +172,50 @@ class AudioDeviceRefreshTests(unittest.TestCase):
         self.assertIn("PortAudio unavailable", showerror.call_args[0][1])
 
 
+
+class FakeTextArea:
+    def get(self, *args):
+        return "CQ TEST\\n"
+
+
+class AudioDeviceSelectionErrorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.sender = load_sender()
+        cls.receiver = load_receiver()
+
+    def test_sender_reports_selection_that_is_no_longer_in_the_device_list(self):
+        app = self.sender.MorseTelegraphApp.__new__(self.sender.MorseTelegraphApp)
+        app.text_area = FakeTextArea()
+        app._closing = False
+        app._playback_thread = None
+        app.output_device_variable = FakeVariable("[4] Removed device")
+        app.output_device_by_label = {"システム既定": None}
+
+        with mock.patch.object(self.sender.messagebox, "showerror") as showerror:
+            with mock.patch.object(self.sender.threading, "Thread") as thread_factory:
+                app.play_morse_message()
+
+        showerror.assert_called_once()
+        self.assertIn("一覧から選択", showerror.call_args[0][1])
+        thread_factory.assert_not_called()
+
+    def test_receiver_reports_stream_open_failure_for_selected_device(self):
+        app = self.receiver.MorseDecoderApp.__new__(self.receiver.MorseDecoderApp)
+        app.is_decoding = False
+        app.audio_thread = None
+        app.input_device_variable = FakeVariable("[4] Removed device")
+        app.input_device_by_label = {"システム既定": None}
+
+        with mock.patch.object(
+            self.receiver.sd, "InputStream", side_effect=RuntimeError("device unavailable")
+        ):
+            with mock.patch.object(self.receiver.messagebox, "showerror") as showerror:
+                app.start_decoding()
+
+        showerror.assert_called_once()
+        self.assertIn("device unavailable", showerror.call_args[0][1])
+
+
 if __name__ == "__main__":
     unittest.main()
