@@ -114,6 +114,7 @@ class MorseDecoderApp(tk.Tk):
             return
 
         current_label = self.input_device_variable.get()
+        keep_system_default = current_label == "システム既定"
         previous_index = self.input_device_by_label.get(
             current_label, self.input_device_index
         )
@@ -127,15 +128,16 @@ class MorseDecoderApp(tk.Tk):
         self.input_device_combobox["values"] = tuple(labels)
 
         selected_label = "システム既定"
-        for label, index in self.input_device_by_label.items():
-            if index is not None and index == previous_index:
-                selected_label = label
-                break
-        else:
-            for device in devices:
-                if device["is_default"]:
-                    selected_label = format_device_label(device)
+        if not keep_system_default:
+            for label, index in self.input_device_by_label.items():
+                if index is not None and index == previous_index:
+                    selected_label = label
                     break
+            else:
+                for device in devices:
+                    if device["is_default"]:
+                        selected_label = format_device_label(device)
+                        break
         self.input_device_variable.set(selected_label)
         self.input_device_index = self.input_device_by_label[selected_label]
 
