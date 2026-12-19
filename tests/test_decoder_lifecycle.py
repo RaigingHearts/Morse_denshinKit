@@ -218,6 +218,19 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         )
         self.assertTrue(app.output_queue.empty())
 
+    def test_audio_worker_uses_pcm_sample_positions_not_wall_clock(self):
+        worker = self.methods["process_audio"]
+        attributes = {
+            node.attr for node in ast.walk(worker)
+            if isinstance(node, ast.Attribute)
+        }
+        names = {
+            node.id for node in ast.walk(worker)
+            if isinstance(node, ast.Name)
+        }
+        self.assertIn("PcmSignalTracker", names)
+        self.assertNotIn("monotonic", attributes)
+
     def test_audio_chunk_size_is_small_enough_for_short_dits(self):
         self.assertEqual(self.module.CHUNK_SIZE, 256)
         self.assertLess(self.module.CHUNK_SIZE / self.module.SAMPLE_RATE, 0.006)

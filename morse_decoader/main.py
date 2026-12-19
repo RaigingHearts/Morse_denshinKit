@@ -11,11 +11,10 @@ import tkinter.scrolledtext as scrolledtext
 import sounddevice as sd
 import queue
 import threading
-import time
 from tkinter import messagebox
 
 from morse_decoder_core import MorseDecoderCore
-from morse_signal import DEFAULT_RMS_THRESHOLD, is_signal_present
+from morse_signal import DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 
 # --- モールス符号定義 ---
 MORSE_CODE_DICT = {
@@ -173,10 +172,8 @@ class MorseDecoderApp(tk.Tk):
         self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
 
     def process_audio(self):
-        """音声入力ワーカー。TkinterのAPIは呼ばず、結果をQueueへ送る。"""
-        state = "SILENCE"
-        event_start_time = time.monotonic()
-        last_activity_time = event_start_time
+        """音声入力ワーカー。PCMサンプル位置で時間を測り、Tkinterには触れない。"""
+        signal_tracker = PcmSignalTracker(SAMPLE_RATE, RMS_THRESHOLD)
 
         try:
             with sd.InputStream(
@@ -188,54 +185,43 @@ class MorseDecoderApp(tk.Tk):
                 print("オーディオストリーム開始")
                 while not self.stop_event.is_set():
                     audio_chunk, overflowed = stream.read(CHUNK_SIZE)
-                    current_time = time.monotonic()
                     if overflowed:
                         self._handle_input_overflow()
-                        state = "SILENCE"
-                        event_start_time = current_time
-                        last_activity_time = current_time
+                        signal_tracker.discard_chunk(audio_chunk)
                         continue
 
-                    is_loud = is_signal_present(audio_chunk, RMS_THRESHOLD)
-
-                    if state == "SILENCE":
-                        if is_loud:
-                            self.process_silence_gap(current_time - event_start_time)
-                            state = "SOUND"
-                            event_start_time = current_time
-                            last_activity_time = current_time
-                        elif (
-                            current_time - last_activity_time > 5.0
-                            and self.decoder_core.current_sequence
-                        ):
-                            decoded_char = self.decoder_core.flush()
-                            if decoded_char:
-                                self.output_queue.put(decoded_char + "?\n")
-                            last_activity_time = current_time
-
-                    elif state == "SOUND":
-                        if not is_loud:
-                            self.process_sound_element(current_time - event_start_time)
-                            state = "SILENCE"
-                            event_start_time = current_time
-                            last_activity_time = current_time
+                    transition = signal_tracker.process_chunk(audio_chunk)
+                    if transition is not None:
+                        previous_state, duration_samples = transition
+                        duration = duration_samples / float(SAMPLE_RATE)
+                        if previous_state == PcmSignalTracker.SILENCE:
+                            self.process_silence_gap(duration)
                         else:
-                            last_activity_time = current_time
+                            self.process_sound_element(duration)
+
+                    if (
+                        signal_tracker.state == PcmSignalTracker.SILENCE
+                        and signal_tracker.elapsed_samples() >= SAMPLE_RATE * 5
+                        and self.decoder_core.current_sequence
+                    ):
+                        decoded_char = self.decoder_core.flush()
+                        if decoded_char:
+                            self.output_queue.put(decoded_char + "?\\n")
 
         except sd.PortAudioError as error:
             self.output_queue.put(
-                "\nオーディオエラー: {}\nマイクが利用できなくなった可能性があります。\n".format(error)
+                "\\nオーディオエラー: {}\\nマイクが利用できなくなった可能性があります。\\n".format(error)
             )
         except Exception as error:
             import traceback
             traceback.print_exc()
-            self.output_queue.put("\n予期せぬエラー: {}\n".format(error))
+            self.output_queue.put("\\n予期せぬエラー: {}\\n".format(error))
         finally:
-            if state == "SOUND":
-                self.process_sound_element(time.monotonic() - event_start_time)
+            if signal_tracker.state == PcmSignalTracker.SOUND:
+                duration = signal_tracker.elapsed_samples() / float(SAMPLE_RATE)
+                self.process_sound_element(duration)
             print("オーディオストリーム終了")
             self.output_queue.put(_AUDIO_THREAD_FINISHED)
-
 
 
 

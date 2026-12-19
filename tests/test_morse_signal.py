@@ -3,7 +3,7 @@
 import math
 import unittest
 
-from morse_signal import calculate_rms, is_signal_present
+from morse_signal import PcmSignalTracker, calculate_rms, is_signal_present
 
 
 class MorseSignalTests(unittest.TestCase):
@@ -63,6 +63,54 @@ class MorseSignalTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     is_signal_present([0.1], value)
+
+
+class PcmSignalTrackerTests(unittest.TestCase):
+    def make_tracker(self):
+        return PcmSignalTracker(sample_rate=1000, threshold=0.1)
+
+    def test_transitions_measure_exact_chunk_frame_counts(self):
+        tracker = self.make_tracker()
+        self.assertIsNone(tracker.process_chunk([0.0] * 10))
+
+        silence_transition = tracker.process_chunk([0.2] * 20)
+        self.assertEqual(silence_transition, (PcmSignalTracker.SILENCE, 10))
+        self.assertEqual(tracker.state, PcmSignalTracker.SOUND)
+
+        self.assertIsNone(tracker.process_chunk([0.2] * 30))
+        sound_transition = tracker.process_chunk([0.0] * 15)
+        self.assertEqual(sound_transition, (PcmSignalTracker.SOUND, 50))
+        self.assertEqual(tracker.state, PcmSignalTracker.SILENCE)
+        self.assertEqual(tracker.elapsed_samples(), 15)
+
+    def test_elapsed_silence_uses_sample_count_not_wall_clock(self):
+        tracker = self.make_tracker()
+        tracker.process_chunk([0.0] * 100)
+        self.assertEqual(tracker.elapsed_samples(), 100)
+
+    def test_overflow_discard_resets_to_silence_after_chunk(self):
+        tracker = self.make_tracker()
+        tracker.process_chunk([0.2] * 20)
+        tracker.discard_chunk([0.2] * 15)
+
+        self.assertEqual(tracker.state, PcmSignalTracker.SILENCE)
+        self.assertEqual(tracker.sample_position, 35)
+        self.assertEqual(tracker.elapsed_samples(), 0)
+
+    def test_empty_chunk_is_rejected(self):
+        tracker = self.make_tracker()
+        with self.assertRaises(ValueError):
+            tracker.process_chunk([])
+
+    def test_sample_rate_and_threshold_are_validated(self):
+        for value in (True, 1000.5, "1000"):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    PcmSignalTracker(value)
+        for value in (0, -1):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    PcmSignalTracker(value)
 
 
 if __name__ == "__main__":
