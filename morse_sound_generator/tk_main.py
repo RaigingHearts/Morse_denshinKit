@@ -489,7 +489,13 @@ class MorseTelegraphApp:
         error_message = None
         try:
             morse_line = morse(message)
-            player = MorsePlayer(SAMPLERATE, FREQUENCY, device=getattr(self, "output_device_index", None))
+            selected_device = getattr(self, "output_device_index", None)
+            if selected_device is None:
+                player = MorsePlayer(SAMPLERATE, FREQUENCY)
+            else:
+                player = MorsePlayer(
+                    SAMPLERATE, FREQUENCY, device=selected_device
+                )
             play_morse_sequence(morse_line, player)
         except Exception as error:
             error_message = str(error)
