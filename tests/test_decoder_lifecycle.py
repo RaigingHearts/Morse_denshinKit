@@ -264,6 +264,23 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         self.assertLess(self.module.CHUNK_SIZE / self.module.SAMPLE_RATE, 0.006)
         self.assertEqual(self.module.STREAM_BLOCK_SIZE, 512)
 
+
+    def test_audio_worker_reports_stream_latency_and_processing_budget_on_overflow(self):
+        worker = self.methods["process_audio"]
+        names = {
+            node.id for node in ast.walk(worker) if isinstance(node, ast.Name)
+        }
+        attributes = {
+            node.attr for node in ast.walk(worker) if isinstance(node, ast.Attribute)
+        }
+        self.assertIn("time", names)
+        self.assertIn("perf_counter", attributes)
+        self.assertIn("latency", attributes)
+        self.assertIn("blocksize", attributes)
+        source = DECODER_PATH.read_text(encoding="utf-8")
+        self.assertIn("入力オーバーフロー診断", source)
+        self.assertIn("最大解析処理", source)
+
     def test_stream_reads_two_analysis_chunks_per_device_block(self):
         worker = self.methods["process_audio"]
         calls = [
