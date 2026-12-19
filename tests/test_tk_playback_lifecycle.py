@@ -412,7 +412,7 @@ class MorsePlaybackTimingTests(unittest.TestCase):
 
     def test_letter_separator_is_three_units(self):
         self.assert_playback(
-            ".\\001-",
+            ".\001-",
             [("tone", 60), ("silence", 180), ("tone", 180)],
         )
 
