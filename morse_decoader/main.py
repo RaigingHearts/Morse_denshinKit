@@ -11,6 +11,7 @@ import tkinter.scrolledtext as scrolledtext
 import sounddevice as sd
 import queue
 import threading
+import time
 from tkinter import messagebox
 
 from morse_decoder_core import MorseDecoderCore
@@ -172,13 +173,48 @@ class MorseDecoderApp(tk.Tk):
                 dtype="float32",
             ) as stream:
                 print("オーディオストリーム開始")
+                stream_info = (
+                    "入力ストリーム診断: device={}, blocksize={}, latency={:.1f}ms, "
+                    "read={} frames ({:.1f}ms)".format(
+                        stream.device,
+                        stream.blocksize,
+                        stream.latency * 1000.0,
+                        STREAM_BLOCK_SIZE,
+                        STREAM_BLOCK_SIZE * 1000.0 / SAMPLE_RATE,
+                    )
+                )
+                print(stream_info)
+                self.output_queue.put(stream_info + "\n")
+
+                overflow_count = 0
+                last_processing_ms = None
+                max_processing_ms = 0.0
+                processing_budget_ms = STREAM_BLOCK_SIZE * 1000.0 / SAMPLE_RATE
+
                 while not self.stop_event.is_set():
                     audio_buffer, overflowed = stream.read(STREAM_BLOCK_SIZE)
                     if overflowed:
+                        overflow_count += 1
                         self._handle_input_overflow()
+                        previous_processing = (
+                            "未計測" if last_processing_ms is None
+                            else "{:.2f}ms".format(last_processing_ms)
+                        )
+                        diagnostic = (
+                            "入力オーバーフロー診断: 累計{}回 / 直前解析処理={} / "
+                            "最大解析処理={:.2f}ms / 読み取り周期={:.2f}ms\n"
+                        ).format(
+                            overflow_count,
+                            previous_processing,
+                            max_processing_ms,
+                            processing_budget_ms,
+                        )
+                        print(diagnostic.rstrip())
+                        self.output_queue.put(diagnostic)
                         signal_tracker.discard_chunk(audio_buffer)
                         continue
 
+                    processing_started = time.perf_counter()
                     # Read in a larger device block, but keep the decoder's
                     # 256-frame analysis resolution for Morse timing.
                     for chunk_start in range(0, len(audio_buffer), CHUNK_SIZE):
@@ -198,6 +234,9 @@ class MorseDecoderApp(tk.Tk):
                             and self.decoder_core.current_sequence
                         ):
                             self._flush_idle_character()
+
+                    last_processing_ms = (time.perf_counter() - processing_started) * 1000.0
+                    max_processing_ms = max(max_processing_ms, last_processing_ms)
 
         except sd.PortAudioError as error:
             self.output_queue.put(
