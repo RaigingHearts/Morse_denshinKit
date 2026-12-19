@@ -20,6 +20,7 @@ from morse_sound_generator import appconfig
 from morse_common import encode_playback_sequence
 from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
 from morse_audio import DEFAULT_FREQUENCY, DEFAULT_SAMPLERATE, MorsePlayer
+from morse_audio_devices import format_device_label, query_audio_devices
 
 # --- モールス信号生成のための定数とマッピング ---
 # DAHは3つのDOTの長さ。
@@ -92,6 +93,27 @@ class MorseTelegraphApp:
         self.top_section_frame.grid_columnconfigure(0, weight=1)
         # top_section_frameのグリッドの行の重みを設定し、テキストエリアの行を縦に伸縮可能にする
         self.top_section_frame.grid_rowconfigure(0, weight=1)
+
+        # 出力デバイス選択
+        self.audio_device_frame = tk.LabelFrame(master, text="音声出力デバイス")
+        self.audio_device_frame.pack(fill="x", padx=10, pady=(5, 0))
+        self.output_device_variable = tk.StringVar(master)
+        self.output_device_combobox = ttk.Combobox(
+            self.audio_device_frame, textvariable=self.output_device_variable,
+            state="readonly", width=70
+        )
+        self.output_device_combobox.pack(side=tk.LEFT, padx=5, pady=3)
+        self.refresh_output_devices_button = tk.Button(
+            self.audio_device_frame, text="一覧を更新",
+            command=self.refresh_output_devices
+        )
+        self.refresh_output_devices_button.pack(side=tk.LEFT, padx=5, pady=3)
+        self.output_device_status_label = tk.Label(self.audio_device_frame, text="")
+        self.output_device_status_label.pack(side=tk.LEFT, padx=5)
+        self.output_devices = []
+        self.output_device_by_label = {"システム既定": None}
+        self.output_device_index = None
+        self.refresh_output_devices(show_errors=False)
 
         # コールサインと場所設定の親フレーム
         self.mainentry_frame = tk.LabelFrame(master, text="meinentry(master)")
@@ -284,6 +306,57 @@ class MorseTelegraphApp:
         self.master.protocol("WM_DELETE_WINDOW", self._on_close)
         self.master.after(50, self._poll_playback_results)
 
+    def refresh_output_devices(self, show_errors=True):
+        """Refresh the selectable output devices without changing playback state."""
+        try:
+            devices = query_audio_devices("output")
+        except Exception as error:
+            self.output_devices = []
+            self.output_device_by_label = {"システム既定": None}
+            self.output_device_combobox["values"] = ("システム既定",)
+            self.output_device_variable.set("システム既定")
+            self.output_device_index = None
+            self.output_device_status_label.config(text="一覧取得失敗")
+            if show_errors:
+                messagebox.showerror(
+                    "デバイス一覧エラー",
+                    "出力デバイス一覧を取得できませんでした: {}".format(error),
+                )
+            return
+
+        previous_index = self.output_device_index
+        self.output_devices = devices
+        self.output_device_by_label = {"システム既定": None}
+        labels = ["システム既定"]
+        for device in devices:
+            label = format_device_label(device)
+            labels.append(label)
+            self.output_device_by_label[label] = device["index"]
+        self.output_device_combobox["values"] = tuple(labels)
+
+        selected_label = "システム既定"
+        for label, index in self.output_device_by_label.items():
+            if index == previous_index and index is not None:
+                selected_label = label
+                break
+        else:
+            for device in devices:
+                if device["is_default"]:
+                    selected_label = format_device_label(device)
+                    break
+        self.output_device_variable.set(selected_label)
+        self.output_device_index = self.output_device_by_label[selected_label]
+        self.output_device_status_label.config(
+            text="{}台".format(len(devices)) if devices else "出力デバイスなし"
+        )
+
+    def _select_output_device(self):
+        label = self.output_device_variable.get()
+        if label not in self.output_device_by_label:
+            raise ValueError("出力デバイスを一覧から選択してください。")
+        self.output_device_index = self.output_device_by_label[label]
+        return self.output_device_index
+
     def selected_their_callsign(self, selected_callsign):
         """
         相手のコールサイン選択メニューで選んだコールサインを相手方のコールサイン入力ウィジェットに挿入する
@@ -356,8 +429,17 @@ class MorseTelegraphApp:
         if self._closing or (self._playback_thread is not None and self._playback_thread.is_alive()):
             return
 
+        # 選択デバイスを再生開始時に固定し、再生中の変更を防ぐ
+        try:
+            self._select_output_device()
+        except ValueError as error:
+            messagebox.showerror("デバイス選択エラー", str(error))
+            return
+
         # 再生ボタンと他のボタンを無効にする
         self.play_button.config(state=tk.DISABLED, text="再生中...")
+        self.output_device_combobox.config(state=tk.DISABLED)
+        self.refresh_output_devices_button.config(state=tk.DISABLED)
         self.text_area.config(state=tk.DISABLED)
         self.clear_button.config(state=tk.DISABLED)
         self.insert_my_callsign_button.config(state=tk.DISABLED)
@@ -399,7 +481,7 @@ class MorseTelegraphApp:
         error_message = None
         try:
             morse_line = morse(message)
-            player = MorsePlayer(SAMPLERATE, FREQUENCY)
+            player = MorsePlayer(SAMPLERATE, FREQUENCY, device=self.output_device_index)
             play_morse_sequence(morse_line, player)
         except Exception as error:
             error_message = str(error)
@@ -449,6 +531,8 @@ class MorseTelegraphApp:
         ボタンを再度有効にします。
         """
         self.play_button.config(state=tk.NORMAL, text="モールス信号を再生")
+        self.output_device_combobox.config(state="readonly")
+        self.refresh_output_devices_button.config(state=tk.NORMAL)
         self.clear_button.config(state=tk.NORMAL)
         self.insert_my_callsign_button.config(state=tk.NORMAL)
         self.insert_my_callsign_no_DE_button.config(state=tk.NORMAL) # 追加: DEなし挿入ボタンも有効化
