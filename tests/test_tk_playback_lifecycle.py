@@ -200,6 +200,41 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         app._enable_buttons = mock.Mock()
         return app
 
+    def test_newline_button_uses_separate_insert_and_scroll_method(self):
+        import ast
+
+        source_path = ROOT / "morse_sound_generator" / "tk_main.py"
+        module = ast.parse(source_path.read_text(encoding="utf-8"))
+        app_class = next(
+            node for node in module.body
+            if isinstance(node, ast.ClassDef) and node.name == "MorseTelegraphApp"
+        )
+        methods = {
+            node.name: node for node in app_class.body
+            if isinstance(node, ast.FunctionDef)
+        }
+        insert_method = methods["insert_newline"]
+        calls = [
+            node.func.attr for node in ast.walk(insert_method)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        ]
+        self.assertIn("insert", calls)
+        self.assertIn("see", calls)
+
+        button = next(
+            node for node in ast.walk(module)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "Button"
+            and any(
+                isinstance(keyword.value, ast.Attribute)
+                and keyword.value.attr == "insert_newline"
+                for keyword in node.keywords
+                if keyword.arg == "command"
+            )
+        )
+        self.assertIsNotNone(button)
+
     def test_message_extraction_preserves_user_line_endings(self):
         app = self.make_app("A\n\nB\n")
 
