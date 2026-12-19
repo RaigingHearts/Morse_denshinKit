@@ -134,8 +134,33 @@ class SharedMorseModelTests(unittest.TestCase):
 
     def test_encode_text_normalizes_case_and_word_boundaries(self):
         self.assertEqual(
-            self.model.encode_text("  sos  help\r\nNOW "),
-            ["...", "---", "...", " ", "....", ".", ".-..", ".--.", " ", "-.", "---", ".--"],
+            self.model.encode_text("  sos  help  \r\nNOW "),
+            [
+                "...", "---", "...", " ", "....", ".", ".-..", ".--.",
+                self.model.AA_PROSIGN, "-.", "---", ".--",
+            ],
+        )
+
+    def test_lf_crlf_and_cr_are_each_preserved_as_one_aa_token(self):
+        self.assertEqual(
+            self.model.encode_text("A\nB\r\nC\rD"),
+            [
+                ".-", self.model.AA_PROSIGN, "-...",
+                self.model.AA_PROSIGN, "-.-.",
+                self.model.AA_PROSIGN, "-..",
+            ],
+        )
+
+    def test_consecutive_line_endings_preserve_blank_lines(self):
+        self.assertEqual(
+            self.model.encode_text("A\n\nB"),
+            [".-", self.model.AA_PROSIGN, self.model.AA_PROSIGN, "-..."],
+        )
+
+    def test_spaces_adjacent_to_line_endings_do_not_add_word_gaps(self):
+        self.assertEqual(
+            self.model.encode_text("A  \n  B"),
+            [".-", self.model.AA_PROSIGN, "-..."],
         )
 
 
