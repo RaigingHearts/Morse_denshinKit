@@ -25,13 +25,13 @@ python -m pip install -r requirements.txt
 ### 送信CLI
 
 ```powershell
-python morse_sound_generator\main.py
+python morse_sound_generator\\main.py
 ```
 
-周波数を変更する場合は `-f` を指定します。サンプルレートのナイキスト周波数以上など、無効な値は音声入力待ちに入る前に拒否します。
+入力中に **Ctrl+J** を押すとメッセージ内へ改行を挿入し、Enterで送信します。改行はGUIと共通の規則でAAプロサインへ変換します。周波数を変更する場合は `-f` を指定します。サンプルレートのナイキスト周波数以上など、無効な値は音声入力待ちに入る前に拒否します。
 
 ```powershell
-python morse_sound_generator\main.py -f 882
+python morse_sound_generator\\main.py -f 882
 ```
 
 ### 送信GUI
