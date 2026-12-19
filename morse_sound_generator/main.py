@@ -148,20 +148,52 @@ def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'f:d:l')
     except getopt.error as err:
-        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ]\n')
+        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ]\n')
         sys.stderr.write(f'エラー: {err}\n')
         sys.exit(1)
 
     frequency = FREQUENCY # デフォルト周波数
     selected_device = None
     list_devices = False
-    for o, a in opts:
-        if o == '-f':
+    for option, argument in opts:
+        if option == "-f":
             try:
-                frequency = int(a)
+                frequency = int(argument)
             except ValueError:
-                sys.stderr.write(f'エラー: 周波数は整数でなければなりません: {a}\n')
+                sys.stderr.write("エラー: 周波数は整数でなければなりません: {}\n".format(argument))
                 sys.exit(1)
+        elif option == "-d":
+            try:
+                selected_device = int(argument)
+                if selected_device < 0:
+                    raise ValueError()
+            except ValueError:
+                sys.stderr.write("エラー: デバイス番号が不正です: {}\n".format(argument))
+                sys.exit(1)
+        elif option == "-l":
+            list_devices = True
+
+    if list_devices:
+        try:
+            devices = query_audio_devices("output")
+        except Exception as error:
+            sys.stderr.write("エラー: 出力デバイス一覧を取得できません: {}\n".format(error))
+            sys.exit(1)
+        for device in devices:
+            print(format_device_label(device))
+        if not devices:
+            print("利用可能な出力デバイスがありません。")
+        return
+
+    if selected_device is not None:
+        try:
+            devices = query_audio_devices("output")
+            available_indices = [device["index"] for device in devices]
+            if selected_device not in available_indices:
+                raise ValueError("出力可能なデバイス一覧に存在しません。")
+        except Exception as error:
+            sys.stderr.write("エラー: 出力デバイスを選択できません: {}\n".format(error))
+            sys.exit(1)
 
     try:
         validate_audio_settings(SAMPLERATE, frequency)
