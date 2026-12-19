@@ -64,6 +64,49 @@ class MorsePlaybackTimingTests(unittest.TestCase):
             ],
         )
 
+    def test_aa_prosign_is_one_token_without_an_inter_character_gap_inside(self):
+        from morse_common import AA_PROSIGN
+
+        self.assertEqual(
+            build_playback_events(AA_PROSIGN),
+            [
+                ("tone", 60),
+                ("silence", 60),
+                ("tone", 180),
+                ("silence", 60),
+                ("tone", 60),
+                ("silence", 60),
+                ("tone", 180),
+            ],
+        )
+
+    def test_aa_prosign_has_normal_character_spacing_on_both_sides(self):
+        from morse_common import AA_PROSIGN
+
+        self.assertEqual(
+            build_playback_events("." + LETTER_SEPARATOR + AA_PROSIGN + LETTER_SEPARATOR + "-"),
+            [
+                ("tone", 60), ("silence", 180),
+                ("tone", 60), ("silence", 60), ("tone", 180),
+                ("silence", 60), ("tone", 60), ("silence", 60), ("tone", 180),
+                ("silence", 180), ("tone", 180),
+            ],
+        )
+
+    def test_repeated_aa_tokens_preserve_blank_lines(self):
+        from morse_common import AA_PROSIGN
+
+        self.assertEqual(
+            build_playback_events(AA_PROSIGN + LETTER_SEPARATOR + AA_PROSIGN),
+            [
+                ("tone", 60), ("silence", 60), ("tone", 180),
+                ("silence", 60), ("tone", 60), ("silence", 60), ("tone", 180),
+                ("silence", 180),
+                ("tone", 60), ("silence", 60), ("tone", 180),
+                ("silence", 60), ("tone", 60), ("silence", 60), ("tone", 180),
+            ],
+        )
+
     def test_custom_dot_duration_scales_all_timing_units(self):
         self.assertEqual(
             build_playback_events(".-" + LETTER_SEPARATOR + ". -", 100),
