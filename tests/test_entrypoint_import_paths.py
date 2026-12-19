@@ -1,4 +1,4 @@
-"""Regression tests for running sender entry points from the repository root."""
+"""Regression tests for running application entry points from the repository root."""
 
 import ast
 import unittest
@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENTRY_POINTS = (
     ROOT / "morse_sound_generator" / "main.py",
     ROOT / "morse_sound_generator" / "tk_main.py",
+    ROOT / "morse_decoader" / "main.py",
 )
 
 
@@ -51,11 +52,11 @@ class EntryPointImportPathTests(unittest.TestCase):
                 )
 
                 self.assertIsNotNone(bootstrap_index, "repository-root bootstrap missing")
-                self.assertIsNotNone(shared_import_index, "shared Morse import missing")
+                self.assertIsNotNone(shared_import_index, "shared module import missing")
                 self.assertLess(
                     bootstrap_index,
                     shared_import_index,
-                    "repository root must be added before importing morse_common",
+                    "repository root must be added before importing shared modules",
                 )
 
 

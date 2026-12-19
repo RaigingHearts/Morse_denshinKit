@@ -1,3 +1,11 @@
+import os
+import sys
+
+# Make repository-level modules available when this file is run directly.
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
 import tkinter as tk
 import tkinter.scrolledtext as scrolledtext
 import sounddevice as sd
