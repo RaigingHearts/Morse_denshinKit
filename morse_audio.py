@@ -17,7 +17,7 @@ def _validate_positive_integer(name, value):
         raise ValueError("{} must be greater than zero".format(name))
 
 
-def validate_audio_settings(samplerate, frequency, amplitude=0.5):
+def validate_audio_settings(samplerate, frequency, amplitude=DEFAULT_AMPLITUDE):
     """Validate output settings before opening an audio device."""
     _validate_positive_integer("samplerate", samplerate)
     _validate_positive_integer("frequency", frequency)
@@ -37,7 +37,7 @@ def _sample_count(duration_ms, samplerate):
 
 
 def generate_sine_wave(
-    duration_ms, frequency, samplerate, amplitude=0.5, phase=0.0
+    duration_ms, frequency, samplerate, amplitude=DEFAULT_AMPLITUDE, phase=0.0
 ):
     """Generate a float32 sine wave beginning at the supplied oscillator phase."""
     validate_audio_settings(samplerate, frequency, amplitude)
@@ -58,7 +58,7 @@ def generate_silence(duration_ms, samplerate):
 class MorsePlayer:
     """Mono Morse tone player with validated settings and continuous phase."""
 
-    def __init__(self, samplerate, frequency, amplitude=0.5):
+    def __init__(self, samplerate, frequency, amplitude=DEFAULT_AMPLITUDE):
         validate_audio_settings(samplerate, frequency, amplitude)
         self.samplerate = samplerate
         self.frequency = frequency
