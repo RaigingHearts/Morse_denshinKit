@@ -22,6 +22,7 @@ MORSE_CODE = {
 # Internal token used to preserve a source line boundary until timing
 # generation. It is not a Morse mark and is never sent as a literal character.
 AA_PROSIGN = "\002"
+LINE_END_MARKER = "  " + AA_PROSIGN
 
 
 class UnsupportedMorseCharacter(ValueError):
@@ -59,11 +60,11 @@ def encode_text(text):
     represents a word boundary. Repeated, leading, and trailing word
     whitespace is collapsed or omitted.
 
-    Each LF, CRLF, or CR line ending becomes one AA_PROSIGN token. Consecutive
+    Each LF, CRLF, or CR line ending becomes one LINE_END_MARKER token. Consecutive
     line endings remain consecutive tokens, so blank lines are not discarded.
     Spaces adjacent to a line ending do not create an additional word gap.
     The returned list contains Morse patterns, the literal string " " as a
-    word-boundary marker, and AA_PROSIGN as an indivisible prosign marker.
+    word-boundary marker, and LINE_END_MARKER as a line-end marker.
     """
     if not isinstance(text, str):
         raise TypeError("text must be str")
@@ -106,7 +107,7 @@ def encode_playback_sequence(text, letter_separator="\\001"):
     """Encode text into the token sequence consumed by the shared timing layer.
 
     Ordinary letters are separated by letter_separator; a literal space
-    separates words. A source line ending is represented by AA_PROSIGN,
+    separates words. A source line ending is represented by LINE_END_MARKER,
     separated from adjacent tokens as one complete prosign. It is not encoded
     as two ordinary A characters or as two word gaps.
     """
