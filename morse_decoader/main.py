@@ -145,6 +145,9 @@ class MorseDecoderApp(tk.Tk):
         self.input_device_index = self.input_device_by_label[selected_label]
 
     def _select_input_device(self):
+        if not hasattr(self, "input_device_variable"):
+            self.input_device_index = None
+            return None
         label = self.input_device_variable.get()
         if label not in self.input_device_by_label:
             raise ValueError("入力デバイスを一覧から選択してください。")
@@ -183,8 +186,9 @@ class MorseDecoderApp(tk.Tk):
         self.text_area.config(state=tk.DISABLED) # 再度無効化
         self.start_button.config(state=tk.DISABLED)
         self.stop_button.config(state=tk.NORMAL)
-        self.input_device_combobox.config(state=tk.DISABLED)
-        self.refresh_input_devices_button.config(state=tk.DISABLED)
+        if hasattr(self, "input_device_combobox"):
+            self.input_device_combobox.config(state=tk.DISABLED)
+            self.refresh_input_devices_button.config(state=tk.DISABLED)
 
         # 状態リセット
         self.decoder_core.reset()
@@ -396,8 +400,9 @@ class MorseDecoderApp(tk.Tk):
         self.text_area.config(state=tk.DISABLED)
         self.start_button.config(state=tk.NORMAL)
         self.stop_button.config(state=tk.DISABLED)
-        self.input_device_combobox.config(state="readonly")
-        self.refresh_input_devices_button.config(state=tk.NORMAL)
+        if hasattr(self, "input_device_combobox"):
+            self.input_device_combobox.config(state="readonly")
+            self.refresh_input_devices_button.config(state=tk.NORMAL)
         self.update_status_label()
 
 
