@@ -399,49 +399,25 @@ class MorsePlaybackTimingTests(unittest.TestCase):
     def setUpClass(cls):
         cls.module = load_tk_module()
 
-    def test_dot_generates_tone_then_element_gap(self):
+    def assert_playback(self, sequence, expected):
         player = FakeAudioPlayer()
-        self.module.play_morse_sequence(".", player)
-        self.assertEqual(
-            player.events,
-            [("tone", self.module.DOT_DURATION_MS),
-             ("silence", self.module.DOT_DURATION_MS)],
+        self.module.play_morse_sequence(sequence, player)
+        self.assertEqual(player.events, expected)
+
+    def test_dot_has_no_trailing_silence(self):
+        self.assert_playback(".", [("tone", 60)])
+
+    def test_dah_is_three_units(self):
+        self.assert_playback("-", [("tone", 180)])
+
+    def test_letter_separator_is_three_units(self):
+        self.assert_playback(
+            ".\\001-",
+            [("tone", 60), ("silence", 180), ("tone", 180)],
         )
 
-    def test_dah_uses_three_dot_tone_duration(self):
-        player = FakeAudioPlayer()
-        self.module.play_morse_sequence("-", player)
-        self.assertEqual(
-            player.events,
-            [("tone", self.module.DAH_DURATION_MS),
-             ("silence", self.module.DOT_DURATION_MS)],
-        )
-
-    def test_letter_separator_uses_configured_letter_gap(self):
-        player = FakeAudioPlayer()
-        self.module.play_morse_sequence(".\001-", player)
-        self.assertEqual(
-            player.events,
-            [
-                ("tone", self.module.DOT_DURATION_MS),
-                ("silence", self.module.DOT_DURATION_MS),
-                ("silence", self.module.DAH_DURATION_MS - self.module.DOT_DURATION_MS),
-                ("silence", self.module.DOT_DURATION_MS),
-                ("tone", self.module.DAH_DURATION_MS),
-                ("silence", self.module.DOT_DURATION_MS),
-            ],
-        )
-
-    def test_word_separator_uses_configured_word_gap_without_extra_gap(self):
-        player = FakeAudioPlayer()
-        self.module.play_morse_sequence(". -", player)
-        self.assertEqual(
-            player.events,
-            [
-                ("tone", self.module.DOT_DURATION_MS),
-                ("silence", self.module.DOT_DURATION_MS),
-                ("silence", self.module.DAH_DURATION_MS * 4),
-                ("tone", self.module.DAH_DURATION_MS),
-                ("silence", self.module.DOT_DURATION_MS),
-            ],
+    def test_word_separator_is_seven_units(self):
+        self.assert_playback(
+            ". -",
+            [("tone", 60), ("silence", 420), ("tone", 180)],
         )
