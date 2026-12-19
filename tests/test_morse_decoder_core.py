@@ -60,10 +60,10 @@ class MorseDecoderCoreTests(unittest.TestCase):
 
     def test_unknown_sequence_is_preserved_in_visible_fallback(self):
         decoder = self.make_decoder()
-        decoder.process_sound_element(0.08)
-        decoder.process_sound_element(0.08)
+        for _ in range(4):
+            decoder.process_sound_element(0.17)
         decoded, _ = decoder.process_silence_gap(0.16)
-        self.assertEqual(decoded, "[..]?")
+        self.assertEqual(decoded, "[----]?")
 
     def test_flush_decodes_final_character_once(self):
         decoder = self.make_decoder()
