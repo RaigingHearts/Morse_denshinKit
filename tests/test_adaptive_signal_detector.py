@@ -84,6 +84,25 @@ class AdaptiveSignalDetectorTests(unittest.TestCase):
             self.feed(detector, 0.2)
         self.assertEqual(detector.noise_floor, before)
 
+    def test_signal_ending_chunk_does_not_advance_calibration(self):
+        detector = self.make_detector()
+        for _ in range(3):
+            self.feed(detector, 0.002)
+        self.assertEqual(detector.calibration_position, 30)
+        self.feed(detector, 0.02)
+        before = detector.noise_floor
+        before_position = detector.calibration_position
+
+        self.assertFalse(self.feed(detector, 0.001))
+        self.assertEqual(detector.noise_floor, before)
+        self.assertEqual(detector.calibration_position, before_position)
+
+        self.assertFalse(self.feed(detector, 0.001))
+        self.assertLess(detector.noise_floor, before)
+        self.assertEqual(
+            detector.calibration_position, before_position + 10
+        )
+
     def test_hysteresis_prevents_chattering(self):
         detector = self.make_detector()
         for _ in range(10):
