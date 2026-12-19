@@ -5,7 +5,12 @@ import unittest
 
 import numpy as np
 
-from morse_signal import PcmSignalTracker, calculate_rms, is_signal_present
+from morse_signal import (
+    AdaptiveSignalDetector,
+    PcmSignalTracker,
+    calculate_rms,
+    is_signal_present,
+)
 
 
 class MorseSignalTests(unittest.TestCase):
@@ -125,6 +130,32 @@ class PcmSignalTrackerTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     PcmSignalTracker(value)
+
+    def test_adaptive_detector_drives_tracker_without_changing_sample_timing(self):
+        detector = AdaptiveSignalDetector(
+            sample_rate=1000,
+            calibration_duration_ms=20,
+            initial_threshold=0.1,
+            min_threshold=0.01,
+            max_threshold=0.5,
+        )
+        tracker = PcmSignalTracker(1000, detector=detector)
+        self.assertIsNone(tracker.process_chunk([0.0] * 10))
+        self.assertEqual(
+            tracker.process_chunk([0.2] * 20),
+            (PcmSignalTracker.SILENCE, 10),
+        )
+        self.assertEqual(
+            tracker.process_chunk([0.0] * 10),
+            (PcmSignalTracker.SOUND, 20),
+        )
+        self.assertEqual(tracker.sample_position, 40)
+        self.assertEqual(tracker.elapsed_samples(), 10)
+
+    def test_tracker_rejects_detector_with_mismatched_sample_rate(self):
+        detector = AdaptiveSignalDetector(sample_rate=2000)
+        with self.assertRaises(ValueError):
+            PcmSignalTracker(sample_rate=1000, detector=detector)
 
 
 if __name__ == "__main__":
