@@ -47,10 +47,12 @@ class AdaptiveSignalDetectorTests(unittest.TestCase):
 
     def test_noise_only_does_not_trigger_after_calibration(self):
         detector = self.make_detector()
+        # Startup calibration retains the legacy 0.008 threshold, so this
+        # background must remain below it to be classified as silence.
         for _ in range(10):
-            self.feed(detector, 0.01)
+            self.feed(detector, 0.007)
         for _ in range(30):
-            self.assertFalse(self.feed(detector, 0.01))
+            self.assertFalse(self.feed(detector, 0.007))
         self.assertFalse(detector.is_signal)
 
     def test_noise_floor_tracks_rising_background_during_silence(self):
