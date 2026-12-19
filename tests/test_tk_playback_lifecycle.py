@@ -15,19 +15,18 @@ PACKAGE_DIR = ROOT / "morse_sound_generator"
 
 def load_tk_module():
     """Load tk_main with audio dependencies stubbed; no display or audio device is used."""
-    sys.path.insert(0, str(ROOT))
-    sys.path.insert(0, str(PACKAGE_DIR))
     numpy_stub = types.ModuleType("numpy")
     sounddevice_stub = types.ModuleType("sounddevice")
-    with mock.patch.dict(
-        sys.modules,
-        {"numpy": numpy_stub, "sounddevice": sounddevice_stub},
-    ):
-        spec = importlib.util.spec_from_file_location(
-            "morse_tk_main_under_test", PACKAGE_DIR / "tk_main.py"
-        )
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+    with mock.patch.object(sys, "path", [str(ROOT), str(PACKAGE_DIR)] + sys.path):
+        with mock.patch.dict(
+            sys.modules,
+            {"numpy": numpy_stub, "sounddevice": sounddevice_stub},
+        ):
+            spec = importlib.util.spec_from_file_location(
+                "morse_tk_main_under_test", PACKAGE_DIR / "tk_main.py"
+            )
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
     return module
 
 
