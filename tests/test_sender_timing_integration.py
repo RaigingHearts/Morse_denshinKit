@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from morse_timing import build_playback_events
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SENDER_DIR = ROOT / "morse_sound_generator"
@@ -50,6 +52,18 @@ class SenderTimingIntegrationTests(unittest.TestCase):
         cls.gui = load_sender_module(
             "morse_gui_timing_under_test",
             SENDER_DIR / "tk_main.py",
+        )
+
+    def test_cli_and_gui_encode_line_breaks_as_the_same_aa_prosign(self):
+        message = "A\nB"
+
+        cli_sequence = self.cli.morse(message)
+        gui_sequence = self.gui.morse(message)
+
+        self.assertEqual(cli_sequence, gui_sequence)
+        self.assertEqual(
+            build_playback_events(cli_sequence),
+            build_playback_events(gui_sequence),
         )
 
     def test_cli_and_gui_emit_identical_timing_events(self):
