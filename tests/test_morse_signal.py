@@ -3,6 +3,8 @@
 import math
 import unittest
 
+import numpy as np
+
 from morse_signal import PcmSignalTracker, calculate_rms, is_signal_present
 
 
@@ -16,6 +18,18 @@ class MorseSignalTests(unittest.TestCase):
             for index in range(256)
         ]
         self.assertAlmostEqual(calculate_rms(samples), 0.2 / math.sqrt(2.0), places=5)
+
+    def test_rms_uses_vectorized_path_for_numpy_audio_buffers(self):
+        samples = np.asarray([0.5, -0.5, 0.5, -0.5], dtype=np.float32).reshape((2, 2))
+        self.assertAlmostEqual(calculate_rms(samples), 0.5)
+
+    def test_numpy_audio_buffers_reject_empty_nonfinite_and_nonreal_values(self):
+        with self.assertRaises(ValueError):
+            calculate_rms(np.asarray([], dtype=np.float32))
+        with self.assertRaises(ValueError):
+            calculate_rms(np.asarray([0.0, np.nan], dtype=np.float32))
+        with self.assertRaises(TypeError):
+            calculate_rms(np.asarray([True, False], dtype=np.bool_))
 
     def test_rms_accepts_generators(self):
         self.assertAlmostEqual(
