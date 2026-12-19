@@ -2,20 +2,18 @@
 
 import os
 import sys
-import math
 
 # Make repository-level shared modules available when this file is run directly.
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
-import sounddevice as sd
-import numpy as np
 import time
 import getopt
 import msvcrt # Windows固有のキーボード入力を扱うためにインポート
 
 from morse_common import UnsupportedMorseCharacter, encode_playback_sequence
 from morse_timing import play_sequence as play_timing_sequence
+from morse_audio import MorsePlayer, validate_audio_settings
 
 # DAH should be three DOTs.
 # Space between DOTs and DAHs should be one DOT.
@@ -70,86 +68,6 @@ morsetab = {
     '9': '----.',       ')': '-.--.-',
     ' ': ' ',           '_': '..--.-',
 }
-
-# サイン波を生成するヘルパー関数
-def generate_sine_wave(duration_ms, frequency, samplerate, amplitude=0.5):
-    """
-    指定された周波数、期間、振幅でサイン波のオーディオデータを生成します。
-
-    Args:
-        duration_ms (int): 波の期間 (ミリ秒)。
-        frequency (int): 波の周波数 (Hz)。
-        samplerate (int): サンプルレート (Hz)。
-        amplitude (float): 振幅 (0.0 から 1.0 の間)。
-
-    Returns:
-        numpy.ndarray: サイン波のオーディオデータ。
-    """
-    duration_s = duration_ms / 1000.0
-    t = np.linspace(0, duration_s, int(samplerate * duration_s), endpoint=False)
-    wave = amplitude * np.sin(2 * np.pi * frequency * t)
-    return wave.astype(np.float32)
-
-# 無音を生成するヘルパー関数
-def generate_silence(duration_ms, samplerate):
-    """
-    指定された期間の無音オーディオデータを生成します。
-
-    Args:
-        duration_ms (int): 無音の期間 (ミリ秒)。
-        samplerate (int): サンプルレート (Hz)。
-
-    Returns:
-        numpy.ndarray: 無音のオーディオデータ。
-    """
-    duration_s = duration_ms / 1000.0
-    return np.zeros(int(samplerate * duration_s), dtype=np.float32)
-
-# モース信号を再生するクラス
-class MorsePlayer:
-    def __init__(self, samplerate, frequency):
-        """
-        モース信号を再生するためのプレーヤーを初期化します。
-
-        Args:
-            samplerate (int): オーディオサンプルレート (Hz)。
-            frequency (int): 生成するトーンの周波数 (Hz)。
-        """
-        self.samplerate = samplerate
-        self.frequency = frequency
-        # OutputStreamのchannelsを1に設定し、データ型をfloat32に指定
-        self.stream = sd.OutputStream(samplerate=self.samplerate, channels=1, dtype='float32')
-        self.stream.start()
-
-    def play_sine(self, duration_ms):
-        """
-        指定された期間のサイン波を再生します。
-
-        Args:
-            duration_ms (int): サイン波の期間 (ミリ秒)。
-        """
-        wave_data = generate_sine_wave(duration_ms, self.frequency, self.samplerate)
-        # sounddeviceに渡す前に、データを(サンプル数, 1)の形状にリシェイプします
-        self.stream.write(wave_data.reshape(-1, 1))
-
-    def play_silence(self, duration_ms):
-        """
-        指定された期間の無音を再生します。
-
-        Args:
-            duration_ms (int): 無音の期間 (ミリ秒)。
-        """
-        silence_data = generate_silence(duration_ms, self.samplerate)
-        # sounddeviceに渡す前に、データを(サンプル数, 1)の形状にリシェイプします
-        self.stream.write(silence_data.reshape(-1, 1))
-
-    def close(self):
-        """
-        オーディオストリームを閉じます。
-        stream.stop() は、バッファ内のすべてのデータが再生されるまでブロックします。
-        """
-        self.stream.stop() # ここで再生が完了するまで待機
-        self.stream.close()
 
 # Windows環境でCtrl+Cを検出できるようにするカスタム入力関数
 def interruptible_input(prompt):
@@ -229,6 +147,12 @@ def main():
             except ValueError:
                 sys.stderr.write(f'エラー: 周波数は整数でなければなりません: {a}\n')
                 sys.exit(1)
+
+    try:
+        validate_audio_settings(SAMPLERATE, frequency)
+    except (TypeError, ValueError) as error:
+        sys.stderr.write("エラー: 音声設定が不正です: {}\\n".format(error))
+        sys.exit(1)
 
     # ユーザーがプログラムを終了するまでループ
     try:
