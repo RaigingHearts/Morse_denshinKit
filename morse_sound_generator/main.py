@@ -94,12 +94,19 @@ def interruptible_input(prompt):
             if char_byte == b'\x03':
                 raise KeyboardInterrupt # Ctrl+Cが押されたらKeyboardInterruptを発生させる
             
-            # Enterキーを検出 (ASCII 0x0D)
+            # Enterキーは入力メッセージを確定する。
             if char_byte == b'\r':
-                sys.stdout.write('\n') # 新しい行に移動
+                sys.stdout.write('\n')
                 sys.stdout.flush()
-                break # 入力ループを抜ける
-            
+                break
+
+            # Ctrl+J (ASCII LF) は入力中のメッセージへ改行を挿入する。
+            if char_byte == b'\n':
+                input_chars.append('\n')
+                sys.stdout.write('\n')
+                sys.stdout.flush()
+                continue
+
             # Backspaceキーを検出 (ASCII 0x08)
             if char_byte == b'\x08':
                 if input_chars:
@@ -163,7 +170,10 @@ def main():
     try:
         while True:
             # カスタムのinterruptible_input関数を使用
-            user_input = interruptible_input("モース信号に変換するテキストを入力してください (終了するにはCtrl+C): ")
+            user_input = interruptible_input(
+                "モース信号に変換するテキストを入力してください "
+                "(改行: Ctrl+J / 送信: Enter / 終了: Ctrl+C): "
+            )
             if not user_input:
                 continue # 空行の場合はスキップ
 
