@@ -96,7 +96,7 @@ class UserSettingsTests(unittest.TestCase):
         original_import = builtins.__import__
 
         def import_without_user_config(name, globals=None, locals=None, fromlist=(), level=0):
-            if name == "morse_sound_generator" and "user_config" in fromlist:
+            if "user_config" in fromlist and level == 1:
                 raise ModuleNotFoundError(
                     "No module named 'morse_sound_generator.user_config'",
                     name="morse_sound_generator.user_config",
@@ -113,7 +113,7 @@ class UserSettingsTests(unittest.TestCase):
         original_import = builtins.__import__
 
         def import_with_broken_dependency(name, globals=None, locals=None, fromlist=(), level=0):
-            if name == "morse_sound_generator" and "user_config" in fromlist:
+            if "user_config" in fromlist and level == 1:
                 raise ModuleNotFoundError(
                     "No module named 'broken_local_dependency'",
                     name="broken_local_dependency",
