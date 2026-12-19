@@ -7,17 +7,7 @@ import threading
 import time
 from tkinter import messagebox
 
-from morse_decoder_core import (
-    ADAPTIVE_HISTORY_SIZE,
-    DASH_FACTOR_MIN,
-    INITIAL_DIT_DURATION,
-    INTER_CHAR_GAP_FACTOR_MIN,
-    INTRA_CHAR_GAP_FACTOR_MAX,
-    MAX_DIT_DURATION,
-    MIN_DIT_DURATION,
-    WORD_GAP_FACTOR_MIN,
-    MorseDecoderCore,
-)
+from morse_decoder_core import MorseDecoderCore
 
 # --- モールス符号定義 ---
 MORSE_CODE_DICT = {
@@ -120,7 +110,7 @@ class MorseDecoderApp(tk.Tk):
                 pass
         except Exception as e:
             print(f"マイクのオープンに失敗: {e}")
-            tk.messagebox.showerror("エラー", f"マイクのオープンに失敗しました。\nマイク設定を確認してください。\n{e}")
+            messagebox.showerror("エラー", f"マイクのオープンに失敗しました。\nマイク設定を確認してください。\n{e}")
             return
 
         self.is_decoding = True
@@ -310,7 +300,6 @@ if __name__ == "__main__":
     try:
         import sounddevice
         import numpy
-        import collections
     except ImportError as e:
          print(f"エラー: 必要なライブラリが見つかりません。({e})")
          print("次のコマンドでインストールしてください:")
