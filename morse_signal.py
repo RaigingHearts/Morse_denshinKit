@@ -61,6 +61,136 @@ def is_signal_present(samples, threshold=DEFAULT_RMS_THRESHOLD):
     return calculate_rms(samples) > threshold
 
 
+class AdaptiveSignalDetector:
+    """Track a quiet noise floor and apply bounded hysteretic RMS thresholds.
+
+    The initial calibration interval is assumed to contain no Morse signal.
+    During calibration the detector deliberately reports silence; callers
+    should treat this interval as startup calibration, not decoded audio.
+    """
+
+    def __init__(
+        self,
+        sample_rate,
+        calibration_duration_ms=500,
+        noise_floor_alpha=0.02,
+        start_multiplier=3.0,
+        release_ratio=0.6,
+        min_threshold=0.002,
+        max_threshold=0.05,
+        initial_threshold=DEFAULT_RMS_THRESHOLD,
+    ):
+        if isinstance(sample_rate, bool) or not isinstance(sample_rate, int):
+            raise TypeError("sample_rate must be an integer")
+        if sample_rate <= 0:
+            raise ValueError("sample_rate must be positive")
+        if isinstance(calibration_duration_ms, bool) or not isinstance(calibration_duration_ms, int):
+            raise TypeError("calibration_duration_ms must be an integer")
+        if calibration_duration_ms <= 0:
+            raise ValueError("calibration_duration_ms must be positive")
+
+        self.noise_floor_alpha = self._finite_real(
+            noise_floor_alpha, "noise_floor_alpha"
+        )
+        self.start_multiplier = self._finite_real(
+            start_multiplier, "start_multiplier"
+        )
+        self.release_ratio = self._finite_real(release_ratio, "release_ratio")
+        self.min_threshold = self._finite_real(min_threshold, "min_threshold")
+        self.max_threshold = self._finite_real(max_threshold, "max_threshold")
+        self.initial_threshold = self._finite_real(
+            initial_threshold, "initial_threshold"
+        )
+
+        if not 0.0 < self.noise_floor_alpha <= 1.0:
+            raise ValueError("noise_floor_alpha must be in (0, 1]")
+        if self.start_multiplier <= 1.0:
+            raise ValueError("start_multiplier must be greater than 1")
+        if not 0.0 < self.release_ratio < 1.0:
+            raise ValueError("release_ratio must be in (0, 1)")
+        if self.min_threshold <= 0.0:
+            raise ValueError("min_threshold must be positive")
+        if self.max_threshold < self.min_threshold:
+            raise ValueError("max_threshold must be >= min_threshold")
+        if not self.min_threshold <= self.initial_threshold <= self.max_threshold:
+            raise ValueError("initial_threshold must be within threshold bounds")
+
+        self.sample_rate = sample_rate
+        self.calibration_samples = int(
+            round(sample_rate * calibration_duration_ms / 1000.0)
+        )
+        if self.calibration_samples <= 0:
+            raise ValueError("calibration interval must contain at least one sample")
+        self.reset()
+
+    @staticmethod
+    def _finite_real(value, name):
+        if isinstance(value, bool) or not isinstance(value, Real):
+            raise TypeError("{} must be a real numeric value".format(name))
+        value = float(value)
+        if not math.isfinite(value):
+            raise ValueError("{} must be finite".format(name))
+        return value
+
+    def reset(self):
+        """Reset calibration, noise estimate, and signal state."""
+        self.calibrated = False
+        self.calibration_position = 0
+        self.noise_floor = None
+        self.is_signal = False
+        self.start_threshold = self.initial_threshold
+        self.end_threshold = self.initial_threshold * self.release_ratio
+
+    def _update_thresholds(self):
+        start = self.noise_floor * self.start_multiplier
+        self.start_threshold = min(
+            self.max_threshold, max(self.min_threshold, start)
+        )
+        self.end_threshold = max(
+            self.min_threshold * self.release_ratio,
+            self.start_threshold * self.release_ratio,
+        )
+
+    def process_rms(self, rms, frame_count):
+        """Consume one chunk RMS and return the current sound/silence state."""
+        rms = self._finite_real(rms, "rms")
+        if rms < 0.0:
+            raise ValueError("rms must be non-negative")
+        if isinstance(frame_count, bool) or not isinstance(frame_count, int):
+            raise TypeError("frame_count must be an integer")
+        if frame_count <= 0:
+            raise ValueError("frame_count must be positive")
+
+        if not self.calibrated:
+            if self.noise_floor is None:
+                self.noise_floor = rms
+            else:
+                self.noise_floor += self.noise_floor_alpha * (
+                    rms - self.noise_floor
+                )
+            self.calibration_position += frame_count
+            if self.calibration_position >= self.calibration_samples:
+                self.calibrated = True
+                self.is_signal = False
+                self._update_thresholds()
+            return False
+
+        if self.is_signal:
+            if rms < self.end_threshold:
+                self.is_signal = False
+                self.noise_floor += self.noise_floor_alpha * (
+                    rms - self.noise_floor
+                )
+                self._update_thresholds()
+            return self.is_signal
+
+        self.noise_floor += self.noise_floor_alpha * (rms - self.noise_floor)
+        self._update_thresholds()
+        if rms > self.start_threshold:
+            self.is_signal = True
+        return self.is_signal
+
+
 class PcmSignalTracker:
     """Measure signal/silence durations from PCM frame positions, not wall time.
 
