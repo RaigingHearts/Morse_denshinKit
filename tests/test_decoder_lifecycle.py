@@ -190,6 +190,20 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         )
         app.decoder_core.flush.assert_called_once_with()
 
+    def test_overflow_does_not_duplicate_unknown_sequence_marker(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.decoder_core = mock.Mock()
+        app.decoder_core.flush.return_value = "[----]?"
+        app.output_queue = queue.Queue()
+
+        app._handle_input_overflow()
+
+        self.assertEqual(app.output_queue.get_nowait(), "[----]?\\n")
+        self.assertEqual(
+            app.output_queue.get_nowait(),
+            "警告: オーディオ入力がオーバーフローしました\\n",
+        )
+
     def test_overflow_without_pending_character_only_warns(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
         app.decoder_core = mock.Mock()

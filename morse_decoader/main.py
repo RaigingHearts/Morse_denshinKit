@@ -15,7 +15,7 @@ import time
 from tkinter import messagebox
 
 from morse_decoder_core import MorseDecoderCore
-from morse_signal import is_signal_present
+from morse_signal import DEFAULT_RMS_THRESHOLD, is_signal_present
 
 # --- モールス符号定義 ---
 MORSE_CODE_DICT = {
@@ -44,7 +44,7 @@ _AUDIO_THREAD_FINISHED = object()
 # オーディオ設定 (環境に合わせて調整)
 SAMPLE_RATE = 44100       # サンプリングレート (Hz)
 CHUNK_SIZE = 256         # 一度に処理するサンプル数 (小さいほど低遅延)
-RMS_THRESHOLD = 0.008     # 音の有無を判断するRMS閾値 (重要: マイク感度や環境で調整)
+RMS_THRESHOLD = DEFAULT_RMS_THRESHOLD  # 現行固定RMS閾値（環境適応は未実装）
 # RMS_THRESHOLD = 0.02     # 高めの設定例 (ノイズが多い場合)
 
 # --- アプリケーションクラス ---
