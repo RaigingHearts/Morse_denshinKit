@@ -15,6 +15,7 @@ import getopt
 import msvcrt # Windows固有のキーボード入力を扱うためにインポート
 
 from morse_common import UnsupportedMorseCharacter, encode_playback_sequence
+from morse_timing import play_sequence as play_timing_sequence
 
 # DAH should be three DOTs.
 # Space between DOTs and DAHs should be one DOT.
@@ -206,32 +207,8 @@ def morse(line):
 
 # モース符号を再生
 def play(morse_line, player):
-    """
-    モース符号の文字列を再生します。
-
-    Args:
-        morse_line (str): 再生するモース符号の文字列。
-        player (MorsePlayer): オーディオ再生オブジェクト。
-    """
-    for i, c in enumerate(morse_line):
-        if c == '.':
-            player.play_sine(DOT_DURATION_MS)
-            # ドットの後に短いポーズ
-            if i < len(morse_line) - 1 and morse_line[i+1] not in ['-', '\001', ' ']:
-                player.play_silence(DOT_DURATION_MS)
-        elif c == '-':
-            player.play_sine(DAH_DURATION_MS)
-            # ダッシュの後に短いポーズ
-            if i < len(morse_line) - 1 and morse_line[i+1] not in ['.', '\001', ' ']:
-                player.play_silence(DOT_DURATION_MS)
-        elif c == '\001': # 文字間の区切り
-            player.play_silence(DAH_DURATION_MS - DOT_DURATION_MS) # DOT 1つ分はplay()の最後で処理されるため
-        elif c == ' ': # 単語間の区切り
-            player.play_silence(DAH_DURATION_MS * 4) # 単語間のスペース: DOT DAH DAH = 7 DOTs, 文字間のスペース(DAH)分を引く
-        
-        # 各エレメント（ドット、ダッシュ、文字間の区切り）の後にDOTの長さのポーズ
-        if c != ' ': # 単語間のスペースの後には追加しない
-             player.play_silence(DOT_DURATION_MS)
+    """Play a Morse sequence using the shared timing contract."""
+    play_timing_sequence(morse_line, player, DOT_DURATION_MS)
 
 def main():
     """
