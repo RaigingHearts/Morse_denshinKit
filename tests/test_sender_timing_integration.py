@@ -53,7 +53,7 @@ class SenderTimingIntegrationTests(unittest.TestCase):
         )
 
     def test_cli_and_gui_emit_identical_timing_events(self):
-        sequence = ".-" + "\\001" + "... " + "-."
+        sequence = ".-" + "\001" + "... " + "-."
         cli_player = RecordingPlayer()
         gui_player = RecordingPlayer()
 
