@@ -76,3 +76,14 @@ python -m unittest discover -s tests -v
 
 - `morse_sound_generator/sample.py` は `audiodev`／`aifc` を使う旧方式の独立サンプルです。現在の送信CLI／GUIや受信デコーダの起動経路では使用せず、現行仕様の定義元にもしていません。
 - `morse_decoader` はディレクトリ名に綴り誤りを含みますが、既存の起動コマンド、import経路、テストがこの名前を参照しています。このIssueでは互換性を優先して改名せず、現行パスとして維持します。正しい綴りへの移行が必要な場合は、互換用エントリーポイントを含む別変更として扱います。
+
+
+## 個人設定
+
+自局情報や相手局コールサイン候補は、共通コードではなくローカル設定ファイルで管理します。
+
+- 新規環境では `morse_sound_generator/user_config.example.py` を `morse_sound_generator/user_config.py` にコピーし、値を編集してください。
+- 既存環境では、更新後にリポジトリルートから一度だけ `python scripts\\migrate_user_settings.py` を実行すると、Git履歴に残る旧 `appconfig.py` から個人設定だけを抽出してローカルファイルへ移行します。
+- 移行スクリプトはローカルGit履歴のみを読み、ネットワーク通信を行いません。既存の `user_config.py` は上書きしません。
+- `user_config.py` は `.gitignore` 対象です。個人設定を含むため、Gitへ追加・コミットしないでください。
+- ローカル設定がない場合は空の自局情報と初期候補で起動します。定型句・地域選択肢などの共通データは従来どおり利用できます。
