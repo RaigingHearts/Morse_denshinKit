@@ -203,7 +203,7 @@ class MorseTelegraphApp:
         self.insert_silense_buttons.grid(row=0, column=0, padx=5, pady=2, sticky='w')
         # 電信文の改行ボタン（次の行へフレーズを挿入させるため）
         self.insert_return_char_buttons = tk.Button(
-            self.insert_etc_buttons_frame, text="次の行へ改行する", command=lambda: self.text_area.insert(tk.END, "\n", self.text_area.see(tk.END)),
+            self.insert_etc_buttons_frame, text="次の行へ改行する", command=self.insert_newline,
             relief=tk.RAISED, bd=2, height=1)
         self.insert_return_char_buttons.grid(row=1, column=0, padx=5, pady=2, sticky='w')
 
@@ -313,6 +313,15 @@ class MorseTelegraphApp:
                 self.their_city_entry.insert(0, roman_value)
                 break
 
+    def insert_newline(self):
+        """Insert a source line ending, then scroll as a separate GUI operation."""
+        self.text_area.insert(tk.END, "\n")
+        self.text_area.see(tk.END)
+
+    def _get_message_text(self):
+        """Remove only Tk Text's mandatory final newline, preserving user lines."""
+        return self.text_area.get("1.0", tk.END)[:-1]
+
     def append_text(self, phrase):
         """
         指定されたフレーズをテキストエリアに追加します。
@@ -338,8 +347,8 @@ class MorseTelegraphApp:
         テキストエリアのメッセージをモールス信号で再生します。
         GUIがブロックされないように、別スレッドで実行します。
         """
-        message = self.text_area.get("1.0", tk.END).strip()
-        if not message:
+        message = self._get_message_text()
+        if not message.strip(" \t"):
             messagebox.showwarning("警告", "再生する電信文がありません。")
             return
 
