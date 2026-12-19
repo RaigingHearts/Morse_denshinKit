@@ -142,7 +142,8 @@ class FakeTextArea(FakeWidget):
         self.value = value
 
     def get(self, *args):
-        return self.value
+        # Tk Text.get("1.0", tk.END) includes one mandatory final newline.
+        return self.value + "\n"
 
 
 class FakeContainer(FakeWidget):
@@ -198,6 +199,16 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         app._playback_results = queue.Queue()
         app._enable_buttons = mock.Mock()
         return app
+
+    def test_message_extraction_preserves_user_line_endings(self):
+        app = self.make_app("A\n\nB\n")
+
+        self.assertEqual(app._get_message_text(), "A\n\nB\n")
+
+    def test_message_extraction_allows_a_blank_line_as_aa_content(self):
+        app = self.make_app("\n")
+
+        self.assertEqual(app._get_message_text(), "\n")
 
     def test_empty_input_shows_warning_without_starting_thread(self):
         app = self.make_app("   ")
