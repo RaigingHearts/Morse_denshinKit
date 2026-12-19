@@ -175,7 +175,7 @@ class AudioDeviceRefreshTests(unittest.TestCase):
 
 class FakeTextArea:
     def get(self, *args):
-        return "CQ TEST\\n"
+        return "CQ TEST\n"
 
 
 class AudioDeviceSelectionErrorTests(unittest.TestCase):
