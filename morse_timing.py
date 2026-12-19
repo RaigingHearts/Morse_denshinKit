@@ -15,7 +15,7 @@ for an indivisible AA prosign token.
 from morse_common import AA_PROSIGN
 
 DEFAULT_DOT_DURATION_MS = 60
-LETTER_SEPARATOR = "\\001"
+LETTER_SEPARATOR = "\001"
 AA_PROSIGN_PATTERN = ".-.-"
 
 
