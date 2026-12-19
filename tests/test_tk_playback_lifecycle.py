@@ -212,13 +212,22 @@ class TkinterPlaybackStartTests(unittest.TestCase):
     def test_start_disables_all_playback_related_controls(self):
         app = self.make_app()
         thread = FakeStartedThread(None, ())
-        with mock.patch.object(self.module.threading, "Thread", return_value=thread):
+        with mock.patch.object(
+            self.module.threading, "Thread", return_value=thread
+        ) as thread_factory:
             with mock.patch.object(self.module.tk, "Button", FakeWidget):
                 app.play_morse_message()
 
         self.assertTrue(thread.started)
-        self.assertEqual(thread.kwargs["name"], "morse-playback")
-        self.assertEqual(thread.args, ("CQ TEST",))
+        self.assertEqual(
+            thread_factory.call_args.kwargs["name"], "morse-playback"
+        )
+        self.assertEqual(
+            thread_factory.call_args.kwargs["args"], ("CQ TEST",)
+        )
+        self.assertEqual(
+            thread_factory.call_args.kwargs["target"], app._play_morse_in_thread
+        )
         self.assertEqual(app.text_area.config_calls, [{"state": self.module.tk.DISABLED}])
         for name in (
             "play_button", "clear_button", "insert_my_callsign_button",
