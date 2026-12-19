@@ -1,10 +1,9 @@
 """Shared, deliberately conservative Morse character model.
 
 The model contains only mappings that agree between the current sender and
-receiver implementations. Prosigns and disputed punctuation are excluded.
+receiver implementations. Prosigns and disputed punctuation are excluded
+from the ordinary character table.
 """
-
-
 
 MORSE_CODE = {
     "A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".",
@@ -19,6 +18,10 @@ MORSE_CODE = {
     ",": "--..--", ".": ".-.-.-", "?": "..--..",
     "-": "-....-", "/": "-..-.",
 }
+
+# Internal token used to preserve a source line boundary until timing
+# generation. It is not a Morse mark and is never sent as a literal character.
+AA_PROSIGN = "\002"
 
 
 class UnsupportedMorseCharacter(ValueError):
@@ -35,7 +38,7 @@ class UnsupportedMorseCharacter(ValueError):
 
 
 def encode_character(character):
-    """Return the Morse pattern for one supported character."""
+    """Return the Morse pattern for one supported ordinary character."""
     if not isinstance(character, str) or len(character) != 1:
         raise ValueError("encode_character expects exactly one character")
 
@@ -50,22 +53,40 @@ def encode_character(character):
 
 
 def encode_text(text):
-    """Encode text into character patterns, using one space per word boundary.
+    """Encode text while preserving line boundaries as AA prosign tokens.
 
-    ASCII whitespace is treated as a word boundary. Repeated, leading, and
-    trailing whitespace is collapsed or omitted. The returned list contains
-    Morse patterns and the literal string " " as a word-boundary marker.
+    A single ordinary space (and non-line ASCII whitespace such as tabs)
+    represents a word boundary. Repeated, leading, and trailing word
+    whitespace is collapsed or omitted.
+
+    Each LF, CRLF, or CR line ending becomes one AA_PROSIGN token. Consecutive
+    line endings remain consecutive tokens, so blank lines are not discarded.
+    Spaces adjacent to a line ending do not create an additional word gap.
+    The returned list contains Morse patterns, the literal string " " as a
+    word-boundary marker, and AA_PROSIGN as an indivisible prosign marker.
     """
     if not isinstance(text, str):
         raise TypeError("text must be str")
 
     result = []
     pending_word_boundary = False
+    index = 0
 
-    for index, character in enumerate(text):
+    while index < len(text):
+        character = text[index]
+
+        if character in ("\\r", "\\n"):
+            pending_word_boundary = False
+            result.append(AA_PROSIGN)
+            if character == "\\r" and index + 1 < len(text) and text[index + 1] == "\\n":
+                index += 1
+            index += 1
+            continue
+
         if character.isspace():
-            if result:
+            if result and result[-1] != AA_PROSIGN:
                 pending_word_boundary = True
+            index += 1
             continue
 
         if pending_word_boundary:
@@ -76,31 +97,32 @@ def encode_text(text):
             result.append(encode_character(character))
         except UnsupportedMorseCharacter:
             raise UnsupportedMorseCharacter(character, index)
+        index += 1
 
     return result
 
 
+def encode_playback_sequence(text, letter_separator="\\001"):
+    """Encode text into the token sequence consumed by the shared timing layer.
 
-def encode_playback_sequence(text, letter_separator="\001"):
-    """Encode text into the legacy flat sequence consumed by the audio players.
-
-    The sequence uses letter_separator between ordinary characters and a
-    literal space for a word boundary. Timing and audio output remain the
-    responsibility of the existing sender implementations.
+    Ordinary letters are separated by letter_separator; a literal space
+    separates words. A source line ending is represented by AA_PROSIGN,
+    separated from adjacent tokens as one complete prosign. It is not encoded
+    as two ordinary A characters or as two word gaps.
     """
     patterns = encode_text(text)
     sequence = []
-    previous_was_character = False
+    previous_was_token = False
 
     for pattern in patterns:
         if pattern == " ":
             sequence.append(" ")
-            previous_was_character = False
+            previous_was_token = False
             continue
 
-        if previous_was_character:
+        if previous_was_token:
             sequence.append(letter_separator)
         sequence.append(pattern)
-        previous_was_character = True
+        previous_was_token = True
 
     return "".join(sequence)
