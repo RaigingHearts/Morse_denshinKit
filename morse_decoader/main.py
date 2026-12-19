@@ -8,6 +8,7 @@ if PROJECT_ROOT not in sys.path:
 
 import tkinter as tk
 import tkinter.scrolledtext as scrolledtext
+from tkinter import ttk
 import sounddevice as sd
 import queue
 import threading
@@ -16,6 +17,7 @@ from tkinter import messagebox
 
 from morse_decoder_core import MorseDecoderCore
 from morse_signal import DEFAULT_RMS_THRESHOLD, PcmSignalTracker
+from morse_audio_devices import format_device_label, query_audio_devices
 
 from morse_decoder_codes import (
     MORSE_CODE_DICT,
@@ -29,7 +31,6 @@ _AUDIO_THREAD_FINISHED = object()
 # --- 定数 ---
 # オーディオ設定 (環境に合わせて調整)
 SAMPLE_RATE = 44100       # サンプリングレート (Hz)
-INPUT_DEVICE_INDEX = 2    # 現在の利用環境向け暫定設定。環境ごとに異なる。
 CHUNK_SIZE = 256         # 解析単位。44.1kHz時約5.8ms
 STREAM_BLOCK_SIZE = CHUNK_SIZE * 2  # read回数を減らしつつ解析粒度は維持
 RMS_THRESHOLD = DEFAULT_RMS_THRESHOLD  # 現行固定RMS閾値（環境適応は未実装）
@@ -55,26 +56,30 @@ class MorseDecoderApp(tk.Tk):
         )
         self._worker_finished = False
         self._closing = False
+        self.input_devices = []
+        self.input_device_by_label = {"システム既定": None}
+        self.input_device_index = None
 
         # GUIのセットアップ
         self.setup_gui()
-
-        # デバイス情報の表示 (デバッグ用)
-        try:
-            print("利用可能なオーディオデバイス:")
-            print(sd.query_devices())
-            print(f"デフォルト入力デバイス: {sd.query_devices(kind='input')}")
-            # 入力デバイス番号は環境依存。必要に応じて INPUT_DEVICE_INDEX を変更する。
-            sd.default.device = INPUT_DEVICE_INDEX
-        except Exception as e:
-            print(f"オーディオデバイスの取得に失敗しました: {e}")
-            messagebox.showerror("エラー", f"オーディオデバイスの初期化に失敗しました。\nマイクが接続されているか確認してください。\n{e}")
+        self.refresh_input_devices(show_errors=False)
 
 
     def setup_gui(self):
         # 上部フレーム (ボタンとステータス)
         top_frame = tk.Frame(self)
         top_frame.pack(pady=10, fill=tk.X)
+
+        self.input_device_variable = tk.StringVar(self)
+        self.input_device_combobox = ttk.Combobox(
+            top_frame, textvariable=self.input_device_variable,
+            state="readonly", width=42
+        )
+        self.input_device_combobox.pack(side=tk.LEFT, padx=5)
+        self.refresh_input_devices_button = tk.Button(
+            top_frame, text="入力一覧更新", command=self.refresh_input_devices
+        )
+        self.refresh_input_devices_button.pack(side=tk.LEFT, padx=5)
 
         self.start_button = tk.Button(top_frame, text="デコード開始", command=self.start_decoding, width=15)
         self.start_button.pack(side=tk.LEFT, padx=10)
@@ -91,6 +96,53 @@ class MorseDecoderApp(tk.Tk):
         self.text_area.insert(tk.END, "ここにデコード結果が表示されます。\n")
         self.text_area.config(state=tk.DISABLED) # 初期状態では編集不可
 
+    def refresh_input_devices(self, show_errors=True):
+        """Refresh input devices while preserving the current selection if possible."""
+        try:
+            devices = query_audio_devices("input")
+        except Exception as error:
+            self.input_devices = []
+            self.input_device_by_label = {"システム既定": None}
+            self.input_device_combobox["values"] = ("システム既定",)
+            self.input_device_variable.set("システム既定")
+            self.input_device_index = None
+            if show_errors:
+                messagebox.showerror(
+                    "デバイス一覧エラー",
+                    "入力デバイス一覧を取得できませんでした: {}".format(error),
+                )
+            return
+
+        previous_index = self.input_device_index
+        self.input_devices = devices
+        self.input_device_by_label = {"システム既定": None}
+        labels = ["システム既定"]
+        for device in devices:
+            label = format_device_label(device)
+            labels.append(label)
+            self.input_device_by_label[label] = device["index"]
+        self.input_device_combobox["values"] = tuple(labels)
+
+        selected_label = "システム既定"
+        for label, index in self.input_device_by_label.items():
+            if index is not None and index == previous_index:
+                selected_label = label
+                break
+        else:
+            for device in devices:
+                if device["is_default"]:
+                    selected_label = format_device_label(device)
+                    break
+        self.input_device_variable.set(selected_label)
+        self.input_device_index = self.input_device_by_label[selected_label]
+
+    def _select_input_device(self):
+        label = self.input_device_variable.get()
+        if label not in self.input_device_by_label:
+            raise ValueError("入力デバイスを一覧から選択してください。")
+        self.input_device_index = self.input_device_by_label[label]
+        return self.input_device_index
+
     def update_status_label(self):
         status_text = "状態: デコード中" if self.is_decoding else "状態: 停止中"
         dit_ms = int(self.decoder_core.dit_duration * 1000)
@@ -102,10 +154,14 @@ class MorseDecoderApp(tk.Tk):
         if self.is_decoding or self.audio_thread is not None:
             return
 
-        # マイクが利用可能か確認
+        # 選択された入力デバイスでストリームを開けるか確認
         try:
-            # ダミーのストリームを開いてテスト
-            with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, blocksize=STREAM_BLOCK_SIZE, dtype='float32'):
+            selected_device = self._select_input_device()
+            with sd.InputStream(
+                samplerate=SAMPLE_RATE, channels=1,
+                blocksize=STREAM_BLOCK_SIZE, dtype="float32",
+                device=selected_device,
+            ):
                 pass
         except Exception as e:
             print(f"マイクのオープンに失敗: {e}")
@@ -119,6 +175,8 @@ class MorseDecoderApp(tk.Tk):
         self.text_area.config(state=tk.DISABLED) # 再度無効化
         self.start_button.config(state=tk.DISABLED)
         self.stop_button.config(state=tk.NORMAL)
+        self.input_device_combobox.config(state=tk.DISABLED)
+        self.refresh_input_devices_button.config(state=tk.DISABLED)
 
         # 状態リセット
         self.decoder_core.reset()
@@ -127,7 +185,9 @@ class MorseDecoderApp(tk.Tk):
         self.update_status_label()
 
         # オーディオ処理スレッドを開始
-        self.audio_thread = threading.Thread(target=self.process_audio, daemon=True)
+        self.audio_thread = threading.Thread(
+            target=self.process_audio, args=(selected_device,), daemon=True
+        )
         try:
             self.audio_thread.start()
         except Exception as error:
@@ -168,7 +228,7 @@ class MorseDecoderApp(tk.Tk):
             self.output_queue.put(partial_character + "\n")
         self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
 
-    def process_audio(self):
+    def process_audio(self, device=None):
         """音声入力ワーカー。PCMサンプル位置で時間を測り、Tkinterには触れない。"""
         signal_tracker = PcmSignalTracker(SAMPLE_RATE, RMS_THRESHOLD)
 
@@ -178,6 +238,7 @@ class MorseDecoderApp(tk.Tk):
                 channels=1,
                 blocksize=STREAM_BLOCK_SIZE,
                 dtype="float32",
+                device=device,
             ) as stream:
                 print("オーディオストリーム開始")
                 stream_info = (
@@ -325,6 +386,8 @@ class MorseDecoderApp(tk.Tk):
         self.text_area.config(state=tk.DISABLED)
         self.start_button.config(state=tk.NORMAL)
         self.stop_button.config(state=tk.DISABLED)
+        self.input_device_combobox.config(state="readonly")
+        self.refresh_input_devices_button.config(state=tk.NORMAL)
         self.update_status_label()
 
 
@@ -335,6 +398,8 @@ class MorseDecoderApp(tk.Tk):
             self.stop_event.set()
             self.start_button.config(state=tk.DISABLED)
             self.stop_button.config(state=tk.DISABLED)
+            self.input_device_combobox.config(state=tk.DISABLED)
+            self.refresh_input_devices_button.config(state=tk.DISABLED)
             return
         self.destroy()
 
