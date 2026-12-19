@@ -151,6 +151,22 @@ class SharedMorseModelTests(unittest.TestCase):
             ],
         )
 
+    def test_line_end_marker_is_two_spaces_followed_by_aa_token(self):
+        self.assertEqual(
+            self.model.LINE_END_MARKER,
+            "  " + self.model.AA_PROSIGN,
+        )
+
+    def test_leading_and_trailing_line_endings_are_preserved(self):
+        self.assertEqual(
+            self.model.encode_text("\nA\n"),
+            [
+                self.model.LINE_END_MARKER,
+                ".-",
+                self.model.LINE_END_MARKER,
+            ],
+        )
+
     def test_consecutive_line_endings_preserve_blank_lines(self):
         self.assertEqual(
             self.model.encode_text("A\n\nB"),
