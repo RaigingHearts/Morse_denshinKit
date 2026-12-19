@@ -137,7 +137,7 @@ class SharedMorseModelTests(unittest.TestCase):
             self.model.encode_text("  sos  help  \r\nNOW "),
             [
                 "...", "---", "...", " ", "....", ".", ".-..", ".--.",
-                self.model.AA_PROSIGN, "-.", "---", ".--",
+                self.model.LINE_END_MARKER, "-.", "---", ".--",
             ],
         )
 
