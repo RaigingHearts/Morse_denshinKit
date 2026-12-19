@@ -1,5 +1,6 @@
 """Tests for shared audio settings and stream lifecycle."""
 
+import ast
 import importlib.util
 import sys
 import types
@@ -192,21 +193,21 @@ class SenderAudioOwnershipTests(unittest.TestCase):
         ):
             with self.subTest(entry_point=relative_path):
                 source_path = ROOT / relative_path
-                tree = __import__("ast").parse(
+                tree = ast.parse(
                     source_path.read_text(encoding="utf-8"),
                     filename=str(source_path),
                 )
                 top_level_classes = {
                     node.name for node in tree.body
-                    if isinstance(node, __import__("ast").ClassDef)
+                    if isinstance(node, ast.ClassDef)
                 }
                 top_level_functions = {
                     node.name for node in tree.body
-                    if isinstance(node, __import__("ast").FunctionDef)
+                    if isinstance(node, ast.FunctionDef)
                 }
                 imported_modules = {
                     node.module for node in tree.body
-                    if isinstance(node, __import__("ast").ImportFrom)
+                    if isinstance(node, ast.ImportFrom)
                 }
 
                 self.assertNotIn("MorsePlayer", top_level_classes)
