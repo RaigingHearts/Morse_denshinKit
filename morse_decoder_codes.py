@@ -30,4 +30,4 @@ REVERSE_MORSE_CODE_DICT = {
 # Prosign patterns are decoded separately from ordinary characters.
 # AA is rendered as a line break, not as the two letters A and A.
 PROSIGN_CODE_DICT = {"AA": ".-.-"}
-PROSIGN_DECODE_DICT = {pattern: "\\n" for pattern in PROSIGN_CODE_DICT.values()}
+PROSIGN_DECODE_DICT = {pattern: "\n" for pattern in PROSIGN_CODE_DICT.values()}
