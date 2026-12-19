@@ -12,8 +12,13 @@ import getopt
 import msvcrt # Windows固有のキーボード入力を扱うためにインポート
 
 from morse_common import UnsupportedMorseCharacter, encode_playback_sequence
-from morse_timing import play_sequence as play_timing_sequence
-from morse_audio import MorsePlayer, validate_audio_settings
+from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
+from morse_audio import (
+    DEFAULT_FREQUENCY,
+    DEFAULT_SAMPLERATE,
+    MorsePlayer,
+    validate_audio_settings,
+)
 
 # DAH should be three DOTs.
 # Space between DOTs and DAHs should be one DOT.
@@ -21,12 +26,12 @@ from morse_audio import MorsePlayer, validate_audio_settings
 # Space between two words should be DOT DAH DAH.
 
 # 基本となる単位時間 (ミリ秒)
-DOT_DURATION_MS = 60  # 原文のDOT=30は非常に短いため、聞き取りやすいように調整しました
+DOT_DURATION_MS = DEFAULT_DOT_DURATION_MS
 DAH_DURATION_MS = 3 * DOT_DURATION_MS
 
 # オーディオ設定
-SAMPLERATE = 44100  # サンプルレート (Hz)
-FREQUENCY = 882  # トーンの周波数 (Hz) - 原文のOCTAVE=2に対応
+SAMPLERATE = DEFAULT_SAMPLERATE  # サンプルレート (Hz)
+FREQUENCY = DEFAULT_FREQUENCY  # トーンの周波数 (Hz)
 
 # モース信号の文字マッピング
 morsetab = {
