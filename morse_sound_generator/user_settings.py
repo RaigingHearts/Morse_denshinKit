@@ -5,6 +5,8 @@ DEFAULT_STATION = {
     "callsign": "",
     "license_number": "",
     "verification_status": "unverified",
+    "state": "",
+    "city": "",
 }
 VALID_VERIFICATION_STATUSES = ("unverified", "verified", "synthetic")
 
@@ -27,6 +29,7 @@ def _load_station(config_module):
         status = "unverified"
 
     if status == "synthetic":
+        # "synthetic" is a status, not a license-number value.
         license_number = ""
     elif status == "verified" and not (callsign and license_number):
         status = "unverified"
@@ -35,6 +38,8 @@ def _load_station(config_module):
         "callsign": callsign,
         "license_number": license_number,
         "verification_status": status,
+        "state": _text(raw.get("state")).upper(),
+        "city": _text(raw.get("city")).upper(),
     }
 
 
@@ -42,9 +47,10 @@ def load_user_settings(config_module=None):
     """Load and normalize the optional local user_config module.
 
     A station's callsign and radio-station license number are stored together.
-    The application does not contact an authority or independently verify
-    either value. Legacy flat callsign/location settings are intentionally
-    ignored; no Git-history migration is performed.
+    Optional state/city values describe the operator's configured QTH, not
+    proof of the station's licensed installation address. The application
+    does not contact an authority or independently verify any value.
+    Legacy flat callsign/location settings are intentionally ignored.
     """
     if config_module is None:
         try:
@@ -70,8 +76,8 @@ def load_user_settings(config_module=None):
     return {
         "MY_STATION": station,
         "MY_CALLSIGN": station["callsign"],
-        "MY_STATE": "",
-        "MY_CITY": "",
+        "MY_STATE": station["state"],
+        "MY_CITY": station["city"],
         "THEIR_CALLSIGN": list(DEFAULT_THEIR_CALLSIGN) + callsigns,
     }
 
