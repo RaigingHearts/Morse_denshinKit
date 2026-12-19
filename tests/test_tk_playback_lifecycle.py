@@ -367,6 +367,22 @@ class TkinterPlaybackWorkerTests(unittest.TestCase):
         player.close.assert_called_once_with()
         self.assertEqual(app._playback_results.get_nowait(), (True, None))
 
+    def test_worker_passes_selected_output_device_to_player(self):
+        app = self.make_app()
+        app.output_device_index = 7
+        player = mock.Mock()
+        with mock.patch.object(self.module, "morse", return_value=".-"):
+            with mock.patch.object(
+                self.module, "MorsePlayer", return_value=player
+            ) as player_factory:
+                with mock.patch.object(self.module, "play_morse_sequence"):
+                    app._play_morse_in_thread("A")
+
+        player_factory.assert_called_once_with(
+            self.module.SAMPLERATE, self.module.FREQUENCY, device=7
+        )
+        player.close.assert_called_once_with()
+
     def test_worker_reports_playback_error_and_still_closes_player(self):
         app = self.make_app()
         player = mock.Mock()
