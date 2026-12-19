@@ -156,7 +156,7 @@ def main():
     try:
         validate_audio_settings(SAMPLERATE, frequency)
     except (TypeError, ValueError) as error:
-        sys.stderr.write("エラー: 音声設定が不正です: {}\\n".format(error))
+        sys.stderr.write("エラー: 音声設定が不正です: {}\n".format(error))
         sys.exit(1)
 
     # ユーザーがプログラムを終了するまでループ
