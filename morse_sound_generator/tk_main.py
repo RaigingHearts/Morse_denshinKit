@@ -433,16 +433,21 @@ class MorseTelegraphApp:
             return
 
         # 選択デバイスを再生開始時に固定し、再生中の変更を防ぐ
-        try:
-            self._select_output_device()
-        except ValueError as error:
-            messagebox.showerror("デバイス選択エラー", str(error))
-            return
+        if hasattr(self, "output_device_variable"):
+            try:
+                self._select_output_device()
+            except ValueError as error:
+                messagebox.showerror("デバイス選択エラー", str(error))
+                return
+        else:
+            # Keep the worker callable in non-GUI integrations and lifecycle tests.
+            self.output_device_index = None
 
         # 再生ボタンと他のボタンを無効にする
         self.play_button.config(state=tk.DISABLED, text="再生中...")
-        self.output_device_combobox.config(state=tk.DISABLED)
-        self.refresh_output_devices_button.config(state=tk.DISABLED)
+        if hasattr(self, "output_device_combobox"):
+            self.output_device_combobox.config(state=tk.DISABLED)
+            self.refresh_output_devices_button.config(state=tk.DISABLED)
         self.text_area.config(state=tk.DISABLED)
         self.clear_button.config(state=tk.DISABLED)
         self.insert_my_callsign_button.config(state=tk.DISABLED)
@@ -484,7 +489,7 @@ class MorseTelegraphApp:
         error_message = None
         try:
             morse_line = morse(message)
-            player = MorsePlayer(SAMPLERATE, FREQUENCY, device=self.output_device_index)
+            player = MorsePlayer(SAMPLERATE, FREQUENCY, device=getattr(self, "output_device_index", None))
             play_morse_sequence(morse_line, player)
         except Exception as error:
             error_message = str(error)
@@ -534,8 +539,9 @@ class MorseTelegraphApp:
         ボタンを再度有効にします。
         """
         self.play_button.config(state=tk.NORMAL, text="モールス信号を再生")
-        self.output_device_combobox.config(state="readonly")
-        self.refresh_output_devices_button.config(state=tk.NORMAL)
+        if hasattr(self, "output_device_combobox"):
+            self.output_device_combobox.config(state="readonly")
+            self.refresh_output_devices_button.config(state=tk.NORMAL)
         self.clear_button.config(state=tk.NORMAL)
         self.insert_my_callsign_button.config(state=tk.NORMAL)
         self.insert_my_callsign_no_DE_button.config(state=tk.NORMAL) # 追加: DEなし挿入ボタンも有効化
