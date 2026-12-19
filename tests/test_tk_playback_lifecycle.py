@@ -219,6 +219,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
         ]
         self.assertIn("insert", calls)
+        self.assertIn("mark_set", calls)
         self.assertIn("see", calls)
 
         button = next(
