@@ -158,8 +158,8 @@ class MorseDecoderApp(tk.Tk):
         """Mark any partial character as uncertain and reset event timing."""
         partial_character = self.decoder_core.flush()
         if partial_character:
-            self.output_queue.put(partial_character + "?\\n")
-        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\\n")
+            self.output_queue.put(partial_character + "?\n")
+        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
 
     def process_audio(self):
         """音声入力ワーカー。TkinterのAPIは呼ばず、結果をQueueへ送る。"""
@@ -177,11 +177,15 @@ class MorseDecoderApp(tk.Tk):
                 print("オーディオストリーム開始")
                 while not self.stop_event.is_set():
                     audio_chunk, overflowed = stream.read(CHUNK_SIZE)
+                    current_time = time.monotonic()
                     if overflowed:
-                        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
+                        self._handle_input_overflow()
+                        state = "SILENCE"
+                        event_start_time = current_time
+                        last_activity_time = current_time
+                        continue
 
                     rms = np.sqrt(np.mean(audio_chunk ** 2))
-                    current_time = time.monotonic()
                     is_loud = rms > RMS_THRESHOLD
 
                     if state == "SILENCE":

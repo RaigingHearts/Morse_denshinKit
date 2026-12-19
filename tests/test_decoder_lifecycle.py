@@ -183,10 +183,10 @@ class DecoderWorkerSourceTests(unittest.TestCase):
 
         app._handle_input_overflow()
 
-        self.assertEqual(app.output_queue.get_nowait(), "E?\\n")
+        self.assertEqual(app.output_queue.get_nowait(), "E?\n")
         self.assertEqual(
             app.output_queue.get_nowait(),
-            "警告: オーディオ入力がオーバーフローしました\\n",
+            "警告: オーディオ入力がオーバーフローしました\n",
         )
         app.decoder_core.flush.assert_called_once_with()
 
@@ -200,7 +200,7 @@ class DecoderWorkerSourceTests(unittest.TestCase):
 
         self.assertEqual(
             app.output_queue.get_nowait(),
-            "警告: オーディオ入力がオーバーフローしました\\n",
+            "警告: オーディオ入力がオーバーフローしました\n",
         )
         self.assertTrue(app.output_queue.empty())
 
