@@ -1,0 +1,85 @@
+"""Integration tests that keep the CLI and GUI on the shared timing engine."""
+
+import importlib.util
+import sys
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SENDER_DIR = ROOT / "morse_sound_generator"
+
+
+def load_sender_module(name, path):
+    numpy_stub = types.ModuleType("numpy")
+    sounddevice_stub = types.ModuleType("sounddevice")
+    msvcrt_stub = types.ModuleType("msvcrt")
+    dependencies = {
+        "numpy": numpy_stub,
+        "sounddevice": sounddevice_stub,
+        "msvcrt": msvcrt_stub,
+    }
+    with mock.patch.object(sys, "path", [str(ROOT), str(SENDER_DIR)] + sys.path):
+        with mock.patch.dict(sys.modules, dependencies):
+            spec = importlib.util.spec_from_file_location(name, path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+    return module
+
+
+class RecordingPlayer:
+    def __init__(self):
+        self.events = []
+
+    def play_sine(self, duration_ms):
+        self.events.append(("tone", duration_ms))
+
+    def play_silence(self, duration_ms):
+        self.events.append(("silence", duration_ms))
+
+
+class SenderTimingIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cli = load_sender_module(
+            "morse_cli_timing_under_test",
+            SENDER_DIR / "main.py",
+        )
+        cls.gui = load_sender_module(
+            "morse_gui_timing_under_test",
+            SENDER_DIR / "tk_main.py",
+        )
+
+    def test_cli_and_gui_emit_identical_timing_events(self):
+        sequence = ".-" + "\\001" + "... " + "-."
+        cli_player = RecordingPlayer()
+        gui_player = RecordingPlayer()
+
+        self.cli.play(sequence, cli_player)
+        self.gui.play_morse_sequence(sequence, gui_player)
+
+        self.assertEqual(cli_player.events, gui_player.events)
+        self.assertEqual(
+            cli_player.events,
+            [
+                ("tone", 60),
+                ("silence", 60),
+                ("tone", 180),
+                ("silence", 180),
+                ("tone", 60),
+                ("silence", 60),
+                ("tone", 60),
+                ("silence", 60),
+                ("tone", 60),
+                ("silence", 420),
+                ("tone", 180),
+                ("silence", 60),
+                ("tone", 60),
+            ],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
