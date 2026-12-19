@@ -25,7 +25,8 @@ _AUDIO_THREAD_FINISHED = object()
 # オーディオ設定 (環境に合わせて調整)
 SAMPLE_RATE = 44100       # サンプリングレート (Hz)
 INPUT_DEVICE_INDEX = 2    # 現在の利用環境向け暫定設定。環境ごとに異なる。
-CHUNK_SIZE = 256         # 一度に処理するサンプル数 (小さいほど低遅延)
+CHUNK_SIZE = 256         # 解析単位。44.1kHz時約5.8ms
+STREAM_BLOCK_SIZE = CHUNK_SIZE * 2  # read回数を減らしつつ解析粒度は維持
 RMS_THRESHOLD = DEFAULT_RMS_THRESHOLD  # 現行固定RMS閾値（環境適応は未実装）
 # RMS_THRESHOLD = 0.02     # 高めの設定例 (ノイズが多い場合)
 
@@ -96,7 +97,7 @@ class MorseDecoderApp(tk.Tk):
         # マイクが利用可能か確認
         try:
             # ダミーのストリームを開いてテスト
-            with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, blocksize=CHUNK_SIZE, dtype='float32'):
+            with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, blocksize=STREAM_BLOCK_SIZE, dtype='float32'):
                 pass
         except Exception as e:
             print(f"マイクのオープンに失敗: {e}")
@@ -167,31 +168,35 @@ class MorseDecoderApp(tk.Tk):
             with sd.InputStream(
                 samplerate=SAMPLE_RATE,
                 channels=1,
-                blocksize=CHUNK_SIZE,
+                blocksize=STREAM_BLOCK_SIZE,
                 dtype="float32",
             ) as stream:
                 print("オーディオストリーム開始")
                 while not self.stop_event.is_set():
-                    audio_chunk, overflowed = stream.read(CHUNK_SIZE)
+                    audio_buffer, overflowed = stream.read(STREAM_BLOCK_SIZE)
                     if overflowed:
                         self._handle_input_overflow()
-                        signal_tracker.discard_chunk(audio_chunk)
+                        signal_tracker.discard_chunk(audio_buffer)
                         continue
 
-                    transition = signal_tracker.process_chunk(audio_chunk)
-                    if transition is not None:
-                        previous_state, duration_samples = transition
-                        duration = duration_samples / float(SAMPLE_RATE)
-                        if previous_state == PcmSignalTracker.SILENCE:
-                            self.process_silence_gap(duration)
-                        else:
-                            self.process_sound_element(duration)
+                    # Read in a larger device block, but keep the decoder's
+                    # 256-frame analysis resolution for Morse timing.
+                    for chunk_start in range(0, len(audio_buffer), CHUNK_SIZE):
+                        audio_chunk = audio_buffer[chunk_start:chunk_start + CHUNK_SIZE]
+                        transition = signal_tracker.process_chunk(audio_chunk)
+                        if transition is not None:
+                            previous_state, duration_samples = transition
+                            duration = duration_samples / float(SAMPLE_RATE)
+                            if previous_state == PcmSignalTracker.SILENCE:
+                                self.process_silence_gap(duration)
+                            else:
+                                self.process_sound_element(duration)
 
-                    if (
-                        signal_tracker.state == PcmSignalTracker.SILENCE
-                        and signal_tracker.elapsed_samples() >= SAMPLE_RATE * 5
-                        and self.decoder_core.current_sequence
-                    ):
+                        if (
+                            signal_tracker.state == PcmSignalTracker.SILENCE
+                            and signal_tracker.elapsed_samples() >= SAMPLE_RATE * 5
+                            and self.decoder_core.current_sequence
+                        ):
                             self._flush_idle_character()
 
         except sd.PortAudioError as error:

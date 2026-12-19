@@ -262,6 +262,22 @@ class DecoderWorkerSourceTests(unittest.TestCase):
     def test_audio_chunk_size_is_small_enough_for_short_dits(self):
         self.assertEqual(self.module.CHUNK_SIZE, 256)
         self.assertLess(self.module.CHUNK_SIZE / self.module.SAMPLE_RATE, 0.006)
+        self.assertEqual(self.module.STREAM_BLOCK_SIZE, 512)
+
+    def test_stream_reads_two_analysis_chunks_per_device_block(self):
+        worker = self.methods["process_audio"]
+        calls = [
+            node for node in ast.walk(worker)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "read"
+        ]
+        self.assertEqual(len(calls), 1)
+        self.assertIsInstance(calls[0].args[0], ast.Name)
+        self.assertEqual(calls[0].args[0].id, "STREAM_BLOCK_SIZE")
+        source = DECODER_PATH.read_text(encoding="utf-8")
+        self.assertIn("range(0, len(audio_buffer), CHUNK_SIZE)", source)
+        self.assertIn("audio_buffer[chunk_start:chunk_start + CHUNK_SIZE]", source)
 
 
 if __name__ == "__main__":
