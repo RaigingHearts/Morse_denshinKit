@@ -7,12 +7,12 @@ The timing contract is expressed in dot units:
 - inter-character gap: 3 units
 - inter-word gap: 7 units
 
-The encoded input uses "." and "-" for marks, "\\001" between letters,
+The encoded input uses "." and "-" for marks, "\001" between letters,
 and a single space between words.
 """
 
 DEFAULT_DOT_DURATION_MS = 60
-LETTER_SEPARATOR = "\\001"
+LETTER_SEPARATOR = "\001"
 
 
 def build_playback_events(sequence, dot_duration_ms=DEFAULT_DOT_DURATION_MS):
