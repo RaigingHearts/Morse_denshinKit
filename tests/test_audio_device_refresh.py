@@ -18,6 +18,7 @@ def _load_module(name, path, extra_modules=None):
         "sounddevice": types.ModuleType("sounddevice"),
     }
     stubs["sounddevice"].PortAudioError = type("PortAudioError", (Exception,), {})
+    stubs["sounddevice"].InputStream = object
     if extra_modules:
         stubs.update(extra_modules)
     with mock.patch.object(sys, "path", [str(ROOT), str(PACKAGE_DIR)] + sys.path):
