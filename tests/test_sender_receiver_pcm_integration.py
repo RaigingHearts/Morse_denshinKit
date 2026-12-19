@@ -6,15 +6,14 @@ import unittest
 from morse_common import encode_playback_sequence
 from morse_decoder_codes import MORSE_CODE_DICT, PROSIGN_DECODE_DICT
 from morse_decoder_core import MorseDecoderCore
-from morse_signal import PcmSignalTracker
+from morse_signal import AdaptiveSignalDetector, PcmSignalTracker
 from morse_timing import build_playback_events
 
 
-def iter_pcm_chunks(events, sample_rate, chunk_size):
+def iter_pcm_chunks(events, sample_rate, chunk_size, amplitude=0.2):
     """Render sender events as a continuous-phase sine wave and fixed chunks."""
     pending = []
     frequency = 882
-    amplitude = 0.2
     phase = 0.0
     phase_step = 2.0 * math.pi * frequency / sample_rate
 
@@ -46,19 +45,26 @@ def iter_pcm_chunks(events, sample_rate, chunk_size):
         yield pending
 
 
-def decode_sender_text(text):
+def decode_sender_text(text, adaptive=False, amplitude=0.2):
     sequence = encode_playback_sequence(text)
     events = build_playback_events(sequence)
     sample_rate = 44100
     chunk_size = 256
-    tracker = PcmSignalTracker(sample_rate)
+    detector = (
+        AdaptiveSignalDetector(
+            sample_rate=sample_rate,
+            calibration_duration_ms=100,
+        )
+        if adaptive else None
+    )
+    tracker = PcmSignalTracker(sample_rate, detector=detector)
     decoder = MorseDecoderCore(
         MORSE_CODE_DICT,
         prosign_code_dict=PROSIGN_DECODE_DICT,
     )
     output = []
 
-    for chunk in iter_pcm_chunks(events, sample_rate, chunk_size):
+    for chunk in iter_pcm_chunks(events, sample_rate, chunk_size, amplitude):
         transition = tracker.process_chunk(chunk)
         if transition is None:
             continue
@@ -115,6 +121,20 @@ class SenderToReceiverPcmIntegrationTests(unittest.TestCase):
 
     def test_sender_timing_round_trips_single_character_and_word_boundary(self):
         self.assertEqual(decode_sender_text("E T"), "E T")
+
+    def test_adaptive_detection_round_trips_full_message_at_reduced_amplitude(self):
+        message = "CQ CQ CQ DE HFBDKSM PSE K"
+        self.assertEqual(
+            decode_sender_text(message, adaptive=True, amplitude=0.04),
+            message,
+        )
+
+    def test_adaptive_detection_round_trips_multiline_message(self):
+        message = "CQ CQ\nPSE K"
+        self.assertEqual(
+            decode_sender_text(message, adaptive=True, amplitude=0.08),
+            message,
+        )
 
 
 if __name__ == "__main__":
