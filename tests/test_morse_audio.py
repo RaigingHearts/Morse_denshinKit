@@ -108,10 +108,21 @@ class MorsePlayerLifecycleTests(unittest.TestCase):
         ) as factory:
             player = self.module.MorsePlayer(44100, 882)
         factory.assert_called_once_with(
-            samplerate=44100, channels=1, dtype="float32"
+            samplerate=44100, channels=1, dtype="float32", device=None
         )
         self.assertEqual(stream.start_calls, 1)
         return player, stream
+
+    def test_selected_output_device_is_passed_to_stream(self):
+        stream = FakeStream()
+        with mock.patch.object(
+            self.module.sd, "OutputStream", return_value=stream
+        ) as factory:
+            player = self.module.MorsePlayer(44100, 882, device=7)
+        factory.assert_called_once_with(
+            samplerate=44100, channels=1, dtype="float32", device=7
+        )
+        self.assertEqual(player.device, 7)
 
     def test_invalid_settings_do_not_open_stream(self):
         with mock.patch.object(self.module.sd, "OutputStream") as factory:
