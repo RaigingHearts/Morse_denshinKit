@@ -175,6 +175,29 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         app.destroy.assert_called_once_with()
 
 
+    def test_idle_timeout_flushes_valid_character_without_uncertainty_marker(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.decoder_core = mock.Mock()
+        app.decoder_core.flush.return_value = "E"
+        app.output_queue = queue.Queue()
+
+        app._flush_idle_character()
+
+        self.assertEqual(app.output_queue.get_nowait(), "E\n")
+        self.assertTrue(app.output_queue.empty())
+        app.decoder_core.flush.assert_called_once_with()
+
+    def test_idle_timeout_preserves_unknown_sequence_marker(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.decoder_core = mock.Mock()
+        app.decoder_core.flush.return_value = "[....]?"
+        app.output_queue = queue.Queue()
+
+        app._flush_idle_character()
+
+        self.assertEqual(app.output_queue.get_nowait(), "[....]?\n")
+        self.assertTrue(app.output_queue.empty())
+
     def test_overflow_flushes_pending_character_as_uncertain_and_warns(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
         app.decoder_core = mock.Mock()

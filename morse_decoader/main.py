@@ -144,6 +144,12 @@ class MorseDecoderApp(tk.Tk):
         self.status_label.config(text="状態: 停止処理中...")
 
 
+    def _flush_idle_character(self):
+        """Commit a valid final character after a sufficiently long silence."""
+        decoded_character = self.decoder_core.flush()
+        if decoded_character:
+            self.output_queue.put(decoded_character + "\n")
+
     def _handle_input_overflow(self):
         """Mark any partial character as uncertain and reset event timing."""
         partial_character = self.decoder_core.flush()
@@ -186,9 +192,7 @@ class MorseDecoderApp(tk.Tk):
                         and signal_tracker.elapsed_samples() >= SAMPLE_RATE * 5
                         and self.decoder_core.current_sequence
                     ):
-                        decoded_char = self.decoder_core.flush()
-                        if decoded_char:
-                            self.output_queue.put(decoded_char + "?\n")
+                            self._flush_idle_character()
 
         except sd.PortAudioError as error:
             self.output_queue.put(

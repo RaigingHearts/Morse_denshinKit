@@ -8,7 +8,25 @@ DEFAULT_RMS_THRESHOLD = 0.008
 
 
 def calculate_rms(samples):
-    """Return RMS amplitude for a one-dimensional iterable of PCM samples."""
+    """Return RMS amplitude for a one-dimensional iterable of PCM samples.
+
+    NumPy audio buffers use a vectorized float64 path to minimize per-sample
+    Python overhead in the real-time input loop. Other iterables retain the
+    dependency-free validation path.
+    """
+    if all(hasattr(samples, name) for name in ("dtype", "size", "astype", "mean")):
+        dtype_kind = getattr(samples.dtype, "kind", None)
+        if dtype_kind not in ("i", "u", "f"):
+            raise TypeError("PCM samples must be real numeric values")
+        sample_count = int(samples.size)
+        if sample_count == 0:
+            raise ValueError("samples must not be empty")
+        values = samples.astype("float64", copy=False)
+        mean_square = float((values * values).mean())
+        if not math.isfinite(mean_square):
+            raise ValueError("PCM samples must be finite")
+        return math.sqrt(mean_square)
+
     if hasattr(samples, "flat"):
         samples = samples.flat
 
