@@ -154,6 +154,13 @@ class MorseDecoderApp(tk.Tk):
         self.status_label.config(text="状態: 停止処理中...")
 
 
+    def _handle_input_overflow(self):
+        """Mark any partial character as uncertain and reset event timing."""
+        partial_character = self.decoder_core.flush()
+        if partial_character:
+            self.output_queue.put(partial_character + "?\\n")
+        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\\n")
+
     def process_audio(self):
         """音声入力ワーカー。TkinterのAPIは呼ばず、結果をQueueへ送る。"""
         state = "SILENCE"

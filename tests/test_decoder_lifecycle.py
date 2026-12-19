@@ -1,6 +1,7 @@
 """Regression tests for the decoder GUI/worker lifecycle."""
 
 import ast
+import queue
 import importlib.util
 import sys
 import types
@@ -172,6 +173,36 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         app.on_closing()
 
         app.destroy.assert_called_once_with()
+
+
+    def test_overflow_flushes_pending_character_as_uncertain_and_warns(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.decoder_core = mock.Mock()
+        app.decoder_core.flush.return_value = "E"
+        app.output_queue = queue.Queue()
+
+        app._handle_input_overflow()
+
+        self.assertEqual(app.output_queue.get_nowait(), "E?\\n")
+        self.assertEqual(
+            app.output_queue.get_nowait(),
+            "警告: オーディオ入力がオーバーフローしました\\n",
+        )
+        app.decoder_core.flush.assert_called_once_with()
+
+    def test_overflow_without_pending_character_only_warns(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.decoder_core = mock.Mock()
+        app.decoder_core.flush.return_value = None
+        app.output_queue = queue.Queue()
+
+        app._handle_input_overflow()
+
+        self.assertEqual(
+            app.output_queue.get_nowait(),
+            "警告: オーディオ入力がオーバーフローしました\\n",
+        )
+        self.assertTrue(app.output_queue.empty())
 
     def test_audio_chunk_size_is_small_enough_for_short_dits(self):
         self.assertEqual(self.module.CHUNK_SIZE, 256)
