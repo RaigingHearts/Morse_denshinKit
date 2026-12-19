@@ -80,10 +80,14 @@ python -m unittest discover -s tests -v
 
 ## 個人設定
 
-自局情報や相手局コールサイン候補は、共通コードではなくローカル設定ファイルで管理します。
+自局の実運用コールサインは、無線局免許番号と一組のローカル設定として登録します。
 
-- 新規環境では `morse_sound_generator/user_config.example.py` を `morse_sound_generator/user_config.py` にコピーし、値を編集してください。
-- 既存環境では、更新後にリポジトリルートから一度だけ `python scripts\\migrate_user_settings.py` を実行すると、Git履歴に残る旧 `appconfig.py` から個人設定だけを抽出してローカルファイルへ移行します。
-- 移行スクリプトはローカルGit履歴のみを読み、ネットワーク通信を行いません。既存の `user_config.py` は上書きしません。
-- `user_config.py` は `.gitignore` 対象です。個人設定を含むため、Gitへ追加・コミットしないでください。
-- ローカル設定がない場合は空の自局情報と初期候補で起動します。定型句・地域選択肢などの共通データは従来どおり利用できます。
+- `morse_sound_generator/user_config.example.py` を `morse_sound_generator/user_config.py` にコピーして編集してください。
+- `MY_STATION` に `callsign`、`license_number`、`verification_status` を設定します。
+- `verification_status` は `unverified`（未照合）、`verified`（公的な免許情報をユーザー自身が照合済み）、`synthetic`（テスト用架空データ）です。アプリはオンライン照合を行いません。
+- `synthetic` の場合、免許番号は読み込み時に破棄します。架空データに実在しそうな免許番号を付与しないでください。
+- コールサインだけ、または免許番号だけでは実在確認済みとして扱いません。`verified` には両方が必要です。
+- 相手局候補 `THEIR_CALLSIGN` は表示用候補であり、免許情報との照合済みを意味しません。
+- 都道府県・市区町村は自局の恒久的な識別情報として保存せず、交信時に必要な場合だけ入力します。共有の地域選択肢は従来どおり利用できます。
+- 旧形式の `MY_CALLSIGN`、`MY_STATE`、`MY_CITY` は読み込みません。過去のGit履歴から値を移す処理も行いません。
+- `user_config.py` は `.gitignore` 対象です。個人設定を含むためGitへ追加・コミットしないでください。
