@@ -66,20 +66,23 @@ class MorseDecoderApp(tk.Tk):
 
 
     def setup_gui(self):
-        # 上部フレーム (ボタンとステータス)
-        top_frame = tk.Frame(self)
-        top_frame.pack(pady=10, fill=tk.X)
-
+        # 入力デバイス選択行
+        device_frame = tk.Frame(self)
+        device_frame.pack(pady=(8, 0), padx=10, fill=tk.X)
         self.input_device_variable = tk.StringVar(self)
         self.input_device_combobox = ttk.Combobox(
-            top_frame, textvariable=self.input_device_variable,
+            device_frame, textvariable=self.input_device_variable,
             state="readonly", width=42
         )
         self.input_device_combobox.pack(side=tk.LEFT, padx=5)
         self.refresh_input_devices_button = tk.Button(
-            top_frame, text="入力一覧更新", command=self.refresh_input_devices
+            device_frame, text="入力一覧更新", command=self.refresh_input_devices
         )
         self.refresh_input_devices_button.pack(side=tk.LEFT, padx=5)
+
+        # 上部フレーム (ボタンとステータス)
+        top_frame = tk.Frame(self)
+        top_frame.pack(pady=10, fill=tk.X)
 
         self.start_button = tk.Button(top_frame, text="デコード開始", command=self.start_decoding, width=15)
         self.start_button.pack(side=tk.LEFT, padx=10)
