@@ -25,7 +25,7 @@ class TkMainImportModeTests(unittest.TestCase):
         module_name = "tk_main_direct_import_test"
         sys.modules.pop(module_name, None)
         search_path = [str(PACKAGE_DIR)] + [
-            item for item in sys.path if item != str(ROOT)
+            item for item in sys.path if item not in ("", str(ROOT))
         ]
 
         with mock.patch.object(sys, "path", search_path):
