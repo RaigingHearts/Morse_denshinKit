@@ -18,7 +18,7 @@ class AudioDeviceUiTests(unittest.TestCase):
         tree, source = read_tree("morse_sound_generator/tk_main.py")
         self.assertIn("refresh_output_devices", source)
         self.assertIn("output_device_combobox", source)
-        self.assertIn('device=self.output_device_index', source)
+        self.assertIn('device=selected_device', source)
         self.assertIn("query_audio_devices(\"output\")", source)
 
     def test_decoder_gui_exposes_refreshable_input_selection(self):
