@@ -145,22 +145,22 @@ class SharedMorseModelTests(unittest.TestCase):
         self.assertEqual(
             self.model.encode_text("A\nB\r\nC\rD"),
             [
-                ".-", self.model.AA_PROSIGN, "-...",
-                self.model.AA_PROSIGN, "-.-.",
-                self.model.AA_PROSIGN, "-..",
+                ".-", self.model.LINE_END_MARKER, "-...",
+                self.model.LINE_END_MARKER, "-.-.",
+                self.model.LINE_END_MARKER, "-..",
             ],
         )
 
     def test_consecutive_line_endings_preserve_blank_lines(self):
         self.assertEqual(
             self.model.encode_text("A\n\nB"),
-            [".-", self.model.AA_PROSIGN, self.model.AA_PROSIGN, "-..."],
+            [".-", self.model.LINE_END_MARKER, self.model.LINE_END_MARKER, "-..."],
         )
 
     def test_spaces_adjacent_to_line_endings_do_not_add_word_gaps(self):
         self.assertEqual(
             self.model.encode_text("A  \n  B"),
-            [".-", self.model.AA_PROSIGN, "-..."],
+            [".-", self.model.LINE_END_MARKER, "-..."],
         )
 
 
