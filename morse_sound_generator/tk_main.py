@@ -1,6 +1,5 @@
 # morse_denshin\morse-sound-generator\tk_main.py
 
-import math
 import os
 import queue
 import sys
@@ -16,12 +15,11 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-import numpy as np
-import sounddevice as sd
 
 from morse_sound_generator import appconfig
 from morse_common import encode_playback_sequence
 from morse_timing import play_sequence as play_timing_sequence
+from morse_audio import MorsePlayer
 
 # --- モールス信号生成のための定数とマッピング ---
 # DAHは3つのDOTの長さ。
@@ -36,56 +34,6 @@ DAH_DURATION_MS = 3 * DOT_DURATION_MS
 # オーディオ設定
 SAMPLERATE = 44100  # サンプルレート (Hz)（デフォルト44100Hz）
 FREQUENCY = 882  # トーンの周波数 (Hz)（デフォルト882Hz）
-
-# --- モールス信号生成のためのヘルパー関数とクラス ---
-
-def generate_sine_wave(duration_ms, frequency, samplerate, amplitude=0.5):
-    """
-    指定された周波数、期間、振幅でサイン波のオーディオデータを生成します。
-    """
-    duration_s = duration_ms / 1000.0
-    t = np.linspace(0, duration_s, int(samplerate * duration_s), endpoint=False)
-    wave = amplitude * np.sin(2 * np.pi * frequency * t)
-    return wave.astype(np.float32)
-
-def generate_silence(duration_ms, samplerate):
-    """
-    指定された期間の無音オーディオデータを生成します。
-    """
-    duration_s = duration_ms / 1000.0
-    return np.zeros(int(samplerate * duration_s), dtype=np.float32)
-
-class MorsePlayer:
-    def __init__(self, samplerate, frequency):
-        """
-        モールス信号を再生するためのプレーヤーを初期化します。
-        """
-        self.samplerate = samplerate
-        self.frequency = frequency
-        self.stream = sd.OutputStream(samplerate=self.samplerate, channels=1, dtype='float32')
-        self.stream.start()
-
-    def play_sine(self, duration_ms):
-        """
-        指定された期間のサイン波を再生します。
-        """
-        wave_data = generate_sine_wave(duration_ms, self.frequency, self.samplerate)
-        self.stream.write(wave_data.reshape(-1, 1))
-
-    def play_silence(self, duration_ms):
-        """
-        指定された期間の無音を再生します。
-        """
-        silence_data = generate_silence(duration_ms, self.samplerate)
-        self.stream.write(silence_data.reshape(-1, 1))
-
-    def close(self):
-        """
-        オーディオストリームを閉じます。
-        stream.stop() は、バッファ内のすべてのデータが再生されるまでブロックします。
-        """
-        self.stream.stop()
-        self.stream.close()
 
 def morse(line):
     """Convert text to the legacy playback sequence using the shared model."""
