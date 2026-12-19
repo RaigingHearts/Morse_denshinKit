@@ -23,11 +23,20 @@ class AdaptiveSignalDetectorTests(unittest.TestCase):
 
     def test_startup_uses_legacy_threshold_until_calibrated(self):
         detector = self.make_detector()
-        self.assertFalse(self.feed(detector, 0.004))
-        self.assertFalse(self.feed(detector, 0.004))
+        for _ in range(10):
+            self.assertFalse(self.feed(detector, 0.004))
         self.assertTrue(detector.calibrated)
         self.assertAlmostEqual(detector.noise_floor, 0.004)
         self.assertFalse(detector.is_signal)
+
+    def test_startup_legacy_threshold_does_not_drop_normal_signal(self):
+        detector = self.make_detector()
+        self.assertTrue(self.feed(detector, 0.01))
+        self.assertTrue(detector.is_signal)
+        self.assertFalse(detector.calibrated)
+        self.assertEqual(detector.calibration_position, 0)
+        self.assertFalse(self.feed(detector, 0.004))
+        self.assertEqual(detector.calibration_position, 10)
 
     def test_quiet_environment_can_detect_lower_amplitude_signal_after_calibration(self):
         detector = self.make_detector()
@@ -48,8 +57,9 @@ class AdaptiveSignalDetectorTests(unittest.TestCase):
         detector = self.make_detector()
         for _ in range(10):
             self.feed(detector, 0.002)
-        for _ in range(100):
-            self.feed(detector, 0.015)
+        for index in range(1, 101):
+            background = 0.002 + (0.013 * index / 100.0)
+            self.assertFalse(self.feed(detector, background))
         self.assertGreater(detector.noise_floor, 0.01)
         self.assertFalse(detector.is_signal)
 
@@ -86,10 +96,19 @@ class AdaptiveSignalDetectorTests(unittest.TestCase):
         self.assertFalse(detector.is_signal)
 
     def test_thresholds_are_bounded(self):
-        detector = self.make_detector()
+        detector = AdaptiveSignalDetector(
+            sample_rate=1000,
+            calibration_duration_ms=100,
+            noise_floor_alpha=0.1,
+            start_multiplier=3.0,
+            release_ratio=0.6,
+            min_threshold=0.002,
+            max_threshold=0.01,
+            initial_threshold=0.008,
+        )
         for _ in range(10):
-            self.feed(detector, 0.2)
-        self.assertLessEqual(detector.start_threshold, 0.05)
+            self.feed(detector, 0.007)
+        self.assertAlmostEqual(detector.start_threshold, 0.01)
         self.assertGreaterEqual(detector.end_threshold, 0.002 * 0.6)
 
     def test_invalid_configuration_is_rejected(self):
