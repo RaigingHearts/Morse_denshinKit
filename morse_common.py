@@ -83,7 +83,7 @@ def encode_text(text):
             index += 1
             continue
 
-        if character.isspace():
+        if character in (" ", "\\t", "\\v", "\\f"):
             if result and result[-1] != AA_PROSIGN:
                 pending_word_boundary = True
             index += 1
