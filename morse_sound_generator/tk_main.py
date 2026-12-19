@@ -18,8 +18,8 @@ if PROJECT_ROOT not in sys.path:
 
 from morse_sound_generator import appconfig
 from morse_common import encode_playback_sequence
-from morse_timing import play_sequence as play_timing_sequence
-from morse_audio import MorsePlayer
+from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
+from morse_audio import DEFAULT_FREQUENCY, DEFAULT_SAMPLERATE, MorsePlayer
 
 # --- モールス信号生成のための定数とマッピング ---
 # DAHは3つのDOTの長さ。
@@ -28,12 +28,12 @@ from morse_audio import MorsePlayer
 # 単語間のスペースはDOT DAH DAHの長さ。
 
 # 基本となる単位時間 (ミリ秒)
-DOT_DURATION_MS = 60  # （デフォルト60ミリ秒）聞き取りやすいように調整しました
+DOT_DURATION_MS = DEFAULT_DOT_DURATION_MS
 DAH_DURATION_MS = 3 * DOT_DURATION_MS
 
 # オーディオ設定
-SAMPLERATE = 44100  # サンプルレート (Hz)（デフォルト44100Hz）
-FREQUENCY = 882  # トーンの周波数 (Hz)（デフォルト882Hz）
+SAMPLERATE = DEFAULT_SAMPLERATE  # サンプルレート (Hz)（デフォルト44100Hz）
+FREQUENCY = DEFAULT_FREQUENCY  # トーンの周波数 (Hz)
 
 def morse(line):
     """Convert text to the legacy playback sequence using the shared model."""
