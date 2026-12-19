@@ -1,6 +1,8 @@
 """Characterization tests for the Morse tables in the initial application."""
 
 import ast
+import importlib.util
+import sys
 import unittest
 from pathlib import Path
 
@@ -32,6 +34,21 @@ def load_mapping(relative_path, variable_name):
         "{} was not found in {}".format(variable_name, relative_path)
     )
 
+def load_decoder_module():
+    """Load the receiver's effective mapping without importing GUI/audio code."""
+    module_path = ROOT / "morse_decoder_codes.py"
+    spec = importlib.util.spec_from_file_location(
+        "morse_decoder_codes_for_tests", str(module_path)
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_decoder_mapping():
+    return load_decoder_module().MORSE_CODE_DICT
+
 
 class ExistingMorseTablesTests(unittest.TestCase):
     @classmethod
@@ -42,9 +59,7 @@ class ExistingMorseTablesTests(unittest.TestCase):
         cls.gui = load_mapping(
             "morse_sound_generator/appconfig.py", "MORSE_TAB"
         )
-        cls.decoder = load_mapping(
-            "morse_decoder_codes.py", "MORSE_CODE_DICT"
-        )
+        cls.decoder = load_decoder_mapping()
         cls.legacy_sample = load_mapping(
             "morse_sound_generator/sample.py", "morsetab"
         )
@@ -96,7 +111,7 @@ class SharedMorseModelTests(unittest.TestCase):
         import sys
 
         cls.cli = load_mapping("morse_sound_generator/main.py", "morsetab")
-        cls.decoder = load_mapping("morse_decoder_codes.py", "MORSE_CODE_DICT")
+        cls.decoder = load_decoder_mapping()
 
         module_path = ROOT / "morse_common.py"
         spec = importlib.util.spec_from_file_location("morse_common", str(module_path))
@@ -115,6 +130,32 @@ class SharedMorseModelTests(unittest.TestCase):
                     self.model.MORSE_CODE[character],
                     self.decoder[character],
                 )
+
+    def test_receiver_uses_shared_model_and_explicit_legacy_extensions(self):
+        decoder_module = load_decoder_module()
+        shared = self.model.MORSE_CODE
+        extensions = decoder_module.RECEIVER_ONLY_MAPPINGS
+
+        self.assertEqual(
+            {character: self.decoder[character] for character in shared},
+            shared,
+        )
+        self.assertEqual(
+            extensions,
+            {
+                "(": "-.--.",
+                ")": "-.--.-",
+                "=": "-...-",
+                "+": ".-.-.",
+                "@": ".--.-.",
+            },
+        )
+        self.assertEqual(set(self.decoder), set(shared) | set(extensions))
+        self.assertEqual(
+            len(set(self.decoder.values())),
+            len(self.decoder),
+            "The effective receiver table must have unique reverse mappings",
+        )
 
     def test_only_unambiguous_shared_punctuation_is_enabled(self):
         expected = {",", ".", "?", "-", "/"}
