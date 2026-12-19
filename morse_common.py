@@ -76,15 +76,15 @@ def encode_text(text):
     while index < len(text):
         character = text[index]
 
-        if character in ("\\r", "\\n"):
+        if character in ("\r", "\n"):
             pending_word_boundary = False
             result.append(LINE_END_MARKER)
-            if character == "\\r" and index + 1 < len(text) and text[index + 1] == "\\n":
+            if character == "\r" and index + 1 < len(text) and text[index + 1] == "\n":
                 index += 1
             index += 1
             continue
 
-        if character in (" ", "\\t", "\\v", "\\f"):
+        if character in (" ", "\t", "\v", "\f"):
             if result and result[-1] != LINE_END_MARKER:
                 pending_word_boundary = True
             index += 1
@@ -103,7 +103,7 @@ def encode_text(text):
     return result
 
 
-def encode_playback_sequence(text, letter_separator="\\001"):
+def encode_playback_sequence(text, letter_separator="\001"):
     """Encode text into the token sequence consumed by the shared timing layer.
 
     Ordinary letters are separated by letter_separator; a literal space
