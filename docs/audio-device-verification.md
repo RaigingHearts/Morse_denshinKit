@@ -36,7 +36,7 @@ A Windows 7 hardware session previously showed the decoder diagnostic `device=2`
 | Current Realtek output route feeding Stereo Mixer | Verified for the desktop send/receive workflow | Real device session decoded `CQ CQ CQ` through Stereo Mixer input index `2`; user confirms this is the only active output route that causes the mixer to respond. |
 | Switching to a different physical output device | Not applicable on this workstation | No alternative externally connected/enabled output device is available. Do not treat this as a failed test or request an artificial device substitution. |
 | Sender/receiver device-list refresh | Automated behavior test added | Tests cover retaining a still-present selection, falling back to the new default when the selected device disappears, and handling enumeration failure. |
-| Unavailable device / stream-open error | Automated behavior coverage | Sender worker tests cover player construction failure and GUI error notification; receiver start path reports an input-stream open failure through the GUI message box. Hardware removal/reconnection is not required to test the error path. |
+| Unavailable device / stream-open error | Automated behavior coverage | Sender tests cover a stale selection that is no longer in the refreshed list; receiver tests cover a selected device whose input stream cannot be opened. Existing sender worker/lifecycle tests also cover player-construction failure and GUI error notification. Hardware removal/reconnection is not required to test the error path. |
 
 ## Automated test coverage added
 
@@ -46,8 +46,10 @@ A Windows 7 hardware session previously showed the decoder diagnostic `device=2`
 - Fall back to the current default device if the previous selection disappears.
 - On enumeration failure, reset selection to “システム既定” and show the error.
 - Sender output-device status text reflects the available count or enumeration failure.
+- A stale sender selection is rejected before a playback worker is started.
+- Receiver stream-open failure is shown through the GUI error dialog.
 
-The test file was added on the working branch after the previously confirmed Windows 7 result of 156 passing tests. The new six tests have not yet been executed on the user's Windows 7 environment. The GitHub Actions workflow did not report a run for this API-created commit, so no CI result is claimed for this addition.
+The test file was added on the working branch after the previously confirmed Windows 7 result of 156 passing tests. The new eight tests have not yet been executed on the user's Windows 7 environment. The GitHub Actions workflow did not report a run for this API-created commit, so no CI result is claimed for this addition.
 
 ## Verification boundary
 
