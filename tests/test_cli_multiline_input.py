@@ -1,10 +1,17 @@
 """Tests for multiline input in the Windows sender CLI."""
 
 import io
+import sys
+import types
 import unittest
 from unittest import mock
 
-from morse_sound_generator import main as cli
+# The CLI module imports the shared audio engine, but this test only exercises
+# keyboard input. Keep the optional PortAudio binding out of the test process.
+sounddevice_stub = types.ModuleType("sounddevice")
+sounddevice_stub.OutputStream = mock.Mock()
+with mock.patch.dict(sys.modules, {"sounddevice": sounddevice_stub}):
+    from morse_sound_generator import main as cli
 
 
 class FakeMsvcrt:
