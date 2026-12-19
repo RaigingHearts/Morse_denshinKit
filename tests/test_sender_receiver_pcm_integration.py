@@ -4,7 +4,7 @@ import math
 import unittest
 
 from morse_common import encode_playback_sequence
-from morse_decoder_codes import MORSE_CODE_DICT
+from morse_decoder_codes import MORSE_CODE_DICT, PROSIGN_DECODE_DICT
 from morse_decoder_core import MorseDecoderCore
 from morse_signal import PcmSignalTracker
 from morse_timing import build_playback_events
@@ -52,7 +52,10 @@ def decode_sender_text(text):
     sample_rate = 44100
     chunk_size = 256
     tracker = PcmSignalTracker(sample_rate)
-    decoder = MorseDecoderCore(MORSE_CODE_DICT)
+    decoder = MorseDecoderCore(
+        MORSE_CODE_DICT,
+        prosign_code_dict=PROSIGN_DECODE_DICT,
+    )
     output = []
 
     for chunk in iter_pcm_chunks(events, sample_rate, chunk_size):
@@ -92,6 +95,19 @@ class SenderToReceiverPcmIntegrationTests(unittest.TestCase):
     def test_sender_timing_round_trips_supported_punctuation(self):
         message = "SOS, TEST? 42/7-OK."
         self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_line_break_as_aa_prosign(self):
+        message = "CQ CQ\\nPSE K"
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_consecutive_line_breaks(self):
+        message = "A\\n\\nT"
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_leading_and_trailing_line_breaks(self):
+        for message in ("\\nA", "A\\n"):
+            with self.subTest(message=message):
+                self.assertEqual(decode_sender_text(message), message)
 
     def test_sender_timing_round_trips_single_character_and_word_boundary(self):
         self.assertEqual(decode_sender_text("E T"), "E T")
