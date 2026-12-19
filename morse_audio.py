@@ -58,17 +58,19 @@ def generate_silence(duration_ms, samplerate):
 class MorsePlayer:
     """Mono Morse tone player with validated settings and continuous phase."""
 
-    def __init__(self, samplerate, frequency, amplitude=DEFAULT_AMPLITUDE):
+    def __init__(self, samplerate, frequency, amplitude=DEFAULT_AMPLITUDE, device=None):
         validate_audio_settings(samplerate, frequency, amplitude)
         self.samplerate = samplerate
         self.frequency = frequency
         self.amplitude = amplitude
+        self.device = device
         self._phase = 0.0
         self._closed = False
         self.stream = sd.OutputStream(
             samplerate=self.samplerate,
             channels=1,
             dtype="float32",
+            device=self.device,
         )
         try:
             self.stream.start()
