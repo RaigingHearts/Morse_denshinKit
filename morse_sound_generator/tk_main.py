@@ -316,7 +316,8 @@ class MorseTelegraphApp:
     def insert_newline(self):
         """Insert a source line ending, then scroll as a separate GUI operation."""
         self.text_area.insert(tk.END, "\n")
-        self.text_area.see(tk.END)
+        self.text_area.mark_set(tk.INSERT, tk.END)
+        self.text_area.see(tk.INSERT)
 
     def _get_message_text(self):
         """Remove only Tk Text's mandatory final newline, preserving user lines."""
