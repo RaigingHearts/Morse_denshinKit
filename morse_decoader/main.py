@@ -16,7 +16,7 @@ import time
 from tkinter import messagebox
 
 from morse_decoder_core import MorseDecoderCore
-from morse_signal import DEFAULT_RMS_THRESHOLD, PcmSignalTracker
+from morse_signal import AdaptiveSignalDetector, DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 from morse_audio_devices import format_device_label, query_audio_devices
 
 from morse_decoder_codes import (
@@ -33,7 +33,7 @@ _AUDIO_THREAD_FINISHED = object()
 SAMPLE_RATE = 44100       # サンプリングレート (Hz)
 CHUNK_SIZE = 256         # 解析単位。44.1kHz時約5.8ms
 STREAM_BLOCK_SIZE = CHUNK_SIZE * 2  # read回数を減らしつつ解析粒度は維持
-RMS_THRESHOLD = DEFAULT_RMS_THRESHOLD  # 現行固定RMS閾値（環境適応は未実装）
+RMS_THRESHOLD = DEFAULT_RMS_THRESHOLD  # 起動時校正中の暫定閾値
 # RMS_THRESHOLD = 0.02     # 高めの設定例 (ノイズが多い場合)
 
 # --- アプリケーションクラス ---
@@ -247,7 +247,10 @@ class MorseDecoderApp(tk.Tk):
 
     def process_audio(self, device=None):
         """音声入力ワーカー。PCMサンプル位置で時間を測り、Tkinterには触れない。"""
-        signal_tracker = PcmSignalTracker(SAMPLE_RATE, RMS_THRESHOLD)
+        signal_detector = AdaptiveSignalDetector(SAMPLE_RATE)
+        signal_tracker = PcmSignalTracker(
+            SAMPLE_RATE, RMS_THRESHOLD, detector=signal_detector
+        )
 
         try:
             with sd.InputStream(
