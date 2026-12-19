@@ -5,6 +5,10 @@ import math
 import numpy as np
 import sounddevice as sd
 
+DEFAULT_SAMPLERATE = 44100
+DEFAULT_FREQUENCY = 882
+DEFAULT_AMPLITUDE = 0.5
+
 
 def _validate_positive_integer(name, value):
     if isinstance(value, bool) or not isinstance(value, int):
