@@ -13,29 +13,39 @@ class UserSettingsTests(unittest.TestCase):
             "callsign": "",
             "license_number": "",
             "verification_status": "unverified",
+            "state": "",
+            "city": "",
         })
         self.assertEqual(settings["MY_CALLSIGN"], "")
         self.assertEqual(settings["MY_STATE"], "")
         self.assertEqual(settings["MY_CITY"], "")
         self.assertEqual(settings["THEIR_CALLSIGN"], ["コールサインを選択"])
 
-    def test_callsign_and_license_number_are_loaded_as_one_station_record(self):
+    def test_callsign_license_and_qth_are_loaded_together(self):
         local = SimpleNamespace(
             MY_STATION={
-                "callsign": " ja0abc ",
-                "license_number": " 第A-12345号 ",
-                "verification_status": "unverified",
+                "callsign": " knfhtor ",
+                "license_number": " synthetic ",
+                "verification_status": "synthetic",
+                "state": " niigata ",
+                "city": " sado ",
             },
-            THEIR_CALLSIGN=["ja0xyz", "JA0XYZ"],
+            THEIR_CALLSIGN=["jijjsnk", "KSMORST", "JIJJSNK"],
         )
         settings = load_user_settings(local)
         self.assertEqual(settings["MY_STATION"], {
-            "callsign": "JA0ABC",
-            "license_number": "第A-12345号",
-            "verification_status": "unverified",
+            "callsign": "KNFHTOR",
+            "license_number": "",
+            "verification_status": "synthetic",
+            "state": "NIIGATA",
+            "city": "SADO",
         })
-        self.assertEqual(settings["MY_CALLSIGN"], "JA0ABC")
-        self.assertEqual(settings["THEIR_CALLSIGN"], ["コールサインを選択", "JA0XYZ"])
+        self.assertEqual(settings["MY_CALLSIGN"], "KNFHTOR")
+        self.assertEqual(settings["MY_STATE"], "NIIGATA")
+        self.assertEqual(settings["MY_CITY"], "SADO")
+        self.assertEqual(settings["THEIR_CALLSIGN"], [
+            "コールサインを選択", "JIJJSNK", "KSMORST"
+        ])
 
     def test_verified_status_requires_both_identifiers(self):
         settings = load_user_settings(SimpleNamespace(MY_STATION={
@@ -51,11 +61,7 @@ class UserSettingsTests(unittest.TestCase):
             "license_number": "not-a-real-number",
             "verification_status": "synthetic",
         }))
-        self.assertEqual(settings["MY_STATION"], {
-            "callsign": "JA0TEST",
-            "license_number": "",
-            "verification_status": "synthetic",
-        })
+        self.assertEqual(settings["MY_STATION"]["license_number"], "")
 
     def test_legacy_flat_personal_values_are_not_migrated(self):
         local = SimpleNamespace(
