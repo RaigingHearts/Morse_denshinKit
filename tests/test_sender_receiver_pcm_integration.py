@@ -109,6 +109,10 @@ class SenderToReceiverPcmIntegrationTests(unittest.TestCase):
             with self.subTest(message=message):
                 self.assertEqual(decode_sender_text(message), message)
 
+    def test_sender_timing_keeps_separated_a_characters_distinct_from_aa(self):
+        message = "A A"
+        self.assertEqual(decode_sender_text(message), message)
+
     def test_sender_timing_round_trips_single_character_and_word_boundary(self):
         self.assertEqual(decode_sender_text("E T"), "E T")
 
