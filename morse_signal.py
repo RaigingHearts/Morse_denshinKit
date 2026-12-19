@@ -180,11 +180,9 @@ class AdaptiveSignalDetector:
             if rms >= self.end_threshold:
                 return True
             self.is_signal = False
-            if not self.calibrated:
-                self._update_noise_floor(rms)
-                self.calibration_position += frame_count
-                if self.calibration_position >= self.calibration_samples:
-                    self.calibrated = True
+            # The signal-ending chunk is a transition boundary, not a
+            # representative silence sample. Resume calibration/adaptation
+            # with the next chunk classified as silence.
             return False
 
         threshold = self.start_threshold if self.calibrated else self.initial_threshold
