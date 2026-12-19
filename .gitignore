@@ -1,3 +1,6 @@
 __pycache__/
 *.py[cod]
 *$py.class
+
+# Per-user operator settings (never commit)
+/morse_sound_generator/user_config.py
