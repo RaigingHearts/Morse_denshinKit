@@ -35,6 +35,11 @@ class AdaptiveSignalDetectorTests(unittest.TestCase):
         self.assertTrue(detector.is_signal)
         self.assertFalse(detector.calibrated)
         self.assertEqual(detector.calibration_position, 0)
+
+        # The first below-release chunk ends the signal and is excluded from
+        # calibration; only the following silence chunk advances calibration.
+        self.assertFalse(self.feed(detector, 0.004))
+        self.assertEqual(detector.calibration_position, 0)
         self.assertFalse(self.feed(detector, 0.004))
         self.assertEqual(detector.calibration_position, 10)
 
