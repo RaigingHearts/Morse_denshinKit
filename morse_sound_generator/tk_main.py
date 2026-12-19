@@ -325,6 +325,7 @@ class MorseTelegraphApp:
             return
 
         current_label = self.output_device_variable.get()
+        keep_system_default = current_label == "システム既定"
         previous_index = self.output_device_by_label.get(
             current_label, self.output_device_index
         )
@@ -338,15 +339,16 @@ class MorseTelegraphApp:
         self.output_device_combobox["values"] = tuple(labels)
 
         selected_label = "システム既定"
-        for label, index in self.output_device_by_label.items():
-            if index == previous_index and index is not None:
-                selected_label = label
-                break
-        else:
-            for device in devices:
-                if device["is_default"]:
-                    selected_label = format_device_label(device)
+        if not keep_system_default:
+            for label, index in self.output_device_by_label.items():
+                if index == previous_index and index is not None:
+                    selected_label = label
                     break
+            else:
+                for device in devices:
+                    if device["is_default"]:
+                        selected_label = format_device_label(device)
+                        break
         self.output_device_variable.set(selected_label)
         self.output_device_index = self.output_device_by_label[selected_label]
         self.output_device_status_label.config(
