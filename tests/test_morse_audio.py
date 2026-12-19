@@ -184,5 +184,37 @@ class MorsePlayerLifecycleTests(unittest.TestCase):
         generator.assert_not_called()
 
 
+class SenderAudioOwnershipTests(unittest.TestCase):
+    def test_cli_and_gui_import_the_shared_player_without_duplicate_audio_code(self):
+        for relative_path in (
+            "morse_sound_generator/main.py",
+            "morse_sound_generator/tk_main.py",
+        ):
+            with self.subTest(entry_point=relative_path):
+                source_path = ROOT / relative_path
+                tree = __import__("ast").parse(
+                    source_path.read_text(encoding="utf-8"),
+                    filename=str(source_path),
+                )
+                top_level_classes = {
+                    node.name for node in tree.body
+                    if isinstance(node, __import__("ast").ClassDef)
+                }
+                top_level_functions = {
+                    node.name for node in tree.body
+                    if isinstance(node, __import__("ast").FunctionDef)
+                }
+                imported_modules = {
+                    node.module for node in tree.body
+                    if isinstance(node, __import__("ast").ImportFrom)
+                }
+
+                self.assertNotIn("MorsePlayer", top_level_classes)
+                self.assertNotIn("generate_sine_wave", top_level_functions)
+                self.assertNotIn("generate_silence", top_level_functions)
+                self.assertIn("morse_audio", imported_modules)
+
+
+
 if __name__ == "__main__":
     unittest.main()
