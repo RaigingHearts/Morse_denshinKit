@@ -382,15 +382,13 @@ class MorseTelegraphApp:
         self.their_callsign_entry.delete(0, tk.END)
         self.their_callsign_entry.insert(0, selected_callsign)
         station = self.their_stations_by_callsign.get(selected_callsign)
-        self.their_name_entry.delete(0, tk.END)
-        self.their_name_entry.insert(0, station["name"] if station else "")
-        if station:
-            if station.get("state"):
-                self.their_state_entry.delete(0, tk.END)
-                self.their_state_entry.insert(0, station["state"])
-            if station.get("city"):
-                self.their_city_entry.delete(0, tk.END)
-                self.their_city_entry.insert(0, station["city"])
+        for entry, field in (
+            (self.their_name_entry, "name"),
+            (self.their_state_entry, "state"),
+            (self.their_city_entry, "city"),
+        ):
+            entry.delete(0, tk.END)
+            entry.insert(0, station.get(field, "") if station else "")
 
     def selected_their_state(self):
         """
