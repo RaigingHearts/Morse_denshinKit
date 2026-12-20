@@ -404,14 +404,14 @@ class MorseTelegraphApp:
     def append_text(self, phrase):
         """
         指定されたフレーズをテキストエリアに追加します。
-        スペースボタンは半角スペース、それ以外は半角スペースを前後に付けて追加します。
+        スペースボタンは半角スペース、それ以外は必要な単語区切りを補って追加します。
         """
-        current_text = self.text_area.get("1.0", tk.END).strip()
+        current_text = self._get_message_text()
         if phrase == " ":
             self.text_area.insert(tk.END, " ")
         else:
-            if current_text and not current_text.endswith(" "):
-                self.text_area.insert(tk.END, "") # 既存テキストの後にスペースを追加（単語間のスペースが二つになるため消去）
+            if current_text and not current_text[-1].isspace():
+                self.text_area.insert(tk.END, " ")
             self.text_area.insert(tk.END, phrase + " ")
         self.text_area.see(tk.END) # カーソルを最後尾に移動
 
