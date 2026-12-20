@@ -82,6 +82,30 @@ class UserSettingsTests(unittest.TestCase):
             "verification_status": "synthetic",
         })
 
+    def test_empty_structured_list_falls_back_to_legacy_callsigns(self):
+        local = SimpleNamespace(
+            THEIR_STATIONS=[],
+            THEIR_CALLSIGN=["ja1abc", "ja2xyz"],
+        )
+        settings = load_user_settings(local)
+        self.assertEqual(settings["THEIR_CALLSIGN"], [
+            "コールサインを選択", "JA1ABC", "JA2XYZ"
+        ])
+        self.assertEqual(
+            [item["callsign"] for item in settings["THEIR_STATIONS"]],
+            ["JA1ABC", "JA2XYZ"],
+        )
+
+    def test_nonempty_structured_list_takes_precedence_over_legacy(self):
+        local = SimpleNamespace(
+            THEIR_STATIONS=[{"callsign": "JA3NEW", "name": "TARO"}],
+            THEIR_CALLSIGN=["JA1OLD"],
+        )
+        settings = load_user_settings(local)
+        self.assertEqual(settings["THEIR_CALLSIGN"], [
+            "コールサインを選択", "JA3NEW"
+        ])
+
     def test_station_dictionary_form_is_supported(self):
         local = SimpleNamespace(THEIR_STATIONS={
             "ja1abc": {"name": "taro", "city": "sado"}
