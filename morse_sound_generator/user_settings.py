@@ -57,7 +57,9 @@ def _load_their_stations(config_module):
             dict(value, callsign=key) if isinstance(value, dict) else key
             for key, value in raw_stations.items()
         ]
-    if not isinstance(raw_stations, (list, tuple)):
+    if not isinstance(raw_stations, (list, tuple)) or not raw_stations:
+        # An empty structured setting (as in the example config) must not
+        # mask a populated legacy callsign list.
         raw_stations = getattr(config_module, "THEIR_CALLSIGN", [])
     if not isinstance(raw_stations, (list, tuple)):
         return []
