@@ -267,9 +267,47 @@ class MorseTelegraphApp:
             combobox.grid(row=row, column=1, padx=3, pady=1, sticky="w")
             self.weather_comboboxes.append(combobox)
 
+        # 電信定型文・定型句ボタンをひとつのスクロール領域にまとめる。
+        self.phrase_scroll_frame = tk.LabelFrame(
+            master, text="電信定型文・略語符号", font=("Inter", 10, "bold"),
+            padx=5, pady=3
+        )
+        self.phrase_scroll_frame.pack(pady=3, fill="both", expand=True, padx=10)
+
+        self.phrase_scroll_canvas = tk.Canvas(
+            self.phrase_scroll_frame, height=330, highlightthickness=0
+        )
+        self.phrase_scrollbar = ttk.Scrollbar(
+            self.phrase_scroll_frame, orient="vertical",
+            command=self.phrase_scroll_canvas.yview
+        )
+        self.phrase_scroll_canvas.configure(
+            yscrollcommand=self.phrase_scrollbar.set
+        )
+        self.phrase_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.phrase_scroll_canvas.pack(side=tk.LEFT, fill="both", expand=True)
+
+        self.phrase_scroll_content = tk.Frame(self.phrase_scroll_canvas)
+        self.phrase_scroll_window = self.phrase_scroll_canvas.create_window(
+            (0, 0), window=self.phrase_scroll_content, anchor="nw"
+        )
+        self.phrase_scroll_content.bind(
+            "<Configure>", self._update_phrase_scroll_region
+        )
+        self.phrase_scroll_canvas.bind(
+            "<Configure>", self._resize_phrase_scroll_content
+        )
+        # Windows のホイール操作に加え、Linux の Button-4/5 も受け付ける。
+        self.master.bind_all("<MouseWheel>", self._on_phrase_mousewheel, add="+")
+        self.master.bind_all("<Button-4>", self._on_phrase_mousewheel, add="+")
+        self.master.bind_all("<Button-5>", self._on_phrase_mousewheel, add="+")
+
         # 電信定型文のフレーム
-        self.template_phrase_frame = tk.LabelFrame(master, text="電信定型文", font=("Inter", 10, "bold"), padx=10, pady=3)
-        self.template_phrase_frame.pack(pady=3, fill="x", padx=10)
+        self.template_phrase_frame = tk.LabelFrame(
+            self.phrase_scroll_content, text="電信定型文",
+            font=("Inter", 10, "bold"), padx=10, pady=3
+        )
+        self.template_phrase_frame.pack(pady=3, fill="x", padx=5)
 
         # 電信定型文の挿入ボタンは appconfig の定義から生成する。
         for button_config in appconfig.TEMPLATE_PHRASE_BUTTONS:
@@ -292,8 +330,11 @@ class MorseTelegraphApp:
 
         # 各カテゴリのボタンフレームを作成
         for category_name, phrases_dict in appconfig.PHRASE_CATEGORIES.items():
-            category_frame = tk.LabelFrame(master, text=category_name, font=("Inter", 10, "bold"), padx=10, pady=3)
-            category_frame.pack(pady=2, fill="x", padx=10)
+            category_frame = tk.LabelFrame(
+                self.phrase_scroll_content, text=category_name,
+                font=("Inter", 10, "bold"), padx=10, pady=3
+            )
+            category_frame.pack(pady=2, fill="x", padx=5)
             
             row_num = 0
             col_num = 0
@@ -318,6 +359,44 @@ class MorseTelegraphApp:
         self._closing = False
         self.master.protocol("WM_DELETE_WINDOW", self._on_close)
         self.master.after(50, self._poll_playback_results)
+
+    def _update_phrase_scroll_region(self, event=None):
+        """Update the scrollable bounds after phrase widgets are laid out."""
+        self.phrase_scroll_canvas.configure(
+            scrollregion=self.phrase_scroll_canvas.bbox("all")
+        )
+
+    def _resize_phrase_scroll_content(self, event):
+        """Keep the embedded phrase frame as wide as the visible canvas."""
+        self.phrase_scroll_canvas.itemconfigure(
+            self.phrase_scroll_window, width=event.width
+        )
+
+    def _on_phrase_mousewheel(self, event):
+        """Scroll phrase controls only while the pointer is over that panel."""
+        pointer_x = self.master.winfo_pointerx()
+        pointer_y = self.master.winfo_pointery()
+        hovered_widget = self.master.winfo_containing(pointer_x, pointer_y)
+        content_path = str(self.phrase_scroll_content)
+        if hovered_widget is None:
+            return
+
+        hovered_path = str(hovered_widget)
+        if hovered_path != content_path and not hovered_path.startswith(content_path + "."):
+            return
+
+        if getattr(event, "num", None) == 4:
+            direction = -1
+        elif getattr(event, "num", None) == 5:
+            direction = 1
+        else:
+            delta = getattr(event, "delta", 0)
+            if not delta:
+                return
+            # Windows reports multiples of 120; other Tk platforms may not.
+            direction = -1 if delta > 0 else 1
+
+        self.phrase_scroll_canvas.yview_scroll(direction * 3, "units")
 
     def refresh_output_devices(self, show_errors=True):
         """Refresh the selectable output devices without changing playback state."""
