@@ -233,39 +233,23 @@ class MorseTelegraphApp:
         self.template_phrase_frame = tk.LabelFrame(master, text="電信定型文", font=("Inter", 10, "bold"), padx=10, pady=3)
         self.template_phrase_frame.pack(pady=3, fill="x", padx=10)
 
-        # 電信定型文の挿入ボタン
-        # 全局呼び出し（自局サイン付き）
-        self.template_phrase_buttons = tk.Button(
-            self.template_phrase_frame, 
-            text="全局呼び出し\n（自局サイン付き）", 
-            command=lambda: self.append_text(f"CQ CQ CQ DE {self.my_callsign_entry.get().strip()} {self.my_callsign_entry.get().strip()} {self.my_callsign_entry.get().strip()}"), 
-            font=("Inter", 10), relief=tk.RAISED, bd=3, bg="#e0e0e0", fg="#333333", activebackground="#c0c0c0", activeforeground="#000000")
-        self.template_phrase_buttons.grid(row=0, column=0, padx=5, pady=2)
-        # 相手局への呼び出し応答（自局サイン付き）
-        self.template_phrase_buttons = tk.Button(
-            self.template_phrase_frame, 
-            text="相手局への呼び出し応答\n（自局サイン付き）", 
-            command=lambda: self.append_text(f"{self.their_callsign_entry.get().strip()} DE {self.my_callsign_entry.get().strip()}"), 
-            font=("Inter", 10), relief=tk.RAISED, bd=3, bg="#e0e0e0", fg="#333333", activebackground="#c0c0c0", activeforeground="#000000")
-        self.template_phrase_buttons.grid(row=0, column=1, padx=5, pady=2)
-        # おはようOMさん、コールありがとう
-        self.template_phrase_buttons = tk.Button(
-            self.template_phrase_frame, 
-            text="おはようございますOMさん\nコールありがとうございます。BT", 
-            command=lambda: self.append_text(f"GM DR OM TNK FER UR CALL BT"), 
-            font=("Inter", 10), relief=tk.RAISED, bd=3, bg="#e0e0e0", fg="#333333", activebackground="#c0c0c0", activeforeground="#000000")
-        self.template_phrase_buttons.grid(row=0, column=2, padx=5, pady=2)
-        # RSTは最良、私の発信場所は△△、名前は▽▽です。
-        self.template_phrase_buttons = tk.Button(
-            self.template_phrase_frame, 
-            text="RSTは最良\n私の発信場所△△ 名前は▽▽", 
-            command=lambda: self.append_text(f"UR RST 599 ES QTH {self.my_state_entry.get().strip()} {self.my_city_entry.get().strip()}"), 
-            font=("Inter", 10), relief=tk.RAISED, bd=3, bg="#e0e0e0", fg="#333333", activebackground="#c0c0c0", activeforeground="#000000")
-        self.template_phrase_buttons.grid(row=0, column=3, padx=5, pady=2)
+        # 電信定型文の挿入ボタンは appconfig の定義から生成する。
+        self.template_phrase_buttons = []
+        for button_config in appconfig.TEMPLATE_PHRASE_BUTTONS:
+            button = tk.Button(
+                self.template_phrase_frame,
+                text=button_config["label"],
+                command=lambda template=button_config["template"]: self.append_text(
+                    self._resolve_template_phrase(template)
+                ),
+                font=("Inter", 10), relief=tk.RAISED, bd=3,
+                bg="#e0e0e0", fg="#333333",
+                activebackground="#c0c0c0", activeforeground="#000000")
+            button.grid(
+                row=button_config["row"],
+                column=button_config["column"],
+                padx=5, pady=2)
 
-
-
-        """
         # ウィジェットテンプレート
         self.template_phrase_buttons = tk.Button(
             self.template_phrase_frame, 
@@ -400,6 +384,16 @@ class MorseTelegraphApp:
     def _get_message_text(self):
         """Remove only Tk Text's mandatory final newline, preserving user lines."""
         return self.text_area.get("1.0", tk.END)[:-1]
+
+    def _resolve_template_phrase(self, template):
+        """設定された定型文のプレースホルダーを現在の入力値で置換する。"""
+        values = {
+            "my_callsign": self.my_callsign_entry.get().strip(),
+            "their_callsign": self.their_callsign_entry.get().strip(),
+            "my_state": self.my_state_entry.get().strip(),
+            "my_city": self.my_city_entry.get().strip(),
+        }
+        return template.format_map(values)
 
     def append_text(self, phrase):
         """
