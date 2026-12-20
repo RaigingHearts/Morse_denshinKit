@@ -122,6 +122,37 @@ PHRASE_CATEGORIES = {
     }
 }
 
+# 電信定型文ボタンの定義
+# template内の {my_callsign} / {their_callsign} / {my_state} / {my_city}
+# は tk_main.py が実行時の入力欄の値で置換する。
+# row / column は template_phrase_frame 内の grid セル位置。
+TEMPLATE_PHRASE_BUTTONS = [
+    {
+        "label": "全局呼び出し\n（自局サイン付き）",
+        "template": "CQ CQ CQ DE {my_callsign} {my_callsign} {my_callsign}",
+        "row": 0,
+        "column": 0,
+    },
+    {
+        "label": "相手局への呼び出し応答\n（自局サイン付き）",
+        "template": "{their_callsign} DE {my_callsign}",
+        "row": 0,
+        "column": 1,
+    },
+    {
+        "label": "おはようございますOMさん\nコールありがとうございます。BT",
+        "template": "GM DR OM TNK FER UR CALL BT",
+        "row": 0,
+        "column": 2,
+    },
+    {
+        "label": "RSTは最良\n私の発信場所△△ 名前は▽▽",
+        "template": "UR RST 599 ES QTH {my_state} {my_city}",
+        "row": 0,
+        "column": 3,
+    },
+]
+
 # 相手方のロケーション設定リスト
 STATE_VALUES = [
     ("都道府県を選択", "None"), 
