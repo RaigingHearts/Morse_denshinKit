@@ -50,7 +50,7 @@ class MorseTelegraphApp:
     def __init__(self, master):
         self.master = master
         master.title("電信文作成＆再生")
-        master.geometry("1250x900+0+0") # ウィンドウサイズの設定 (横幅x縦幅+左辺の位置+上辺の位置)
+        master.geometry("1500x1000+0+0") # ウィンドウサイズの設定 (横幅x縦幅+左辺の位置+上辺の位置)
         master.resizable(False, False) # ウィンドウサイズ固定
 
         # 相手方のコールサインStringVariable
