@@ -149,6 +149,21 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         self.assertEqual(app.their_state_entry.get(), "NIIGATA")
         self.assertEqual(app.their_city_entry.get(), "SADO")
 
+    def test_selecting_unregistered_callsign_clears_previous_station_details(self):
+        app = self.make_app()
+        app.their_callsign_entry = FakeEntry()
+        app.their_name_entry = FakeEntry("OLD NAME")
+        app.their_state_entry = FakeEntry("OLD STATE")
+        app.their_city_entry = FakeEntry("OLD CITY")
+        app.their_stations_by_callsign = {}
+
+        app.selected_their_callsign("JA9UNKNOWN")
+
+        self.assertEqual(app.their_callsign_entry.get(), "JA9UNKNOWN")
+        self.assertEqual(app.their_name_entry.get(), "")
+        self.assertEqual(app.their_state_entry.get(), "")
+        self.assertEqual(app.their_city_entry.get(), "")
+
 
 if __name__ == "__main__":
     unittest.main()
