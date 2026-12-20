@@ -55,6 +55,7 @@ class MorseTelegraphApp:
 
         # 相手方のコールサインStringVariable
         self.their_callsign_variable = tk.StringVar(master)
+        self.their_stations_by_callsign = {item["callsign"]: item for item in appconfig.THEIR_STATIONS}
 
         # 相手方のロケーションStringVariable
         self.their_state_variable = tk.StringVar(master)
@@ -63,6 +64,12 @@ class MorseTelegraphApp:
         self.their_city_variable = tk.StringVar(master)
         self.their_city_variable.set(appconfig.CITY_VALUES[0][0])
         self.their_city_values = [item[0] for item in appconfig.CITY_VALUES]
+
+        # 天候・気温の候補選択。置換値は appconfig の対応表から取得する。
+        self.weather_variable = tk.StringVar(master, value=appconfig.WEATHER_VALUES[0][0])
+        self.temperature_variable = tk.StringVar(master, value=appconfig.TEMPERATURE_VALUES[0][0])
+        self.temperature_feel_variable = tk.StringVar(master, value=appconfig.TEMPERATURE_FEEL_VALUES[0][0])
+        self.wind_feel_variable = tk.StringVar(master, value=appconfig.WIND_FEEL_VALUES[0][0])
 
         # トップセクションのメインフレーム (テキストエリアとアクションボタン用)
         self.top_section_frame = tk.LabelFrame(master, text="topsection(master)")
@@ -147,6 +154,11 @@ class MorseTelegraphApp:
             command=lambda: self.append_text(f"{self.my_callsign_entry.get().strip()}"),
             font=("Inter", 10), relief=tk.RAISED, bd=2)
         self.insert_my_callsign_no_DE_button.grid(row=0, column=3, padx=5, pady=2, sticky='w')
+        self.my_name_label = tk.Label(self.my_callsign_frame, text="自局の名前:")
+        self.my_name_label.grid(row=1, column=0, padx=5, pady=2, sticky='w')
+        self.my_name_entry = tk.Entry(self.my_callsign_frame, width=16, font=("Inter", 12))
+        self.my_name_entry.insert(0, appconfig.MY_NAME)
+        self.my_name_entry.grid(row=1, column=1, padx=5, pady=2, sticky='w')
 
         # 相手方のコールサイン
         self.their_callsign_frame = tk.Frame(self.callsign_frame)
@@ -165,6 +177,10 @@ class MorseTelegraphApp:
             self.their_callsign_frame, self.their_callsign_variable, 
             *appconfig.THEIR_CALLSIGN, command=self.selected_their_callsign)
         self.select_their_callsign_optionmenu.grid(row=1, column=0, padx=5, pady=2, sticky='w')
+        self.their_name_label = tk.Label(self.their_callsign_frame, text="相手局の名前:")
+        self.their_name_label.grid(row=2, column=0, padx=5, pady=2, sticky='w')
+        self.their_name_entry = tk.Entry(self.their_callsign_frame, width=16, font=("Inter", 12))
+        self.their_name_entry.grid(row=2, column=1, padx=5, pady=2, sticky='w')
 
         # 自分のロケーション設定
         self.my_location_frame = tk.Frame(self.location_frame)
@@ -228,6 +244,28 @@ class MorseTelegraphApp:
             self.insert_etc_buttons_frame, text="次の行へ改行する", command=self.insert_newline,
             relief=tk.RAISED, bd=2, height=1)
         self.insert_return_char_buttons.grid(row=1, column=0, padx=5, pady=2, sticky='w')
+
+        # 天候・気温の候補選択（都道府県と同様に候補を事前定義）。
+        self.weather_frame = tk.LabelFrame(self.mainentry_frame, text="天候・気温", font=("Inter", 10, "bold"), padx=8, pady=3)
+        self.weather_frame.grid(row=0, column=3, pady=3, sticky="w")
+        weather_controls = [
+            ("天候:", "weather_variable", appconfig.WEATHER_VALUES, 10),
+            ("気温:", "temperature_variable", appconfig.TEMPERATURE_VALUES, 10),
+            ("気温の体感:", "temperature_feel_variable", appconfig.TEMPERATURE_FEEL_VALUES, 12),
+            ("風の体感:", "wind_feel_variable", appconfig.WIND_FEEL_VALUES, 12),
+        ]
+        self.weather_comboboxes = []
+        for row, (label, variable_name, choices, width) in enumerate(weather_controls):
+            tk.Label(self.weather_frame, text=label).grid(row=row, column=0, padx=3, pady=1, sticky="w")
+            combobox = ttk.Combobox(
+                self.weather_frame,
+                textvariable=getattr(self, variable_name),
+                values=[item[0] for item in choices],
+                width=width,
+                state="readonly",
+            )
+            combobox.grid(row=row, column=1, padx=3, pady=1, sticky="w")
+            self.weather_comboboxes.append(combobox)
 
         # 電信定型文のフレーム
         self.template_phrase_frame = tk.LabelFrame(master, text="電信定型文", font=("Inter", 10, "bold"), padx=10, pady=3)
@@ -343,6 +381,16 @@ class MorseTelegraphApp:
         """
         self.their_callsign_entry.delete(0, tk.END)
         self.their_callsign_entry.insert(0, selected_callsign)
+        station = self.their_stations_by_callsign.get(selected_callsign)
+        self.their_name_entry.delete(0, tk.END)
+        self.their_name_entry.insert(0, station["name"] if station else "")
+        if station:
+            if station.get("state"):
+                self.their_state_entry.delete(0, tk.END)
+                self.their_state_entry.insert(0, station["state"])
+            if station.get("city"):
+                self.their_city_entry.delete(0, tk.END)
+                self.their_city_entry.insert(0, station["city"])
 
     def selected_their_state(self):
         """
@@ -378,11 +426,28 @@ class MorseTelegraphApp:
 
     def _resolve_template_phrase(self, template):
         """設定された定型文のプレースホルダーを現在の入力値で置換する。"""
+        def entry_value(attribute):
+            widget = getattr(self, attribute, None)
+            return widget.get().strip() if widget is not None else ""
+
+        def selected_value(attribute, choices):
+            variable = getattr(self, attribute, None)
+            if variable is None:
+                return ""
+            return dict(choices).get(variable.get(), "")
+
         values = {
-            "my_callsign": self.my_callsign_entry.get().strip(),
-            "their_callsign": self.their_callsign_entry.get().strip(),
-            "my_state": self.my_state_entry.get().strip(),
-            "my_city": self.my_city_entry.get().strip(),
+            "my_callsign": entry_value("my_callsign_entry"),
+            "their_callsign": entry_value("their_callsign_entry"),
+            "my_state": entry_value("my_state_entry"),
+            "my_city": entry_value("my_city_entry"),
+            "my_1stname": entry_value("my_name_entry"),
+            "their_1stname": entry_value("their_name_entry"),
+            "their_city": entry_value("their_city_entry"),
+            "my_weather": selected_value("weather_variable", appconfig.WEATHER_VALUES),
+            "my_temperature": selected_value("temperature_variable", appconfig.TEMPERATURE_VALUES),
+            "my_temperaturefeel": selected_value("temperature_feel_variable", appconfig.TEMPERATURE_FEEL_VALUES),
+            "my_windfeel": selected_value("wind_feel_variable", appconfig.WIND_FEEL_VALUES),
         }
         return template.format_map(values)
 
@@ -447,6 +512,12 @@ class MorseTelegraphApp:
         self.select_their_state_button.config(state=tk.DISABLED) # 追加: 都道府県選択ボタンも無効化
         self.select_their_city_combobox.config(state=tk.DISABLED) # 追加: 市区町村コンボボックスも無効化
         self.select_their_city_button.config(state=tk.DISABLED) # 追加: 市区町村選択ボタンも無効化
+        for combobox in getattr(self, "weather_comboboxes", []):
+            combobox.config(state=tk.DISABLED)
+        for widget_name in ("my_name_entry", "their_name_entry"):
+            widget = getattr(self, widget_name, None)
+            if widget is not None:
+                widget.config(state=tk.DISABLED)
 
         for btn in self.all_phrase_buttons: # すべての定型句ボタンを無効化
             btn.config(state=tk.DISABLED)
@@ -546,6 +617,12 @@ class MorseTelegraphApp:
         self.select_their_state_button.config(state=tk.NORMAL) # 追加: 都道府県選択ボタンも有効化
         self.select_their_city_combobox.config(state='readonly') # 追加: 市区町村コンボボックスも有効化
         self.select_their_city_button.config(state=tk.NORMAL) # 追加: 市区町村選択ボタンも有効化
+        for combobox in getattr(self, "weather_comboboxes", []):
+            combobox.config(state="readonly")
+        for widget_name in ("my_name_entry", "their_name_entry"):
+            widget = getattr(self, widget_name, None)
+            if widget is not None:
+                widget.config(state=tk.NORMAL)
 
         for btn in self.all_phrase_buttons: # すべての定型句ボタンを有効化
             btn.config(state=tk.NORMAL)
