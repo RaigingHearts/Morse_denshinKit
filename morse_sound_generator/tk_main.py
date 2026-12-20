@@ -1,15 +1,26 @@
 # morse_denshin\morse-sound-generator\tk_main.py
 
-import math
+import os
+import queue
+import sys
 import threading
 import time
 import tkinter as tk
 from tkinter import messagebox, scrolledtext, ttk
 
-import numpy as np
-import sounddevice as sd
+# Support both direct-script execution and package execution. When this file is
+# run directly, Python starts with morse_sound_generator/ on sys.path; add the
+# repository root so shared modules and package imports resolve consistently.
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
-import appconfig
+
+from morse_sound_generator import appconfig
+from morse_common import encode_playback_sequence
+from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
+from morse_audio import DEFAULT_FREQUENCY, DEFAULT_SAMPLERATE, MorsePlayer
+from morse_audio_devices import format_device_label, query_audio_devices
 
 # --- モールス信号生成のための定数とマッピング ---
 # DAHは3つのDOTの長さ。
@@ -18,106 +29,20 @@ import appconfig
 # 単語間のスペースはDOT DAH DAHの長さ。
 
 # 基本となる単位時間 (ミリ秒)
-DOT_DURATION_MS = 60  # （デフォルト60ミリ秒）聞き取りやすいように調整しました
+DOT_DURATION_MS = DEFAULT_DOT_DURATION_MS
 DAH_DURATION_MS = 3 * DOT_DURATION_MS
 
 # オーディオ設定
-SAMPLERATE = 44100  # サンプルレート (Hz)（デフォルト44100Hz）
-FREQUENCY = 882  # トーンの周波数 (Hz)（デフォルト882Hz）
-
-# --- モールス信号生成のためのヘルパー関数とクラス ---
-
-def generate_sine_wave(duration_ms, frequency, samplerate, amplitude=0.5):
-    """
-    指定された周波数、期間、振幅でサイン波のオーディオデータを生成します。
-    """
-    duration_s = duration_ms / 1000.0
-    t = np.linspace(0, duration_s, int(samplerate * duration_s), endpoint=False)
-    wave = amplitude * np.sin(2 * np.pi * frequency * t)
-    return wave.astype(np.float32)
-
-def generate_silence(duration_ms, samplerate):
-    """
-    指定された期間の無音オーディオデータを生成します。
-    """
-    duration_s = duration_ms / 1000.0
-    return np.zeros(int(samplerate * duration_s), dtype=np.float32)
-
-class MorsePlayer:
-    def __init__(self, samplerate, frequency):
-        """
-        モールス信号を再生するためのプレーヤーを初期化します。
-        """
-        self.samplerate = samplerate
-        self.frequency = frequency
-        self.stream = sd.OutputStream(samplerate=self.samplerate, channels=1, dtype='float32')
-        self.stream.start()
-
-    def play_sine(self, duration_ms):
-        """
-        指定された期間のサイン波を再生します。
-        """
-        wave_data = generate_sine_wave(duration_ms, self.frequency, self.samplerate)
-        self.stream.write(wave_data.reshape(-1, 1))
-
-    def play_silence(self, duration_ms):
-        """
-        指定された期間の無音を再生します。
-        """
-        silence_data = generate_silence(duration_ms, self.samplerate)
-        self.stream.write(silence_data.reshape(-1, 1))
-
-    def close(self):
-        """
-        オーディオストリームを閉じます。
-        stream.stop() は、バッファ内のすべてのデータが再生されるまでブロックします。
-        """
-        self.stream.stop()
-        self.stream.close()
+SAMPLERATE = DEFAULT_SAMPLERATE  # サンプルレート (Hz)（デフォルト44100Hz）
+FREQUENCY = DEFAULT_FREQUENCY  # トーンの周波数 (Hz)
 
 def morse(line):
-    """
-    文字列をモールス符号表現に変換します。
-    文字間には'\001'を挿入します。
-    """
-    # モールス信号の文字マッピング (appconfigから取得)
-    morsetab = appconfig.MORSE_TAB
-
-    res = ''
-    for i, c in enumerate(line):
-        try:
-            res += morsetab[c]
-            # 単語の区切り（スペース）でない限り、文字の後に区切り記号を追加
-            if c != ' ' and i < len(line) - 1:
-                res += '\001' # 文字間の区切り
-        except KeyError:
-            # マッピングにない文字はスキップ
-            pass
-    return res
+    """Convert text to the legacy playback sequence using the shared model."""
+    return encode_playback_sequence(line)
 
 def play_morse_sequence(morse_line, player):
-    """
-    モールス符号の文字列を再生します。
-    """
-    for i, c in enumerate(morse_line):
-        if c == '.':
-            player.play_sine(DOT_DURATION_MS)
-            # ドットの後に短いポーズ
-            if i < len(morse_line) - 1 and morse_line[i+1] not in ['-', '\001', ' ']:
-                player.play_silence(DOT_DURATION_MS)
-        elif c == '-':
-            player.play_sine(DAH_DURATION_MS)
-            # ダッシュの後に短いポーズ
-            if i < len(morse_line) - 1 and morse_line[i+1] not in ['.', '\001', ' ']:
-                player.play_silence(DOT_DURATION_MS)
-        elif c == '\001': # 文字間の区切り
-            player.play_silence(DAH_DURATION_MS - DOT_DURATION_MS) # DOT 1つ分はplay()の最後で処理されるため
-        elif c == ' ': # 単語間の区切り
-            player.play_silence(DAH_DURATION_MS * 4) # 単語間のスペース: DOT DAH DAH = 7 DOTs, 文字間のスペース(DAH)分を引く
-        
-        # 各エレメント（ドット、ダッシュ、文字間の区切り）の後にDOTの長さのポーズ
-        if c != ' ': # 単語間のスペースの後には追加しない
-             player.play_silence(DOT_DURATION_MS)
+    """Play a Morse sequence using the shared timing contract."""
+    play_timing_sequence(morse_line, player, DOT_DURATION_MS)
 
 # --- GUIアプリケーションの定義 ---
 
@@ -168,6 +93,27 @@ class MorseTelegraphApp:
         self.top_section_frame.grid_columnconfigure(0, weight=1)
         # top_section_frameのグリッドの行の重みを設定し、テキストエリアの行を縦に伸縮可能にする
         self.top_section_frame.grid_rowconfigure(0, weight=1)
+
+        # 出力デバイス選択
+        self.audio_device_frame = tk.LabelFrame(master, text="音声出力デバイス")
+        self.audio_device_frame.pack(fill="x", padx=10, pady=(5, 0))
+        self.output_device_variable = tk.StringVar(master)
+        self.output_device_combobox = ttk.Combobox(
+            self.audio_device_frame, textvariable=self.output_device_variable,
+            state="readonly", width=70
+        )
+        self.output_device_combobox.pack(side=tk.LEFT, padx=5, pady=3)
+        self.refresh_output_devices_button = tk.Button(
+            self.audio_device_frame, text="一覧を更新",
+            command=self.refresh_output_devices
+        )
+        self.refresh_output_devices_button.pack(side=tk.LEFT, padx=5, pady=3)
+        self.output_device_status_label = tk.Label(self.audio_device_frame, text="")
+        self.output_device_status_label.pack(side=tk.LEFT, padx=5)
+        self.output_devices = []
+        self.output_device_by_label = {"システム既定": None}
+        self.output_device_index = None
+        self.refresh_output_devices(show_errors=False)
 
         # コールサインと場所設定の親フレーム
         self.mainentry_frame = tk.LabelFrame(master, text="meinentry(master)")
@@ -279,7 +225,7 @@ class MorseTelegraphApp:
         self.insert_silense_buttons.grid(row=0, column=0, padx=5, pady=2, sticky='w')
         # 電信文の改行ボタン（次の行へフレーズを挿入させるため）
         self.insert_return_char_buttons = tk.Button(
-            self.insert_etc_buttons_frame, text="次の行へ改行する", command=lambda: self.text_area.insert(tk.END, "\n", self.text_area.see(tk.END)),
+            self.insert_etc_buttons_frame, text="次の行へ改行する", command=self.insert_newline,
             relief=tk.RAISED, bd=2, height=1)
         self.insert_return_char_buttons.grid(row=1, column=0, padx=5, pady=2, sticky='w')
 
@@ -354,6 +300,67 @@ class MorseTelegraphApp:
                     row_num += 1
 
         self.player_instance = None # MorsePlayerインスタンスを保持
+        self._playback_results = queue.Queue()
+        self._playback_thread = None
+        self._closing = False
+        self.master.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.master.after(50, self._poll_playback_results)
+
+    def refresh_output_devices(self, show_errors=True):
+        """Refresh the selectable output devices without changing playback state."""
+        try:
+            devices = query_audio_devices("output")
+        except Exception as error:
+            self.output_devices = []
+            self.output_device_by_label = {"システム既定": None}
+            self.output_device_combobox["values"] = ("システム既定",)
+            self.output_device_variable.set("システム既定")
+            self.output_device_index = None
+            self.output_device_status_label.config(text="一覧取得失敗")
+            if show_errors:
+                messagebox.showerror(
+                    "デバイス一覧エラー",
+                    "出力デバイス一覧を取得できませんでした: {}".format(error),
+                )
+            return
+
+        current_label = self.output_device_variable.get()
+        keep_system_default = current_label == "システム既定"
+        previous_index = self.output_device_by_label.get(
+            current_label, self.output_device_index
+        )
+        self.output_devices = devices
+        self.output_device_by_label = {"システム既定": None}
+        labels = ["システム既定"]
+        for device in devices:
+            label = format_device_label(device)
+            labels.append(label)
+            self.output_device_by_label[label] = device["index"]
+        self.output_device_combobox["values"] = tuple(labels)
+
+        selected_label = "システム既定"
+        if not keep_system_default:
+            for label, index in self.output_device_by_label.items():
+                if index == previous_index and index is not None:
+                    selected_label = label
+                    break
+            else:
+                for device in devices:
+                    if device["is_default"]:
+                        selected_label = format_device_label(device)
+                        break
+        self.output_device_variable.set(selected_label)
+        self.output_device_index = self.output_device_by_label[selected_label]
+        self.output_device_status_label.config(
+            text="{}台".format(len(devices)) if devices else "出力デバイスなし"
+        )
+
+    def _select_output_device(self):
+        label = self.output_device_variable.get()
+        if label not in self.output_device_by_label:
+            raise ValueError("出力デバイスを一覧から選択してください。")
+        self.output_device_index = self.output_device_by_label[label]
+        return self.output_device_index
 
     def selected_their_callsign(self, selected_callsign):
         """
@@ -384,17 +391,27 @@ class MorseTelegraphApp:
                 self.their_city_entry.insert(0, roman_value)
                 break
 
+    def insert_newline(self):
+        """Insert a source line ending, then scroll as a separate GUI operation."""
+        self.text_area.insert(tk.END, "\n")
+        self.text_area.mark_set(tk.INSERT, tk.END)
+        self.text_area.see(tk.INSERT)
+
+    def _get_message_text(self):
+        """Remove only Tk Text's mandatory final newline, preserving user lines."""
+        return self.text_area.get("1.0", tk.END)[:-1]
+
     def append_text(self, phrase):
         """
         指定されたフレーズをテキストエリアに追加します。
-        スペースボタンは半角スペース、それ以外は半角スペースを前後に付けて追加します。
+        スペースボタンは半角スペース、それ以外は必要な単語区切りを補って追加します。
         """
-        current_text = self.text_area.get("1.0", tk.END).strip()
+        current_text = self._get_message_text()
         if phrase == " ":
             self.text_area.insert(tk.END, " ")
         else:
-            if current_text and not current_text.endswith(" "):
-                self.text_area.insert(tk.END, "") # 既存テキストの後にスペースを追加（単語間のスペースが二つになるため消去）
+            if current_text and not current_text[-1].isspace():
+                self.text_area.insert(tk.END, " ")
             self.text_area.insert(tk.END, phrase + " ")
         self.text_area.see(tk.END) # カーソルを最後尾に移動
 
@@ -409,13 +426,31 @@ class MorseTelegraphApp:
         テキストエリアのメッセージをモールス信号で再生します。
         GUIがブロックされないように、別スレッドで実行します。
         """
-        message = self.text_area.get("1.0", tk.END).strip()
-        if not message:
+        message = self._get_message_text()
+        if not message.strip(" \t"):
             messagebox.showwarning("警告", "再生する電信文がありません。")
             return
 
+        if self._closing or (self._playback_thread is not None and self._playback_thread.is_alive()):
+            return
+
+        # 選択デバイスを再生開始時に固定し、再生中の変更を防ぐ
+        if hasattr(self, "output_device_variable"):
+            try:
+                self._select_output_device()
+            except ValueError as error:
+                messagebox.showerror("デバイス選択エラー", str(error))
+                return
+        else:
+            # Keep the worker callable in non-GUI integrations and lifecycle tests.
+            self.output_device_index = None
+
         # 再生ボタンと他のボタンを無効にする
         self.play_button.config(state=tk.DISABLED, text="再生中...")
+        if hasattr(self, "output_device_combobox"):
+            self.output_device_combobox.config(state=tk.DISABLED)
+            self.refresh_output_devices_button.config(state=tk.DISABLED)
+        self.text_area.config(state=tk.DISABLED)
         self.clear_button.config(state=tk.DISABLED)
         self.insert_my_callsign_button.config(state=tk.DISABLED)
         self.insert_my_callsign_no_DE_button.config(state=tk.DISABLED) # 追加: DEなし挿入ボタンも無効化
@@ -436,33 +471,85 @@ class MorseTelegraphApp:
                 child.config(state=tk.DISABLED)
 
 
-        # 別スレッドで再生処理を実行
-        play_thread = threading.Thread(target=self._play_morse_in_thread, args=(message,))
-        play_thread.start()
+        # 別スレッドは音声処理だけを担当し、結果をQueue経由でGUIスレッドへ返す
+        self._playback_thread = threading.Thread(
+            target=self._play_morse_in_thread,
+            args=(message,),
+            name="morse-playback",
+        )
+        try:
+            self._playback_thread.start()
+        except Exception as error:
+            self._playback_thread = None
+            self._enable_buttons()
+            self.text_area.config(state=tk.NORMAL)
+            messagebox.showerror("再生エラー", "再生スレッドを開始できませんでした: {}".format(error))
 
     def _play_morse_in_thread(self, message):
-        """
-        モールス信号の再生処理を別スレッドで行います。
-        """
+        """音声処理だけを行い、結果をスレッドセーフなQueueへ通知する。"""
+        player = None
+        error_message = None
         try:
-            # 各再生ごとに新しいMorsePlayerインスタンスを作成
-            player = MorsePlayer(SAMPLERATE, FREQUENCY)
             morse_line = morse(message)
+            selected_device = getattr(self, "output_device_index", None)
+            if selected_device is None:
+                player = MorsePlayer(SAMPLERATE, FREQUENCY)
+            else:
+                player = MorsePlayer(
+                    SAMPLERATE, FREQUENCY, device=selected_device
+                )
             play_morse_sequence(morse_line, player)
-            player.close() # 再生が完了するまでブロックし、ストリームを閉じる
-            self.text_area.delete("1.0", tk.END) # 再生後、テキストエリアをクリア
-            # messagebox.showinfo("再生完了", "モールス信号の再生が完了しました。")
-        except Exception as e:
-            messagebox.showerror("再生エラー", f"モールス信号の再生中にエラーが発生しました: {e}")
+        except Exception as error:
+            error_message = str(error)
         finally:
-            # 再生ボタンを再度有効にする
-            self.master.after(0, self._enable_buttons) # GUIスレッドでボタンを有効化
+            try:
+                if player is not None:
+                    player.close()
+            except Exception as error:
+                if error_message is None:
+                    error_message = str(error)
+            self._playback_results.put((error_message is None, error_message))
+
+    def _poll_playback_results(self):
+        """QueueをGUIスレッドで処理し、ウィジェットを更新する。"""
+        try:
+            while True:
+                succeeded, error_message = self._playback_results.get_nowait()
+                self._playback_thread = None
+                if self._closing:
+                    self.master.destroy()
+                    return
+                self._enable_buttons()
+                self.text_area.config(state=tk.NORMAL)
+                if succeeded:
+                    self.text_area.delete("1.0", tk.END)
+                else:
+                    messagebox.showerror(
+                        "再生エラー",
+                        "モールス信号の再生中にエラーが発生しました: {}".format(error_message),
+                    )
+        except queue.Empty:
+            pass
+
+        if not self._closing:
+            self.master.after(50, self._poll_playback_results)
+
+    def _on_close(self):
+        """再生中は音声ストリームの終了通知を受け取るまで破棄を待つ。"""
+        self._closing = True
+        if self._playback_thread is not None and self._playback_thread.is_alive():
+            self.play_button.config(state=tk.DISABLED)
+            return
+        self.master.destroy()
 
     def _enable_buttons(self):
         """
         ボタンを再度有効にします。
         """
         self.play_button.config(state=tk.NORMAL, text="モールス信号を再生")
+        if hasattr(self, "output_device_combobox"):
+            self.output_device_combobox.config(state="readonly")
+            self.refresh_output_devices_button.config(state=tk.NORMAL)
         self.clear_button.config(state=tk.NORMAL)
         self.insert_my_callsign_button.config(state=tk.NORMAL)
         self.insert_my_callsign_no_DE_button.config(state=tk.NORMAL) # 追加: DEなし挿入ボタンも有効化

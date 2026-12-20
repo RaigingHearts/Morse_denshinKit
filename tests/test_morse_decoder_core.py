@@ -1,0 +1,143 @@
+"""Tests for the hardware-independent Morse decoder state machine."""
+
+import unittest
+
+from morse_decoder_core import MorseDecoderCore
+
+
+MORSE = {
+    "E": ".",
+    "T": "-",
+    "I": "..",
+    "A": ".-",
+    "S": "...",
+}
+
+
+class MorseDecoderCoreTests(unittest.TestCase):
+    def make_decoder(self, **kwargs):
+        return MorseDecoderCore(MORSE, **kwargs)
+
+    def test_short_tone_appends_dit(self):
+        decoder = self.make_decoder()
+        self.assertFalse(decoder.process_sound_element(0.08))
+        self.assertEqual(decoder.current_sequence, ".")
+
+    def test_long_tone_appends_dah(self):
+        decoder = self.make_decoder()
+        self.assertFalse(decoder.process_sound_element(0.17))
+        self.assertEqual(decoder.current_sequence, "-")
+
+    def test_very_short_tone_is_ignored(self):
+        decoder = self.make_decoder()
+        self.assertFalse(decoder.process_sound_element(0.009))
+        self.assertEqual(decoder.current_sequence, "")
+
+    def test_character_gap_decodes_and_clears_sequence(self):
+        decoder = self.make_decoder()
+        decoder.process_sound_element(0.08)
+        decoded, timing_changed = decoder.process_silence_gap(0.16)
+        self.assertEqual(decoded, "E")
+        self.assertFalse(timing_changed)
+        self.assertEqual(decoder.current_sequence, "")
+
+    def test_word_gap_decodes_and_appends_space(self):
+        decoder = self.make_decoder()
+        decoder.process_sound_element(0.08)
+        decoded, timing_changed = decoder.process_silence_gap(0.40)
+        self.assertEqual(decoded, "E ")
+        self.assertFalse(timing_changed)
+        self.assertEqual(decoder.current_sequence, "")
+
+    def test_intra_character_gap_keeps_sequence_and_records_duration(self):
+        decoder = self.make_decoder()
+        decoder.process_sound_element(0.08)
+        decoded, timing_changed = decoder.process_silence_gap(0.08)
+        self.assertIsNone(decoded)
+        self.assertFalse(timing_changed)
+        self.assertEqual(decoder.current_sequence, ".")
+        self.assertEqual(list(decoder.recent_intra_char_gap_durations), [0.08])
+
+    def test_aa_prosign_decodes_as_line_break(self):
+        decoder = self.make_decoder(prosign_code_dict={".-.-": "\n"})
+        for duration in (0.08, 0.17, 0.08, 0.17):
+            decoder.process_sound_element(duration)
+        decoded, timing_changed = decoder.process_silence_gap(0.16)
+        self.assertEqual(decoded, "\n")
+        self.assertFalse(timing_changed)
+        self.assertEqual(decoder.current_sequence, "")
+
+    def test_aa_prosign_does_not_gain_trailing_word_space(self):
+        decoder = self.make_decoder(prosign_code_dict={".-.-": "\n"})
+        for duration in (0.08, 0.17, 0.08, 0.17):
+            decoder.process_sound_element(duration)
+        decoded, timing_changed = decoder.process_silence_gap(0.40)
+        self.assertEqual(decoded, "\n")
+        self.assertFalse(timing_changed)
+
+    def test_aa_prosign_is_decoded_by_final_flush(self):
+        decoder = self.make_decoder(prosign_code_dict={".-.-": "\n"})
+        for duration in (0.08, 0.17, 0.08, 0.17):
+            decoder.process_sound_element(duration)
+        self.assertEqual(decoder.flush(), "\n")
+        self.assertIsNone(decoder.flush())
+
+    def test_unknown_sequence_is_preserved_in_visible_fallback(self):
+        decoder = self.make_decoder()
+        for _ in range(4):
+            decoder.process_sound_element(0.17)
+        decoded, _ = decoder.process_silence_gap(0.16)
+        self.assertEqual(decoded, "[----]?")
+
+    def test_flush_decodes_final_character_once(self):
+        decoder = self.make_decoder()
+        decoder.process_sound_element(0.08)
+        self.assertEqual(decoder.flush(), "E")
+        self.assertIsNone(decoder.flush())
+        self.assertEqual(decoder.current_sequence, "")
+
+    def test_reset_restores_initial_timing_and_clears_history(self):
+        decoder = self.make_decoder()
+        decoder.process_sound_element(0.08)
+        decoder.process_silence_gap(0.08)
+        decoder.dit_duration = 0.12
+        decoder.reset()
+        self.assertEqual(decoder.current_sequence, "")
+        self.assertEqual(decoder.dit_duration, 0.08)
+        self.assertEqual(list(decoder.recent_dit_durations), [])
+        self.assertEqual(list(decoder.recent_intra_char_gap_durations), [])
+
+    def test_duration_validation_rejects_invalid_values(self):
+        decoder = self.make_decoder()
+        for value in (True, "0.1"):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    decoder.process_sound_element(value)
+        for value in (-0.1, float("nan"), float("inf")):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    decoder.process_silence_gap(value)
+
+
+    def test_default_history_updates_after_eight_samples(self):
+        decoder = self.make_decoder()
+        for index in range(7):
+            self.assertFalse(decoder.process_sound_element(0.06 + index * 0.001))
+        self.assertTrue(decoder.process_sound_element(0.067))
+
+    def test_adaptive_timing_uses_validated_history_and_clamps(self):
+        decoder = self.make_decoder(history_size=4)
+        decoder.recent_dit_durations.extend([0.06, 0.08])
+        decoder.recent_intra_char_gap_durations.extend([0.07, 0.09])
+        self.assertTrue(decoder.update_adaptive_timing())
+        self.assertAlmostEqual(decoder.dit_duration, 0.075)
+
+        decoder.recent_dit_durations.clear()
+        decoder.recent_intra_char_gap_durations.clear()
+        decoder.recent_dit_durations.extend([0.001, 0.9])
+        self.assertFalse(decoder.update_adaptive_timing())
+        self.assertAlmostEqual(decoder.dit_duration, 0.075)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,141 @@
+"""End-to-end tests from the sender timing contract through PCM decoding."""
+
+import math
+import unittest
+
+from morse_common import encode_playback_sequence
+from morse_decoder_codes import MORSE_CODE_DICT, PROSIGN_DECODE_DICT
+from morse_decoder_core import MorseDecoderCore
+from morse_signal import AdaptiveSignalDetector, PcmSignalTracker
+from morse_timing import build_playback_events
+
+
+def iter_pcm_chunks(events, sample_rate, chunk_size, amplitude=0.2):
+    """Render sender events as a continuous-phase sine wave and fixed chunks."""
+    pending = []
+    frequency = 882
+    phase = 0.0
+    phase_step = 2.0 * math.pi * frequency / sample_rate
+
+    for kind, duration_ms in events:
+        frame_count = int(round(sample_rate * duration_ms / 1000.0))
+        if kind == "tone":
+            samples = [
+                amplitude * math.sin(phase + phase_step * index)
+                for index in range(frame_count)
+            ]
+        else:
+            samples = [0.0] * frame_count
+
+        # The sender oscillator phase continues advancing during silence.
+        phase = (phase + phase_step * frame_count) % (2.0 * math.pi)
+
+        offset = 0
+        while offset < frame_count:
+            available = chunk_size - len(pending)
+            take = min(available, frame_count - offset)
+            pending.extend(samples[offset:offset + take])
+            offset += take
+            if len(pending) == chunk_size:
+                yield pending
+                pending = []
+
+    if pending:
+        pending.extend([0.0] * (chunk_size - len(pending)))
+        yield pending
+
+
+def decode_sender_text(text, adaptive=False, amplitude=0.2):
+    sequence = encode_playback_sequence(text)
+    events = build_playback_events(sequence)
+    sample_rate = 44100
+    chunk_size = 256
+    detector = (
+        AdaptiveSignalDetector(
+            sample_rate=sample_rate,
+            calibration_duration_ms=100,
+        )
+        if adaptive else None
+    )
+    tracker = PcmSignalTracker(sample_rate, detector=detector)
+    decoder = MorseDecoderCore(
+        MORSE_CODE_DICT,
+        prosign_code_dict=PROSIGN_DECODE_DICT,
+    )
+    output = []
+
+    for chunk in iter_pcm_chunks(events, sample_rate, chunk_size, amplitude):
+        transition = tracker.process_chunk(chunk)
+        if transition is None:
+            continue
+
+        previous_state, duration_samples = transition
+        duration = duration_samples / float(sample_rate)
+        if previous_state == PcmSignalTracker.SILENCE:
+            decoded, _ = decoder.process_silence_gap(duration)
+            if decoded:
+                output.append(decoded)
+        else:
+            decoder.process_sound_element(duration)
+
+    if tracker.state == PcmSignalTracker.SOUND:
+        decoder.process_sound_element(
+            tracker.elapsed_samples() / float(sample_rate)
+        )
+
+    final_character = decoder.flush()
+    if final_character:
+        output.append(final_character)
+    return "".join(output)
+
+
+class SenderToReceiverPcmIntegrationTests(unittest.TestCase):
+    def test_sender_timing_round_trips_multiword_callsign_message(self):
+        message = "CQ CQ CQ DE HFBDKSM PSE K"
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_full_alphabet_and_digits(self):
+        message = "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789"
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_supported_punctuation(self):
+        message = "SOS, TEST? 42/7-OK."
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_line_break_as_aa_prosign(self):
+        message = "CQ CQ\nPSE K"
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_consecutive_line_breaks(self):
+        message = "A\n\nT"
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_leading_and_trailing_line_breaks(self):
+        for message in ("\nA", "A\n"):
+            with self.subTest(message=message):
+                self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_keeps_separated_a_characters_distinct_from_aa(self):
+        message = "A A"
+        self.assertEqual(decode_sender_text(message), message)
+
+    def test_sender_timing_round_trips_single_character_and_word_boundary(self):
+        self.assertEqual(decode_sender_text("E T"), "E T")
+
+    def test_adaptive_detection_round_trips_full_message_at_reduced_amplitude(self):
+        message = "CQ CQ CQ DE HFBDKSM PSE K"
+        self.assertEqual(
+            decode_sender_text(message, adaptive=True, amplitude=0.04),
+            message,
+        )
+
+    def test_adaptive_detection_round_trips_multiline_message(self):
+        message = "CQ CQ\nPSE K"
+        self.assertEqual(
+            decode_sender_text(message, adaptive=True, amplitude=0.08),
+            message,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,12 +1,25 @@
 # morse_denshin\morse-sound-generator\main.py
 
+import os
 import sys
-import math
-import sounddevice as sd
-import numpy as np
+
+# Make repository-level shared modules available when this file is run directly.
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 import time
 import getopt
 import msvcrt # Windows固有のキーボード入力を扱うためにインポート
+
+from morse_common import UnsupportedMorseCharacter, encode_playback_sequence
+from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
+from morse_audio import (
+    DEFAULT_FREQUENCY,
+    DEFAULT_SAMPLERATE,
+    MorsePlayer,
+    validate_audio_settings,
+)
+from morse_audio_devices import format_device_label, query_audio_devices
 
 # DAH should be three DOTs.
 # Space between DOTs and DAHs should be one DOT.
@@ -14,12 +27,12 @@ import msvcrt # Windows固有のキーボード入力を扱うためにインポ
 # Space between two words should be DOT DAH DAH.
 
 # 基本となる単位時間 (ミリ秒)
-DOT_DURATION_MS = 60  # 原文のDOT=30は非常に短いため、聞き取りやすいように調整しました
+DOT_DURATION_MS = DEFAULT_DOT_DURATION_MS
 DAH_DURATION_MS = 3 * DOT_DURATION_MS
 
 # オーディオ設定
-SAMPLERATE = 44100  # サンプルレート (Hz)
-FREQUENCY = 882  # トーンの周波数 (Hz) - 原文のOCTAVE=2に対応
+SAMPLERATE = DEFAULT_SAMPLERATE  # サンプルレート (Hz)
+FREQUENCY = DEFAULT_FREQUENCY  # トーンの周波数 (Hz)
 
 # モース信号の文字マッピング
 morsetab = {
@@ -62,86 +75,6 @@ morsetab = {
     ' ': ' ',           '_': '..--.-',
 }
 
-# サイン波を生成するヘルパー関数
-def generate_sine_wave(duration_ms, frequency, samplerate, amplitude=0.5):
-    """
-    指定された周波数、期間、振幅でサイン波のオーディオデータを生成します。
-
-    Args:
-        duration_ms (int): 波の期間 (ミリ秒)。
-        frequency (int): 波の周波数 (Hz)。
-        samplerate (int): サンプルレート (Hz)。
-        amplitude (float): 振幅 (0.0 から 1.0 の間)。
-
-    Returns:
-        numpy.ndarray: サイン波のオーディオデータ。
-    """
-    duration_s = duration_ms / 1000.0
-    t = np.linspace(0, duration_s, int(samplerate * duration_s), endpoint=False)
-    wave = amplitude * np.sin(2 * np.pi * frequency * t)
-    return wave.astype(np.float32)
-
-# 無音を生成するヘルパー関数
-def generate_silence(duration_ms, samplerate):
-    """
-    指定された期間の無音オーディオデータを生成します。
-
-    Args:
-        duration_ms (int): 無音の期間 (ミリ秒)。
-        samplerate (int): サンプルレート (Hz)。
-
-    Returns:
-        numpy.ndarray: 無音のオーディオデータ。
-    """
-    duration_s = duration_ms / 1000.0
-    return np.zeros(int(samplerate * duration_s), dtype=np.float32)
-
-# モース信号を再生するクラス
-class MorsePlayer:
-    def __init__(self, samplerate, frequency):
-        """
-        モース信号を再生するためのプレーヤーを初期化します。
-
-        Args:
-            samplerate (int): オーディオサンプルレート (Hz)。
-            frequency (int): 生成するトーンの周波数 (Hz)。
-        """
-        self.samplerate = samplerate
-        self.frequency = frequency
-        # OutputStreamのchannelsを1に設定し、データ型をfloat32に指定
-        self.stream = sd.OutputStream(samplerate=self.samplerate, channels=1, dtype='float32')
-        self.stream.start()
-
-    def play_sine(self, duration_ms):
-        """
-        指定された期間のサイン波を再生します。
-
-        Args:
-            duration_ms (int): サイン波の期間 (ミリ秒)。
-        """
-        wave_data = generate_sine_wave(duration_ms, self.frequency, self.samplerate)
-        # sounddeviceに渡す前に、データを(サンプル数, 1)の形状にリシェイプします
-        self.stream.write(wave_data.reshape(-1, 1))
-
-    def play_silence(self, duration_ms):
-        """
-        指定された期間の無音を再生します。
-
-        Args:
-            duration_ms (int): 無音の期間 (ミリ秒)。
-        """
-        silence_data = generate_silence(duration_ms, self.samplerate)
-        # sounddeviceに渡す前に、データを(サンプル数, 1)の形状にリシェイプします
-        self.stream.write(silence_data.reshape(-1, 1))
-
-    def close(self):
-        """
-        オーディオストリームを閉じます。
-        stream.stop() は、バッファ内のすべてのデータが再生されるまでブロックします。
-        """
-        self.stream.stop() # ここで再生が完了するまで待機
-        self.stream.close()
-
 # Windows環境でCtrl+Cを検出できるようにするカスタム入力関数
 def interruptible_input(prompt):
     """
@@ -162,12 +95,19 @@ def interruptible_input(prompt):
             if char_byte == b'\x03':
                 raise KeyboardInterrupt # Ctrl+Cが押されたらKeyboardInterruptを発生させる
             
-            # Enterキーを検出 (ASCII 0x0D)
+            # Enterキーは入力メッセージを確定する。
             if char_byte == b'\r':
-                sys.stdout.write('\n') # 新しい行に移動
+                sys.stdout.write('\n')
                 sys.stdout.flush()
-                break # 入力ループを抜ける
-            
+                break
+
+            # Ctrl+J (ASCII LF) は入力中のメッセージへ改行を挿入する。
+            if char_byte == b'\n':
+                input_chars.append('\n')
+                sys.stdout.write('\n')
+                sys.stdout.flush()
+                continue
+
             # Backspaceキーを検出 (ASCII 0x08)
             if char_byte == b'\x08':
                 if input_chars:
@@ -193,90 +133,97 @@ def interruptible_input(prompt):
 
 # 文字列をモース符号に変換
 def morse(line):
-    """
-    文字列をモース符号表現に変換します。
-    文字間には'\001'を挿入します。
-
-    Args:
-        line (str): 変換する入力文字列。
-
-    Returns:
-        str: モース符号表現の文字列。
-    """
-    res = ''
-    for i, c in enumerate(line):
-        try:
-            res += morsetab[c]
-            # 単語の区切り（スペース）でない限り、文字の後に区切り記号を追加
-            if c != ' ' and i < len(line) - 1:
-                res += '\001' # 文字間の区切り
-        except KeyError:
-            # マッピングにない文字はスキップ
-            pass
-    return res
+    """Convert text to the legacy playback sequence using the shared model."""
+    return encode_playback_sequence(line)
 
 # モース符号を再生
 def play(morse_line, player):
-    """
-    モース符号の文字列を再生します。
-
-    Args:
-        morse_line (str): 再生するモース符号の文字列。
-        player (MorsePlayer): オーディオ再生オブジェクト。
-    """
-    for i, c in enumerate(morse_line):
-        if c == '.':
-            player.play_sine(DOT_DURATION_MS)
-            # ドットの後に短いポーズ
-            if i < len(morse_line) - 1 and morse_line[i+1] not in ['-', '\001', ' ']:
-                player.play_silence(DOT_DURATION_MS)
-        elif c == '-':
-            player.play_sine(DAH_DURATION_MS)
-            # ダッシュの後に短いポーズ
-            if i < len(morse_line) - 1 and morse_line[i+1] not in ['.', '\001', ' ']:
-                player.play_silence(DOT_DURATION_MS)
-        elif c == '\001': # 文字間の区切り
-            player.play_silence(DAH_DURATION_MS - DOT_DURATION_MS) # DOT 1つ分はplay()の最後で処理されるため
-        elif c == ' ': # 単語間の区切り
-            player.play_silence(DAH_DURATION_MS * 4) # 単語間のスペース: DOT DAH DAH = 7 DOTs, 文字間のスペース(DAH)分を引く
-        
-        # 各エレメント（ドット、ダッシュ、文字間の区切り）の後にDOTの長さのポーズ
-        if c != ' ': # 単語間のスペースの後には追加しない
-             player.play_silence(DOT_DURATION_MS)
+    """Play a Morse sequence using the shared timing contract."""
+    play_timing_sequence(morse_line, player, DOT_DURATION_MS)
 
 def main():
     """
     メイン関数：コマンドライン引数を処理し、モース信号を生成して再生します。
     """
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'f:') # '-o'オプションは不要になったため削除
+        opts, args = getopt.getopt(sys.argv[1:], 'f:d:l')
     except getopt.error as err:
-        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ]\n')
+        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ]\n')
         sys.stderr.write(f'エラー: {err}\n')
         sys.exit(1)
 
     frequency = FREQUENCY # デフォルト周波数
-    for o, a in opts:
-        if o == '-f':
+    selected_device = None
+    list_devices = False
+    for option, argument in opts:
+        if option == "-f":
             try:
-                frequency = int(a)
+                frequency = int(argument)
             except ValueError:
-                sys.stderr.write(f'エラー: 周波数は整数でなければなりません: {a}\n')
+                sys.stderr.write("エラー: 周波数は整数でなければなりません: {}\n".format(argument))
                 sys.exit(1)
+        elif option == "-d":
+            try:
+                selected_device = int(argument)
+                if selected_device < 0:
+                    raise ValueError()
+            except ValueError:
+                sys.stderr.write("エラー: デバイス番号が不正です: {}\n".format(argument))
+                sys.exit(1)
+        elif option == "-l":
+            list_devices = True
+
+    if list_devices:
+        try:
+            devices = query_audio_devices("output")
+        except Exception as error:
+            sys.stderr.write("エラー: 出力デバイス一覧を取得できません: {}\n".format(error))
+            sys.exit(1)
+        for device in devices:
+            print(format_device_label(device))
+        if not devices:
+            print("利用可能な出力デバイスがありません。")
+        return
+
+    if selected_device is not None:
+        try:
+            devices = query_audio_devices("output")
+            available_indices = [device["index"] for device in devices]
+            if selected_device not in available_indices:
+                raise ValueError("出力可能なデバイス一覧に存在しません。")
+        except Exception as error:
+            sys.stderr.write("エラー: 出力デバイスを選択できません: {}\n".format(error))
+            sys.exit(1)
+
+    try:
+        validate_audio_settings(SAMPLERATE, frequency)
+    except (TypeError, ValueError) as error:
+        sys.stderr.write("エラー: 音声設定が不正です: {}\n".format(error))
+        sys.exit(1)
 
     # ユーザーがプログラムを終了するまでループ
     try:
         while True:
             # カスタムのinterruptible_input関数を使用
-            user_input = interruptible_input("モース信号に変換するテキストを入力してください (終了するにはCtrl+C): ")
+            user_input = interruptible_input(
+                "モース信号に変換するテキストを入力してください "
+                "(改行: Ctrl+J / 送信: Enter / 終了: Ctrl+C): "
+            )
             if not user_input:
                 continue # 空行の場合はスキップ
 
+            try:
+                mline = morse(user_input)
+            except UnsupportedMorseCharacter as error:
+                sys.stderr.write("未対応文字のため送信できません: {}\n".format(error))
+                continue
+
             # 各入力行ごとに新しいプレイヤーインスタンスを作成
-            player = MorsePlayer(SAMPLERATE, frequency)
-            mline = morse(user_input)
-            play(mline, player)
-            player.close() # 再生が完了するまでブロックし、ストリームを閉じる
+            player = MorsePlayer(SAMPLERATE, frequency, device=selected_device)
+            try:
+                play(mline, player)
+            finally:
+                player.close() # 再生が完了するまでブロックし、ストリームを閉じる
             
     except KeyboardInterrupt:
         # Ctrl+Cが押されたらループを終了
