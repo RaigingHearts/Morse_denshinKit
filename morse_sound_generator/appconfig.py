@@ -4,7 +4,14 @@ Personal operator settings are loaded separately from the ignored
 user_config.py file through user_settings.py.
 """
 
-from .user_settings import (MY_CALLSIGN, MY_NAME, MY_STATE, MY_CITY, THEIR_CALLSIGN, THEIR_STATIONS)
+from .user_settings import (
+    MY_CALLSIGN,
+    MY_NAME,
+    MY_STATE,
+    MY_CITY,
+    THEIR_CALLSIGN,
+    THEIR_STATIONS,
+)
 
 # モールス信号の文字マッピング
 MORSE_TAB = {
