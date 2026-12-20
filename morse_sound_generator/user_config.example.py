@@ -21,13 +21,12 @@ MY_STATION = {
 # Structured counterpart stations. Selecting a callsign in the GUI fills its
 # name and, when provided, its state/city. These records are not verified.
 THEIR_STATIONS = [
-    {
-        "callsign": "JA1ABC",
-        "name": "TARO",
-        "state": "TOKYO",
-        "city": "TOKYO",
-        "verification_status": "synthetic",
-    },
+    # {
+    #     "callsign": "JA1ABC",
+    #     "name": "TARO",
+    #     "state": "TOKYO",
+    #     "city": "TOKYO",
+    # },
 ]
 
 # Legacy callsign-only form remains supported:
