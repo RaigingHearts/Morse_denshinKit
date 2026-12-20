@@ -250,14 +250,6 @@ class MorseTelegraphApp:
                 column=button_config["column"],
                 padx=5, pady=2)
 
-        # ウィジェットテンプレート
-        self.template_phrase_buttons = tk.Button(
-            self.template_phrase_frame, 
-            text="＜定型文表示名＞", 
-            command=lambda: self.append_text(f"＜電信符号＞"), 
-            font=("Inter", 10), relief=tk.RAISED, bd=3, bg="#e0e0e0", fg="#333333", activebackground="#c0c0c0", activeforeground="#000000")
-        self.template_phrase_buttons.grid(row=0, column=1, padx=5, pady=2)
-        """
         # 定型句ボタンのフレームを管理するリスト
         self.all_phrase_buttons = []
 
