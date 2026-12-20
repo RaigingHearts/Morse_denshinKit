@@ -61,22 +61,22 @@ class TemplatePhraseConfigTests(unittest.TestCase):
             ],
             [
                 (
-                    "全局呼び出し\\n（自局サイン付き）",
+                    "全局呼び出し\n（自局サイン付き）",
                     "CQ CQ CQ DE {my_callsign} {my_callsign} {my_callsign}",
                     0, 0,
                 ),
                 (
-                    "相手局への呼び出し応答\\n（自局サイン付き）",
+                    "相手局への呼び出し応答\n（自局サイン付き）",
                     "{their_callsign} DE {my_callsign}",
                     0, 1,
                 ),
                 (
-                    "おはようございますOMさん\\nコールありがとうございます。BT",
+                    "おはようございますOMさん\nコールありがとうございます。BT",
                     "GM DR OM TNK FER UR CALL BT",
                     0, 2,
                 ),
                 (
-                    "RSTは最良\\n私の発信場所△△ 名前は▽▽",
+                    "RSTは最良\n私の発信場所△△ 名前は▽▽",
                     "UR RST 599 ES QTH {my_state} {my_city}",
                     0, 3,
                 ),
