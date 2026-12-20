@@ -272,7 +272,7 @@ class MorseTelegraphApp:
             master, text="電信定型文・略語符号", font=("Inter", 10, "bold"),
             padx=5, pady=3
         )
-        self.phrase_scroll_frame.pack(pady=3, fill="both", expand=True, padx=10)
+        self.phrase_scroll_frame.pack(pady=3, fill="x", padx=10)
 
         self.phrase_scroll_canvas = tk.Canvas(
             self.phrase_scroll_frame, height=330, highlightthickness=0
