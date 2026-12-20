@@ -52,6 +52,9 @@ class FakeVariable:
     def get(self):
         return self.value
 
+    def set(self, value):
+        self.value = value
+
 
 class TemplatePhraseConfigTests(unittest.TestCase):
     @classmethod
@@ -69,6 +72,8 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         app.my_name_entry = FakeEntry(" TARO ")
         app.their_name_entry = FakeEntry(" HANAKO ")
         app.their_city_entry = FakeEntry(" NAGAOKA ")
+        app.their_state_variable = FakeVariable("都道府県を選択")
+        app.their_city_variable = FakeVariable("市区町村を選択")
         app.weather_variable = FakeVariable("晴れ")
         app.temperature_variable = FakeVariable("20°C")
         app.temperature_feel_variable = FakeVariable("快適")
@@ -148,6 +153,30 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         self.assertEqual(app.their_name_entry.get(), "HANAKO")
         self.assertEqual(app.their_state_entry.get(), "NIIGATA")
         self.assertEqual(app.their_city_entry.get(), "SADO")
+        self.assertEqual(app.their_state_variable.get(), "新潟県")
+        # SADO is not in the predefined city list; keep the entry value and
+        # reset the selector to its neutral prompt rather than showing stale data.
+        self.assertEqual(app.their_city_variable.get(), "市区町村を選択")
+
+    def test_selecting_counterpart_syncs_matching_location_choices(self):
+        app = self.make_app()
+        app.their_callsign_entry = FakeEntry()
+        app.their_name_entry = FakeEntry()
+        app.their_state_entry = FakeEntry()
+        app.their_city_entry = FakeEntry()
+        app.their_stations_by_callsign = {
+            "JA2XYZ": {
+                "callsign": "JA2XYZ",
+                "name": "HANAKO",
+                "state": "NIIGATA",
+                "city": "NIIGATA",
+            }
+        }
+
+        app.selected_their_callsign("JA2XYZ")
+
+        self.assertEqual(app.their_state_variable.get(), "新潟県")
+        self.assertEqual(app.their_city_variable.get(), "新潟市")
 
     def test_selecting_unregistered_callsign_clears_previous_station_details(self):
         app = self.make_app()
@@ -156,6 +185,8 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         app.their_state_entry = FakeEntry("OLD STATE")
         app.their_city_entry = FakeEntry("OLD CITY")
         app.their_stations_by_callsign = {}
+        app.their_state_variable = FakeVariable("新潟県")
+        app.their_city_variable = FakeVariable("新潟市")
 
         app.selected_their_callsign("JA9UNKNOWN")
 
@@ -163,6 +194,8 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         self.assertEqual(app.their_name_entry.get(), "")
         self.assertEqual(app.their_state_entry.get(), "")
         self.assertEqual(app.their_city_entry.get(), "")
+        self.assertEqual(app.their_state_variable.get(), "都道府県を選択")
+        self.assertEqual(app.their_city_variable.get(), "市区町村を選択")
 
 
 if __name__ == "__main__":
