@@ -87,7 +87,8 @@ python -m unittest discover -s tests -v
 - `verification_status` は `unverified`（未照合）、`verified`（公的な免許情報をユーザー自身が照合済み）、`synthetic`（テスト用架空データ）です。アプリはオンライン照合を行いません。
 - `synthetic` の場合、免許番号は読み込み時に破棄します。架空データに実在しそうな免許番号を付与しないでください。
 - コールサインだけ、または免許番号だけでは実在確認済みとして扱いません。`verified` には両方が必要です。
-- 相手局は `THEIR_STATIONS` に `callsign`、`name`、任意の `state` / `city` を持つ辞書として登録できます。GUIでコールサインを選ぶと、名前と登録済みの所在地が自動補完されます。`name` は `{their_1stname}`、`city` は `{their_city}` に使います。
+- 相手局は `THEIR_STATIONS` に `callsign`、`name`、任意の `state` / `city` を持つ辞書として登録できます。
+- 名前の値は電信文に使うため、英字（A-Z）のファーストネームを登録してください。読み込み時に大文字へ正規化します。GUIでコールサインを選ぶと、名前と登録済みの所在地が自動補完されます。`name` は `{their_1stname}`、`city` は `{their_city}` に使います。
 - 従来の文字列リスト `THEIR_CALLSIGN` も後方互換として読み込みますが、この形式では名前や所在地の自動補完はできません。
 - `THEIR_STATIONS` / `THEIR_CALLSIGN` は表示用候補であり、免許情報との照合済みを意味しません。
 - 天候・気温・体感・風の体感は送信GUIの候補リストから選択します。候補の表示名と電信文へ挿入する値は `morse_sound_generator/appconfig.py` の `WEATHER_VALUES` / `TEMPERATURE_VALUES` / `TEMPERATURE_FEEL_VALUES` / `WIND_FEEL_VALUES` で管理します。
