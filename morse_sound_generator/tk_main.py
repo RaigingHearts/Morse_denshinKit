@@ -234,7 +234,6 @@ class MorseTelegraphApp:
         self.template_phrase_frame.pack(pady=3, fill="x", padx=10)
 
         # 電信定型文の挿入ボタンは appconfig の定義から生成する。
-        self.template_phrase_buttons = []
         for button_config in appconfig.TEMPLATE_PHRASE_BUTTONS:
             button = tk.Button(
                 self.template_phrase_frame,
