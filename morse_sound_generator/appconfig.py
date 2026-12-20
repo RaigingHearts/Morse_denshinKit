@@ -4,7 +4,7 @@ Personal operator settings are loaded separately from the ignored
 user_config.py file through user_settings.py.
 """
 
-from .user_settings import MY_CALLSIGN, MY_STATE, MY_CITY, THEIR_CALLSIGN
+from .user_settings import (MY_CALLSIGN, MY_NAME, MY_STATE, MY_CITY, THEIR_CALLSIGN, THEIR_STATIONS)
 
 # モールス信号の文字マッピング
 MORSE_TAB = {
@@ -183,7 +183,7 @@ TEMPLATE_PHRASE_BUTTONS = [
     },
     {
         "label": "こちらの天気は○○で気温は□□で＊＊体感です BT",
-        "template": "WX HR IS {my_wether} ES TEMP ABT {my_temperature} VY {my_temperaturefeel} BT",
+        "template": "WX HR IS {my_weather} ES TEMP ABT {my_temperature} VY {my_temperaturefeel} BT",
         "row": 2,
         "column": 1,
     },
@@ -201,7 +201,7 @@ TEMPLATE_PHRASE_BUTTONS = [
     },
     {
         "label": "こちらの天気は○○で風の体感は＊＊です。",
-        "template": "WX HR {my_wether} ES {my_windfeel},",
+        "template": "WX HR {my_weather} ES {my_windfeel},",
         "row": 3,
         "column": 0,
     },
@@ -235,6 +235,42 @@ TEMPLATE_PHRASE_BUTTONS = [
         "row": 4,
         "column": 1,
     },
+]
+
+# 天候・気温などの定型文用候補。表示値と電信文へ挿入する値を分けて管理する。
+WEATHER_VALUES = [
+    ("天候を選択", ""),
+    ("晴れ", "SUNNY"),
+    ("曇り", "CLOUDY"),
+    ("雨", "RAINY"),
+    ("雪", "SNOWY"),
+    ("霧", "FOGGY"),
+    ("強風", "WINDY"),
+]
+
+TEMPERATURE_VALUES = [("気温を選択", "")] + [
+    ("{}°C".format(value), "{} C".format(value))
+    for value in range(-10, 41)
+]
+
+TEMPERATURE_FEEL_VALUES = [
+    ("体感を選択", ""),
+    ("非常に暑い", "VERY HOT"),
+    ("暑い", "HOT"),
+    ("暖かい", "WARM"),
+    ("快適", "MILD"),
+    ("涼しい", "COOL"),
+    ("寒い", "COLD"),
+    ("非常に寒い", "VERY COLD"),
+]
+
+WIND_FEEL_VALUES = [
+    ("風の体感を選択", ""),
+    ("穏やか", "CALM"),
+    ("そよ風", "LIGHT BREEZE"),
+    ("風がある", "BREEZY"),
+    ("強い風", "WINDY"),
+    ("非常に強い風", "STRONG WIND"),
 ]
 
 # 相手方のロケーション設定リスト
