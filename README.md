@@ -89,7 +89,7 @@ python -m unittest discover -s tests -v
 - コールサインだけ、または免許番号だけでは実在確認済みとして扱いません。`verified` には両方が必要です。
 - 相手局は `THEIR_STATIONS` に `callsign`、`name`、任意の `state` / `city` を持つ辞書として登録できます。
 - 名前の値は電信文に使うため、英字（A-Z）のファーストネームを登録してください。読み込み時に大文字へ正規化します。GUIでコールサインを選ぶと、名前と登録済みの所在地が自動補完されます。`name` は `{their_1stname}`、`city` は `{their_city}` に使います。
-- 従来の文字列リスト `THEIR_CALLSIGN` も後方互換として読み込みますが、この形式では名前や所在地の自動補完はできません。
+- 従来の文字列リスト `THEIR_CALLSIGN` も後方互換として読み込みますが、この形式では名前や所在地の自動補完はできません。`THEIR_STATIONS` が空の場合は旧形式へフォールバックし、構造化レコードが1件以上ある場合は新形式を優先します。
 - `THEIR_STATIONS` / `THEIR_CALLSIGN` は表示用候補であり、免許情報との照合済みを意味しません。
 - 天候・気温・体感・風の体感は送信GUIの候補リストから選択します。候補の表示名と電信文へ挿入する値は `morse_sound_generator/appconfig.py` の `WEATHER_VALUES` / `TEMPERATURE_VALUES` / `TEMPERATURE_FEEL_VALUES` / `WIND_FEEL_VALUES` で管理します。
 - 必要なら `MY_STATION` の `state` / `city` にローカルQTH表示用の地域ラベルを設定できます。これは免許上の設置場所・常置場所の照合情報ではありません。共有の地域選択肢も従来どおり利用できます。
