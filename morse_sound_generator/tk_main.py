@@ -466,8 +466,29 @@ class MorseTelegraphApp:
             (self.their_state_entry, "state"),
             (self.their_city_entry, "city"),
         ):
+            value = station.get(field, "") if station else ""
             entry.delete(0, tk.END)
-            entry.insert(0, station.get(field, "") if station else "")
+            entry.insert(0, value)
+
+        # Keep the read-only selectors consistent with the auto-filled entries.
+        # Values absent from the predefined lists remain in the entry fields,
+        # while the selectors return to their neutral prompt.
+        state_display = {
+            roman_value: display_name
+            for display_name, roman_value in appconfig.STATE_VALUES
+        }
+        city_display = {
+            roman_value: display_name
+            for display_name, roman_value in appconfig.CITY_VALUES
+        }
+        self.their_state_variable.set(
+            state_display.get(station.get("state", ""), appconfig.STATE_VALUES[0][0])
+            if station else appconfig.STATE_VALUES[0][0]
+        )
+        self.their_city_variable.set(
+            city_display.get(station.get("city", ""), appconfig.CITY_VALUES[0][0])
+            if station else appconfig.CITY_VALUES[0][0]
+        )
 
     def selected_their_state(self):
         """
