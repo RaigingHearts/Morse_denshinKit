@@ -629,11 +629,6 @@ class MorseTelegraphApp:
         self.select_their_city_button.config(state=tk.DISABLED) # 追加: 市区町村選択ボタンも無効化
         for combobox in getattr(self, "weather_comboboxes", []):
             combobox.config(state=tk.DISABLED)
-        for widget_name in ("my_name_entry", "their_name_entry"):
-            widget = getattr(self, widget_name, None)
-            if widget is not None:
-                widget.config(state=tk.DISABLED)
-
         for btn in self.all_phrase_buttons: # すべての定型句ボタンを無効化
             btn.config(state=tk.DISABLED)
         # 定型文ボタンも無効化
@@ -735,11 +730,6 @@ class MorseTelegraphApp:
         self.select_their_city_button.config(state=tk.NORMAL) # 追加: 市区町村選択ボタンも有効化
         for combobox in getattr(self, "weather_comboboxes", []):
             combobox.config(state="readonly")
-        for widget_name in ("my_name_entry", "their_name_entry"):
-            widget = getattr(self, widget_name, None)
-            if widget is not None:
-                widget.config(state=tk.NORMAL)
-
         for btn in self.all_phrase_buttons: # すべての定型句ボタンを有効化
             btn.config(state=tk.NORMAL)
         # 定型文ボタンも有効化
