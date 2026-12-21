@@ -45,6 +45,14 @@ class FakeEntry:
         self.value = value
 
 
+class FakeStateWidget:
+    def __init__(self):
+        self.state = None
+
+    def config(self, **kwargs):
+        self.state = kwargs.get("state", self.state)
+
+
 class FakeVariable:
     def __init__(self, value):
         self.value = value
@@ -235,6 +243,59 @@ class TemplatePhraseConfigTests(unittest.TestCase):
 
         self.assertEqual(app.their_state_entry.get(), "NIIGATA")
         self.assertEqual(app.their_city_entry.get(), "NIIGATA")
+
+
+    def test_existing_and_new_entry_widgets_are_disabled_during_playback(self):
+        app = self.module.MorseTelegraphApp.__new__(
+            self.module.MorseTelegraphApp
+        )
+        entry_names = (
+            "my_callsign_entry",
+            "their_callsign_entry",
+            "my_state_entry",
+            "my_city_entry",
+            "their_state_entry",
+            "their_city_entry",
+            "my_name_entry",
+            "their_name_entry",
+        )
+        widgets = {}
+        for name in entry_names:
+            widgets[name] = FakeStateWidget()
+            setattr(app, name, widgets[name])
+
+        app._set_entry_widgets_state(self.module.tk.DISABLED)
+
+        self.assertEqual(
+            [widgets[name].state for name in entry_names],
+            [self.module.tk.DISABLED] * len(entry_names),
+        )
+
+    def test_entry_widgets_are_reenabled_after_playback(self):
+        app = self.module.MorseTelegraphApp.__new__(
+            self.module.MorseTelegraphApp
+        )
+        entry_names = (
+            "my_callsign_entry",
+            "their_callsign_entry",
+            "my_state_entry",
+            "my_city_entry",
+            "their_state_entry",
+            "their_city_entry",
+            "my_name_entry",
+            "their_name_entry",
+        )
+        widgets = {}
+        for name in entry_names:
+            widgets[name] = FakeStateWidget()
+            setattr(app, name, widgets[name])
+
+        app._set_entry_widgets_state(self.module.tk.NORMAL)
+
+        self.assertEqual(
+            [widgets[name].state for name in entry_names],
+            [self.module.tk.NORMAL] * len(entry_names),
+        )
 
 
 if __name__ == "__main__":
