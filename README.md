@@ -83,11 +83,15 @@ python -m unittest discover -s tests -v
 自局の実運用コールサインは、無線局免許番号と一組のローカル設定として登録します。
 
 - `morse_sound_generator/user_config.example.py` を `morse_sound_generator/user_config.py` にコピーして編集してください。
-- `MY_STATION` に `callsign`、`license_number`、`verification_status` を設定します。
+- `MY_STATION` に `callsign`、`name`、`license_number`、`verification_status` を設定します。`name` は自局のファーストネームで、定型文の `{my_1stname}` に使います。
 - `verification_status` は `unverified`（未照合）、`verified`（公的な免許情報をユーザー自身が照合済み）、`synthetic`（テスト用架空データ）です。アプリはオンライン照合を行いません。
 - `synthetic` の場合、免許番号は読み込み時に破棄します。架空データに実在しそうな免許番号を付与しないでください。
 - コールサインだけ、または免許番号だけでは実在確認済みとして扱いません。`verified` には両方が必要です。
-- 相手局候補 `THEIR_CALLSIGN` は表示用候補であり、免許情報との照合済みを意味しません。
+- 相手局は `THEIR_STATIONS` に `callsign`、`name`、任意の `state` / `city` を持つ辞書として登録できます。
+- 名前の値は電信文に使うため、英字（A-Z）のファーストネームを登録してください。読み込み時に大文字へ正規化します。GUIでコールサインを選ぶと、名前と登録済みの所在地が自動補完されます。`name` は `{their_1stname}`、`city` は `{their_city}` に使います。
+- 従来の文字列リスト `THEIR_CALLSIGN` も後方互換として読み込みますが、この形式では名前や所在地の自動補完はできません。`THEIR_STATIONS` が空の場合は旧形式へフォールバックし、構造化レコードが1件以上ある場合は新形式を優先します。
+- `THEIR_STATIONS` / `THEIR_CALLSIGN` は表示用候補であり、免許情報との照合済みを意味しません。
+- 天候・気温・体感・風の体感は送信GUIの候補リストから選択します。候補の表示名と電信文へ挿入する値は `morse_sound_generator/appconfig.py` の `WEATHER_VALUES` / `TEMPERATURE_VALUES` / `TEMPERATURE_FEEL_VALUES` / `WIND_FEEL_VALUES` で管理します。
 - 必要なら `MY_STATION` の `state` / `city` にローカルQTH表示用の地域ラベルを設定できます。これは免許上の設置場所・常置場所の照合情報ではありません。共有の地域選択肢も従来どおり利用できます。
 - 旧形式の `MY_CALLSIGN`、`MY_STATE`、`MY_CITY` は読み込みません。過去のGit履歴から値を移す処理も行いません。
 - `user_config.py` は `.gitignore` 対象です。個人設定を含むためGitへ追加・コミットしないでください。

@@ -1,6 +1,7 @@
-"""Tests for configurable sender template phrase buttons."""
+"""Tests for configurable sender template phrase buttons and substitutions."""
 
 import importlib.util
+import string
 import sys
 import types
 import unittest
@@ -31,6 +32,39 @@ def load_tk_module():
 
 
 class FakeEntry:
+    def __init__(self, value=""):
+        self.value = value
+
+    def get(self):
+        return self.value
+
+    def delete(self, start, end):
+        self.value = ""
+
+    def insert(self, index, value):
+        self.value = value
+
+
+class FakeStateWidget:
+    def __init__(self):
+        self.state = None
+
+    def config(self, **kwargs):
+        self.state = kwargs.get("state", self.state)
+
+
+class FakeVariable:
+    def __init__(self, value):
+        self.value = value
+
+    def get(self):
+        return self.value
+
+    def set(self, value):
+        self.value = value
+
+
+class FakeCombobox:
     def __init__(self, value):
         self.value = value
 
@@ -51,37 +85,35 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         app.their_callsign_entry = FakeEntry(" JA2XYZ ")
         app.my_state_entry = FakeEntry(" NIIGATA ")
         app.my_city_entry = FakeEntry(" SADO ")
+        app.my_name_entry = FakeEntry(" TARO ")
+        app.their_name_entry = FakeEntry(" HANAKO ")
+        app.their_city_entry = FakeEntry(" NAGAOKA ")
+        app.their_state_variable = FakeVariable("都道府県を選択")
+        app.their_city_variable = FakeVariable("市区町村を選択")
+        app.weather_variable = FakeVariable("晴れ")
+        app.temperature_variable = FakeVariable("20°C")
+        app.temperature_feel_variable = FakeVariable("快適")
+        app.wind_feel_variable = FakeVariable("そよ風")
         return app
 
-    def test_four_existing_buttons_keep_labels_templates_and_grid_positions(self):
-        self.assertEqual(
-            [
-                (item["label"], item["template"], item["row"], item["column"])
-                for item in appconfig.TEMPLATE_PHRASE_BUTTONS
-            ],
-            [
-                (
-                    "全局呼び出し\n（自局サイン付き）",
-                    "CQ CQ CQ DE {my_callsign} {my_callsign} {my_callsign}",
-                    0, 0,
-                ),
-                (
-                    "相手局への呼び出し応答\n（自局サイン付き）",
-                    "{their_callsign} DE {my_callsign}",
-                    0, 1,
-                ),
-                (
-                    "おはようございますOMさん\nコールありがとうございます。BT",
-                    "GM DR OM TNK FER UR CALL BT",
-                    0, 2,
-                ),
-                (
-                    "RSTは最良\n私の発信場所△△ 名前は▽▽",
-                    "UR RST 599 ES QTH {my_state} {my_city}",
-                    0, 3,
-                ),
-            ],
+    def test_configured_templates_only_use_supported_placeholders(self):
+        supported = {
+            "my_callsign", "their_callsign", "my_state", "my_city",
+            "my_1stname", "their_1stname", "their_city", "my_weather",
+            "my_temperature", "my_temperaturefeel", "my_windfeel",
+        }
+        formatter = string.Formatter()
+        for item in appconfig.TEMPLATE_PHRASE_BUTTONS:
+            for _, field, _, _ in formatter.parse(item["template"]):
+                if field is not None:
+                    self.assertIn(field, supported, item["label"])
+
+    def test_weather_placeholder_uses_correct_spelling(self):
+        all_templates = " ".join(
+            item["template"] for item in appconfig.TEMPLATE_PHRASE_BUTTONS
         )
+        self.assertNotIn("{my_wether}", all_templates)
+        self.assertIn("{my_weather}", all_templates)
 
     def test_dynamic_callsigns_are_resolved_at_invocation_time(self):
         app = self.make_app()
@@ -90,12 +122,19 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         )
         self.assertEqual(result, "CQ CQ CQ DE JA1ABC JA1ABC JA1ABC")
 
-    def test_other_station_callsign_is_resolved(self):
+    def test_names_and_counterpart_city_are_resolved(self):
         app = self.make_app()
         result = app._resolve_template_phrase(
-            "{their_callsign} DE {my_callsign}"
+            "{their_1stname} DE {my_1stname} FM {their_city}"
         )
-        self.assertEqual(result, "JA2XYZ DE JA1ABC")
+        self.assertEqual(result, "HANAKO DE TARO FM NAGAOKA")
+
+    def test_weather_and_temperature_choices_are_resolved(self):
+        app = self.make_app()
+        result = app._resolve_template_phrase(
+            "WX {my_weather} TEMP {my_temperature} {my_temperaturefeel} {my_windfeel}"
+        )
+        self.assertEqual(result, "WX SUNNY TEMP 20 C MILD LIGHT BREEZE")
 
     def test_qth_values_are_resolved(self):
         app = self.make_app()
@@ -108,6 +147,155 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         app = self.make_app()
         result = app._resolve_template_phrase("GM DR OM TNK FER UR CALL BT")
         self.assertEqual(result, "GM DR OM TNK FER UR CALL BT")
+
+    def test_selecting_counterpart_callsign_autofills_name_and_location(self):
+        app = self.make_app()
+        app.their_callsign_entry = FakeEntry()
+        app.their_name_entry = FakeEntry("OLD NAME")
+        app.their_state_entry = FakeEntry("OLD STATE")
+        app.their_city_entry = FakeEntry("OLD CITY")
+        app.their_stations_by_callsign = {
+            "JA2XYZ": {
+                "callsign": "JA2XYZ",
+                "name": "HANAKO",
+                "state": "NIIGATA",
+                "city": "SADO",
+            }
+        }
+
+        app.selected_their_callsign("JA2XYZ")
+
+        self.assertEqual(app.their_callsign_entry.get(), "JA2XYZ")
+        self.assertEqual(app.their_name_entry.get(), "HANAKO")
+        self.assertEqual(app.their_state_entry.get(), "NIIGATA")
+        self.assertEqual(app.their_city_entry.get(), "SADO")
+        self.assertEqual(app.their_state_variable.get(), "新潟県")
+        # SADO is not in the predefined city list; keep the entry value and
+        # reset the selector to its neutral prompt rather than showing stale data.
+        self.assertEqual(app.their_city_variable.get(), "市区町村を選択")
+
+    def test_selecting_counterpart_syncs_matching_location_choices(self):
+        app = self.make_app()
+        app.their_callsign_entry = FakeEntry()
+        app.their_name_entry = FakeEntry()
+        app.their_state_entry = FakeEntry()
+        app.their_city_entry = FakeEntry()
+        app.their_stations_by_callsign = {
+            "JA2XYZ": {
+                "callsign": "JA2XYZ",
+                "name": "HANAKO",
+                "state": "NIIGATA",
+                "city": "NIIGATA",
+            }
+        }
+
+        app.selected_their_callsign("JA2XYZ")
+
+        self.assertEqual(app.their_state_variable.get(), "新潟県")
+        self.assertEqual(app.their_city_variable.get(), "新潟市")
+
+    def test_selecting_unregistered_callsign_clears_previous_station_details(self):
+        app = self.make_app()
+        app.their_callsign_entry = FakeEntry()
+        app.their_name_entry = FakeEntry("OLD NAME")
+        app.their_state_entry = FakeEntry("OLD STATE")
+        app.their_city_entry = FakeEntry("OLD CITY")
+        app.their_stations_by_callsign = {}
+        app.their_state_variable = FakeVariable("新潟県")
+        app.their_city_variable = FakeVariable("新潟市")
+
+        app.selected_their_callsign("JA9UNKNOWN")
+
+        self.assertEqual(app.their_callsign_entry.get(), "JA9UNKNOWN")
+        self.assertEqual(app.their_name_entry.get(), "")
+        self.assertEqual(app.their_state_entry.get(), "")
+        self.assertEqual(app.their_city_entry.get(), "")
+        self.assertEqual(app.their_state_variable.get(), "都道府県を選択")
+        self.assertEqual(app.their_city_variable.get(), "市区町村を選択")
+
+    def test_location_prompt_preserves_existing_custom_state(self):
+        app = self.make_app()
+        app.their_state_entry = FakeEntry("CUSTOM_STATE")
+        app.select_their_state_combobox = FakeCombobox("都道府県を選択")
+
+        app.selected_their_state()
+
+        self.assertEqual(app.their_state_entry.get(), "CUSTOM_STATE")
+
+    def test_location_prompt_preserves_existing_custom_city(self):
+        app = self.make_app()
+        app.their_city_entry = FakeEntry("SADO")
+        app.select_their_city_combobox = FakeCombobox("市区町村を選択")
+
+        app.selected_their_city()
+
+        self.assertEqual(app.their_city_entry.get(), "SADO")
+
+    def test_predefined_location_choices_replace_existing_values(self):
+        app = self.make_app()
+        app.their_state_entry = FakeEntry("CUSTOM_STATE")
+        app.their_city_entry = FakeEntry("CUSTOM_CITY")
+        app.select_their_state_combobox = FakeCombobox("新潟県")
+        app.select_their_city_combobox = FakeCombobox("新潟市")
+
+        app.selected_their_state()
+        app.selected_their_city()
+
+        self.assertEqual(app.their_state_entry.get(), "NIIGATA")
+        self.assertEqual(app.their_city_entry.get(), "NIIGATA")
+
+
+    def test_existing_and_new_entry_widgets_are_disabled_during_playback(self):
+        app = self.module.MorseTelegraphApp.__new__(
+            self.module.MorseTelegraphApp
+        )
+        entry_names = (
+            "my_callsign_entry",
+            "their_callsign_entry",
+            "my_state_entry",
+            "my_city_entry",
+            "their_state_entry",
+            "their_city_entry",
+            "my_name_entry",
+            "their_name_entry",
+        )
+        widgets = {}
+        for name in entry_names:
+            widgets[name] = FakeStateWidget()
+            setattr(app, name, widgets[name])
+
+        app._set_entry_widgets_state(self.module.tk.DISABLED)
+
+        self.assertEqual(
+            [widgets[name].state for name in entry_names],
+            [self.module.tk.DISABLED] * len(entry_names),
+        )
+
+    def test_entry_widgets_are_reenabled_after_playback(self):
+        app = self.module.MorseTelegraphApp.__new__(
+            self.module.MorseTelegraphApp
+        )
+        entry_names = (
+            "my_callsign_entry",
+            "their_callsign_entry",
+            "my_state_entry",
+            "my_city_entry",
+            "their_state_entry",
+            "their_city_entry",
+            "my_name_entry",
+            "their_name_entry",
+        )
+        widgets = {}
+        for name in entry_names:
+            widgets[name] = FakeStateWidget()
+            setattr(app, name, widgets[name])
+
+        app._set_entry_widgets_state(self.module.tk.NORMAL)
+
+        self.assertEqual(
+            [widgets[name].state for name in entry_names],
+            [self.module.tk.NORMAL] * len(entry_names),
+        )
 
 
 if __name__ == "__main__":
