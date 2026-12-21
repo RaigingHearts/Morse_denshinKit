@@ -569,6 +569,22 @@ class MorseTelegraphApp:
         """
         self.text_area.delete("1.0", tk.END)
 
+    def _set_entry_widgets_state(self, state):
+        """Set all message-composition Entry widgets to the requested state."""
+        for widget_name in (
+            "my_callsign_entry",
+            "their_callsign_entry",
+            "my_state_entry",
+            "my_city_entry",
+            "their_state_entry",
+            "their_city_entry",
+            "my_name_entry",
+            "their_name_entry",
+        ):
+            widget = getattr(self, widget_name, None)
+            if widget is not None:
+                widget.config(state=state)
+
     def play_morse_message(self):
         """
         テキストエリアのメッセージをモールス信号で再生します。
@@ -599,6 +615,7 @@ class MorseTelegraphApp:
             self.output_device_combobox.config(state=tk.DISABLED)
             self.refresh_output_devices_button.config(state=tk.DISABLED)
         self.text_area.config(state=tk.DISABLED)
+        self._set_entry_widgets_state(tk.DISABLED)
         self.clear_button.config(state=tk.DISABLED)
         self.insert_my_callsign_button.config(state=tk.DISABLED)
         self.insert_my_callsign_no_DE_button.config(state=tk.DISABLED) # 追加: DEなし挿入ボタンも無効化
@@ -700,6 +717,7 @@ class MorseTelegraphApp:
         """
         ボタンを再度有効にします。
         """
+        self._set_entry_widgets_state(tk.NORMAL)
         self.play_button.config(state=tk.NORMAL, text="モールス信号を再生")
         if hasattr(self, "output_device_combobox"):
             self.output_device_combobox.config(state="readonly")
