@@ -56,6 +56,14 @@ class FakeVariable:
         self.value = value
 
 
+class FakeCombobox:
+    def __init__(self, value):
+        self.value = value
+
+    def get(self):
+        return self.value
+
+
 class TemplatePhraseConfigTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -196,6 +204,37 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         self.assertEqual(app.their_city_entry.get(), "")
         self.assertEqual(app.their_state_variable.get(), "都道府県を選択")
         self.assertEqual(app.their_city_variable.get(), "市区町村を選択")
+
+    def test_location_prompt_preserves_existing_custom_state(self):
+        app = self.make_app()
+        app.their_state_entry = FakeEntry("CUSTOM_STATE")
+        app.select_their_state_combobox = FakeCombobox("都道府県を選択")
+
+        app.selected_their_state()
+
+        self.assertEqual(app.their_state_entry.get(), "CUSTOM_STATE")
+
+    def test_location_prompt_preserves_existing_custom_city(self):
+        app = self.make_app()
+        app.their_city_entry = FakeEntry("SADO")
+        app.select_their_city_combobox = FakeCombobox("市区町村を選択")
+
+        app.selected_their_city()
+
+        self.assertEqual(app.their_city_entry.get(), "SADO")
+
+    def test_predefined_location_choices_replace_existing_values(self):
+        app = self.make_app()
+        app.their_state_entry = FakeEntry("CUSTOM_STATE")
+        app.their_city_entry = FakeEntry("CUSTOM_CITY")
+        app.select_their_state_combobox = FakeCombobox("新潟県")
+        app.select_their_city_combobox = FakeCombobox("新潟市")
+
+        app.selected_their_state()
+        app.selected_their_city()
+
+        self.assertEqual(app.their_state_entry.get(), "NIIGATA")
+        self.assertEqual(app.their_city_entry.get(), "NIIGATA")
 
 
 if __name__ == "__main__":
