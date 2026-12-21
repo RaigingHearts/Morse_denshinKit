@@ -494,10 +494,10 @@ class MorseTelegraphApp:
         """
         相手のロケーション選択メニューで選んだSTATEをエントリーウィジェットに渡す
         """
-        self.their_state_entry.delete(0, tk.END)
         selected_display_value = self.select_their_state_combobox.get()
         for display_name, roman_value in appconfig.STATE_VALUES:
-            if display_name == selected_display_value:
+            if display_name == selected_display_value and roman_value != "None":
+                self.their_state_entry.delete(0, tk.END)
                 self.their_state_entry.insert(0, roman_value)
                 break
 
@@ -505,10 +505,10 @@ class MorseTelegraphApp:
         """
         相手のロケーション選択メニューで選んだCITYをエントリーウィジェットに渡す
         """
-        self.their_city_entry.delete(0, tk.END)
         selected_display_value = self.select_their_city_combobox.get()
         for display_name, roman_value in appconfig.CITY_VALUES:
-            if display_name == selected_display_value:
+            if display_name == selected_display_value and roman_value != "None":
+                self.their_city_entry.delete(0, tk.END)
                 self.their_city_entry.insert(0, roman_value)
                 break
 
