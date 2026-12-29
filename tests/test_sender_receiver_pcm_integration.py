@@ -139,3 +139,85 @@ class SenderToReceiverPcmIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def decode_wabun_sender_candidates(text, amplitude=0.2):
+    """Decode Wabun sender PCM into lossless candidate fragments."""
+    from morse_catalog import (
+        NAMESPACE_PROSIGN,
+        NAMESPACE_RECEIVER_ONLY,
+        NAMESPACE_WABUN,
+        PROFILE_JP_LEGAL,
+    )
+    from morse_decoder_catalog import build_receiver_catalog
+    from morse_wabun_text import encode_wabun_playback_sequence
+
+    sample_rate = 44100
+    chunk_size = 256
+    sequence = encode_wabun_playback_sequence(text)
+    events = build_playback_events(sequence)
+    tracker = PcmSignalTracker(sample_rate)
+    decoder = MorseDecoderCore(
+        catalog=build_receiver_catalog(),
+        active_namespaces=(
+            NAMESPACE_WABUN,
+            NAMESPACE_PROSIGN,
+            NAMESPACE_RECEIVER_ONLY,
+        ),
+        active_profile=PROFILE_JP_LEGAL,
+    )
+    fragments = []
+
+    for chunk in iter_pcm_chunks(events, sample_rate, chunk_size, amplitude):
+        transition = tracker.process_chunk(chunk)
+        if transition is None:
+            continue
+        previous_state, duration_samples = transition
+        duration = duration_samples / float(sample_rate)
+        if previous_state == PcmSignalTracker.SILENCE:
+            fragment, _ = decoder.process_silence_gap_candidates(duration)
+            if fragment is not None:
+                fragments.append(fragment)
+        else:
+            decoder.process_sound_element(duration)
+
+    if tracker.state == PcmSignalTracker.SOUND:
+        decoder.process_sound_element(
+            tracker.elapsed_samples() / float(sample_rate)
+        )
+
+    final_fragment = decoder.flush_candidates()
+    if final_fragment is not None:
+        fragments.append(final_fragment)
+    return fragments
+
+
+class WabunSenderToReceiverPcmIntegrationTests(unittest.TestCase):
+    def test_wabun_voiced_text_round_trips_as_independent_physical_tokens(self):
+        fragments = decode_wabun_sender_candidates("ガパ")
+
+        self.assertEqual(
+            tuple(fragment.resolution.raw_code for fragment in fragments),
+            (".-..", "..", "-...", "..--."),
+        )
+        self.assertEqual(
+            tuple(
+                fragment.resolution.filtered_candidates[0].value
+                for fragment in fragments
+            ),
+            ("カ", "゛", "ハ", "゜"),
+        )
+
+    def test_wabun_parenthesis_collision_remains_ambiguous_after_pcm_decode(self):
+        from morse_catalog import STATUS_AMBIGUOUS
+
+        fragments = decode_wabun_sender_candidates("ル")
+
+        self.assertEqual(len(fragments), 1)
+        resolution = fragments[0].resolution
+        self.assertEqual(resolution.raw_code, "-.--.")
+        self.assertEqual(resolution.status, STATUS_AMBIGUOUS)
+        self.assertEqual(
+            tuple(entry.value for entry in resolution.filtered_candidates),
+            ("(", "ル"),
+        )
