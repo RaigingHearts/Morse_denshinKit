@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from morse_timing import build_playback_events
+from morse_timing import LETTER_SEPARATOR, build_playback_events
 from morse_encoding import MODE_WABUN_LEGAL
 
 
@@ -61,7 +61,11 @@ class SenderTimingIntegrationTests(unittest.TestCase):
         cli_sequence = self.cli.morse(message)
         gui_sequence = self.gui.morse(message)
 
-        self.assertEqual(cli_sequence, gui_sequence)
+        self.assertEqual(
+            cli_sequence,
+            ".-.." + LETTER_SEPARATOR + ".." + LETTER_SEPARATOR
+            + "-..." + LETTER_SEPARATOR + "..--.",
+        )
         self.assertEqual(
             build_playback_events(cli_sequence),
             build_playback_events(gui_sequence),
