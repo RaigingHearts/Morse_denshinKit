@@ -137,10 +137,6 @@ class SenderToReceiverPcmIntegrationTests(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 def decode_wabun_sender_candidates(text, amplitude=0.2):
     """Decode Wabun sender PCM into lossless candidate fragments."""
     from morse_catalog import (
@@ -221,3 +217,8 @@ class WabunSenderToReceiverPcmIntegrationTests(unittest.TestCase):
             tuple(entry.value for entry in resolution.filtered_candidates),
             ("(", "ル"),
         )
+
+
+
+if __name__ == "__main__":
+    unittest.main()
