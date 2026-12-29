@@ -155,6 +155,14 @@ class FakeContainer(FakeWidget):
         return self.children
 
 
+class FakeStringVar:
+    def __init__(self, value):
+        self.value = value
+
+    def get(self):
+        return self.value
+
+
 class FakeStartedThread:
     def __init__(self, target, args, **kwargs):
         self.target = target
@@ -271,6 +279,24 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         thread.assert_not_called()
         self.assertEqual(app.text_area.config_calls, [])
 
+    def test_wabun_mode_is_captured_before_worker_start_and_selector_is_locked(self):
+        app = self.make_app()
+        app.morse_mode_variable = FakeStringVar("和文（法令表）")
+        app.morse_mode_combobox = FakeWidget()
+        thread = FakeStartedThread(None, ())
+
+        with mock.patch.object(
+            self.module.threading, "Thread", return_value=thread
+        ):
+            with mock.patch.object(self.module.tk, "Button", FakeWidget):
+                app.play_morse_message()
+
+        self.assertEqual(app._playback_mode, self.module.MODE_WABUN_LEGAL)
+        self.assertEqual(
+            app.morse_mode_combobox.config_calls,
+            [{"state": self.module.tk.DISABLED}],
+        )
+
     def test_start_disables_all_playback_related_controls(self):
         app = self.make_app()
         thread = FakeStartedThread(None, ())
@@ -354,6 +380,18 @@ class TkinterPlaybackWorkerTests(unittest.TestCase):
         )
         app._playback_results = queue.Queue()
         return app
+
+    def test_worker_uses_mode_captured_by_gui_thread(self):
+        app = self.make_app()
+        app._playback_mode = self.module.MODE_WABUN_LEGAL
+        player = mock.Mock()
+        with mock.patch.object(self.module, "morse", return_value=".-") as encoder:
+            with mock.patch.object(self.module, "MorsePlayer", return_value=player):
+                with mock.patch.object(self.module, "play_morse_sequence"):
+                    app._play_morse_in_thread("ガ")
+
+        encoder.assert_called_once_with("ガ", self.module.MODE_WABUN_LEGAL)
+        player.close.assert_called_once_with()
 
     def test_worker_closes_player_and_reports_success(self):
         app = self.make_app()
