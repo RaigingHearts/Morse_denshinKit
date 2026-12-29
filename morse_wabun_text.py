@@ -9,7 +9,12 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Tuple
 
-from morse_catalog import KIND_DAKUTEN, KIND_HANDAKUTEN, MorseCatalog
+from morse_catalog import (
+    NAMESPACE_WABUN,
+    PROFILE_INHERITS,
+    PROFILE_JP_LEGAL,
+    MorseCatalog,
+)
 from morse_wabun_legal import WABUN_LEGAL_CATALOG
 
 
@@ -60,6 +65,31 @@ class NormalizedWabunText:
     normalized_text: str
     send_tokens: Tuple[str, ...]
     source_spans: Tuple[Tuple[int, int], ...]
+
+
+@dataclass(frozen=True)
+class EncodedWabunText:
+    """Table-backed Morse patterns with source positions."""
+
+    original_text: str
+    normalized_text: str
+    code_sequence: Tuple[str, ...]
+    source_spans: Tuple[Tuple[int, int], ...]
+
+
+class AmbiguousWabunCharacter(ValueError):
+    """A normalized text token has multiple applicable code assignments."""
+
+    def __init__(self, character, index, end_index, candidates):
+        self.character = character
+        self.index = index
+        self.end_index = end_index
+        self.candidates = tuple(candidates)
+        super().__init__(
+            "Ambiguous Wabun character {!r} at index {} has {} applicable codes".format(
+                character, index, len(self.candidates)
+            )
+        )
 
 
 def _to_katakana(character):
@@ -200,4 +230,71 @@ def normalize_wabun_text(text, catalog=WABUN_LEGAL_CATALOG):
         normalized_text="".join(normalized_parts),
         send_tokens=tuple(send_tokens),
         source_spans=tuple(source_spans),
+    )
+
+
+
+def encode_wabun_text(
+    text,
+    catalog=WABUN_LEGAL_CATALOG,
+    active_profile=PROFILE_JP_LEGAL,
+    active_state=None,
+):
+    """Encode normalized Wabun tokens without guessing between assignments."""
+    if active_profile is not None and (
+        not isinstance(active_profile, str) or not active_profile.strip()
+    ):
+        raise ValueError("active_profile must be a non-empty string or None")
+    if active_state is not None and (
+        not isinstance(active_state, str) or not active_state.strip()
+    ):
+        raise ValueError("active_state must be a non-empty string or None")
+
+    normalized = normalize_wabun_text(text, catalog)
+    applicable_profiles = None
+    if active_profile is not None:
+        applicable_profiles = set(
+            (active_profile,) + PROFILE_INHERITS.get(active_profile, ())
+        )
+
+    by_value = {}
+    for entry in catalog.entries:
+        if entry.namespace != NAMESPACE_WABUN:
+            continue
+        if (
+            applicable_profiles is not None
+            and entry.profile_ids
+            and not any(profile in applicable_profiles for profile in entry.profile_ids)
+        ):
+            continue
+        if (
+            active_state is not None
+            and entry.state_constraints
+            and active_state not in entry.state_constraints
+        ):
+            continue
+        by_value.setdefault(entry.value, []).append(entry)
+
+    code_sequence = []
+    for token, span in zip(normalized.send_tokens, normalized.source_spans):
+        if token == " ":
+            code_sequence.append(" ")
+            continue
+        candidates = by_value.get(token, ())
+        if not candidates:
+            raise UnsupportedWabunCharacter(
+                token, span[0], span[1],
+                "no applicable Wabun code in the selected profile/state",
+            )
+        if len(candidates) > 1:
+            raise AmbiguousWabunCharacter(
+                token, span[0], span[1], candidates
+            )
+        code_sequence.append(candidates[0].code)
+
+    return EncodedWabunText(
+        original_text=normalized.original_text,
+        normalized_text=normalized.normalized_text,
+        code_sequence=tuple(code_sequence),
+        source_spans=normalized.source_spans,
     )
