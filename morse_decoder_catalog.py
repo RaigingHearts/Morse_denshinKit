@@ -1,0 +1,52 @@
+"""Build the receive-side catalog from verified and legacy mapping tables."""
+
+from morse_catalog import (
+    KIND_CHARACTER,
+    KIND_CONTROL,
+    NAMESPACE_INTERNATIONAL,
+    NAMESPACE_PROSIGN,
+    NAMESPACE_RECEIVER_ONLY,
+    MorseCatalog,
+    MorseEntry,
+)
+from morse_common import MORSE_CODE
+from morse_decoder_codes import PROSIGN_CODE_DICT, RECEIVER_ONLY_MAPPINGS
+from morse_wabun_legal import WABUN_LEGAL_ENTRIES
+
+
+def build_receiver_catalog():
+    """Combine source tables without collapsing duplicate physical codes."""
+    entries = []
+
+    entries.extend(
+        MorseEntry(
+            entry_id="international:{}".format(value),
+            code=code,
+            value=value,
+            namespace=NAMESPACE_INTERNATIONAL,
+            kind=KIND_CHARACTER,
+        )
+        for value, code in MORSE_CODE.items()
+    )
+    entries.extend(
+        MorseEntry(
+            entry_id="receiver-only:{}".format(value),
+            code=code,
+            value=value,
+            namespace=NAMESPACE_RECEIVER_ONLY,
+            kind=KIND_CHARACTER,
+        )
+        for value, code in RECEIVER_ONLY_MAPPINGS.items()
+    )
+    entries.extend(
+        MorseEntry(
+            entry_id="prosign:{}".format(value),
+            code=code,
+            value="{}（改行）".format(value),
+            namespace=NAMESPACE_PROSIGN,
+            kind=KIND_CONTROL,
+        )
+        for value, code in PROSIGN_CODE_DICT.items()
+    )
+    entries.extend(WABUN_LEGAL_ENTRIES)
+    return MorseCatalog(entries)
