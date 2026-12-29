@@ -16,6 +16,7 @@ from morse_catalog import (
     MorseCatalog,
 )
 from morse_wabun_legal import WABUN_LEGAL_CATALOG
+from morse_timing import LETTER_SEPARATOR
 
 
 UNSUPPORTED_HIRAGANA = frozenset(("ゔ", "ゕ", "ゖ"))
@@ -298,3 +299,46 @@ def encode_wabun_text(
         code_sequence=tuple(code_sequence),
         source_spans=normalized.source_spans,
     )
+
+
+
+def encode_wabun_playback_sequence(
+    text,
+    catalog=WABUN_LEGAL_CATALOG,
+    active_profile=PROFILE_JP_LEGAL,
+    active_state=None,
+):
+    """Return the encoded sequence accepted by the shared playback timing layer.
+
+    Each Wabun code token is separated by the standard character separator.
+    A single space token becomes the standard word separator. Leading,
+    trailing, and repeated word spaces are omitted/collapsed like the
+    International sender.
+    """
+    encoded = encode_wabun_text(
+        text,
+        catalog=catalog,
+        active_profile=active_profile,
+        active_state=active_state,
+    )
+    sequence = []
+    previous_was_code = False
+    pending_word_boundary = False
+
+    for code in encoded.code_sequence:
+        if code == " ":
+            if sequence:
+                pending_word_boundary = True
+            continue
+
+        if pending_word_boundary:
+            sequence.append(" ")
+            pending_word_boundary = False
+            previous_was_code = False
+        elif previous_was_code:
+            sequence.append(LETTER_SEPARATOR)
+
+        sequence.append(code)
+        previous_was_code = True
+
+    return "".join(sequence)
