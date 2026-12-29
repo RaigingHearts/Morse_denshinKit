@@ -15,18 +15,24 @@ import threading
 import time
 from tkinter import messagebox
 
-from morse_decoder_core import MorseDecoderCore
+from morse_catalog import (
+    NAMESPACE_INTERNATIONAL,
+    NAMESPACE_PROSIGN,
+    NAMESPACE_RECEIVER_ONLY,
+    NAMESPACE_WABUN,
+    PROFILE_JP_LEGAL,
+    STATUS_AMBIGUOUS,
+    STATUS_CONFIRMED,
+    STATUS_UNKNOWN,
+)
+from morse_decoder_catalog import build_receiver_catalog
+from morse_decoder_core import CandidateFragment, MorseDecoderCore
 from morse_signal import AdaptiveSignalDetector, DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 from morse_audio_devices import format_device_label, query_audio_devices
 
-from morse_decoder_codes import (
-    MORSE_CODE_DICT,
-    PROSIGN_DECODE_DICT,
-    REVERSE_MORSE_CODE_DICT,
-)
-
 _STATUS_UPDATE = object()
 _AUDIO_THREAD_FINISHED = object()
+_CANDIDATE_MESSAGE = object()
 
 # --- 定数 ---
 # オーディオ設定 (環境に合わせて調整)
@@ -50,10 +56,17 @@ class MorseDecoderApp(tk.Tk):
         self.output_queue = queue.Queue()
 
         # ハードウェアに依存しない符号・タイミング解析状態
+        self.decoder_catalog = build_receiver_catalog()
         self.decoder_core = MorseDecoderCore(
-            MORSE_CODE_DICT,
-            prosign_code_dict=PROSIGN_DECODE_DICT,
+            catalog=self.decoder_catalog,
+            active_namespaces=(
+                NAMESPACE_INTERNATIONAL,
+                NAMESPACE_PROSIGN,
+                NAMESPACE_RECEIVER_ONLY,
+            ),
         )
+        self.candidate_records = {}
+        self._candidate_sequence = 0
         self._worker_finished = False
         self._closing = False
         self.input_devices = []
@@ -66,7 +79,9 @@ class MorseDecoderApp(tk.Tk):
 
 
     def setup_gui(self):
-        # 入力デバイス選択行
+        self.geometry("900x680")
+
+        # 入力デバイスと復号モード
         device_frame = tk.Frame(self)
         device_frame.pack(pady=(8, 0), padx=10, fill=tk.X)
         self.input_device_variable = tk.StringVar(self)
@@ -80,24 +95,108 @@ class MorseDecoderApp(tk.Tk):
         )
         self.refresh_input_devices_button.pack(side=tk.LEFT, padx=5)
 
-        # 上部フレーム (ボタンとステータス)
+        mode_frame = tk.Frame(self)
+        mode_frame.pack(pady=(5, 0), padx=10, fill=tk.X)
+        tk.Label(mode_frame, text="受信モード:").pack(side=tk.LEFT, padx=5)
+        self.receive_mode_variable = tk.StringVar(self, value="欧文")
+        self.receive_mode_combobox = ttk.Combobox(
+            mode_frame,
+            textvariable=self.receive_mode_variable,
+            values=("欧文", "和文（法令表）"),
+            state="readonly",
+            width=20,
+        )
+        self.receive_mode_combobox.pack(side=tk.LEFT, padx=5)
+        self.receive_mode_combobox.bind(
+            "<<ComboboxSelected>>", self.on_receive_mode_changed
+        )
+
         top_frame = tk.Frame(self)
-        top_frame.pack(pady=10, fill=tk.X)
-
-        self.start_button = tk.Button(top_frame, text="デコード開始", command=self.start_decoding, width=15)
+        top_frame.pack(pady=8, fill=tk.X)
+        self.start_button = tk.Button(
+            top_frame, text="デコード開始", command=self.start_decoding, width=15
+        )
         self.start_button.pack(side=tk.LEFT, padx=10)
-
-        self.stop_button = tk.Button(top_frame, text="デコード停止", command=self.stop_decoding, state=tk.DISABLED, width=15)
+        self.stop_button = tk.Button(
+            top_frame, text="デコード停止", command=self.stop_decoding,
+            state=tk.DISABLED, width=15
+        )
         self.stop_button.pack(side=tk.LEFT, padx=10)
-
-        self.status_label = tk.Label(top_frame, text="状態: 待機中 | 短点長: --- ms", width=30)
+        self.status_label = tk.Label(
+            top_frame, text="状態: 待機中 | 短点長: --- ms", width=30
+        )
         self.status_label.pack(side=tk.LEFT, padx=10)
 
-        # テキスト表示エリア (スクロール付き)
-        self.text_area = scrolledtext.ScrolledText(self, wrap=tk.WORD, height=15, width=70)
-        self.text_area.pack(pady=10, padx=10, fill=tk.BOTH, expand=True)
-        self.text_area.insert(tk.END, "ここにデコード結果が表示されます。\n")
-        self.text_area.config(state=tk.DISABLED) # 初期状態では編集不可
+        tk.Label(self, text="受信ログ").pack(anchor=tk.W, padx=12)
+        self.text_area = scrolledtext.ScrolledText(
+            self, wrap=tk.WORD, height=7, width=90
+        )
+        self.text_area.pack(pady=(2, 6), padx=10, fill=tk.BOTH)
+        self.text_area.insert(tk.END, "受信ログがここに表示されます。\n")
+        self.text_area.config(state=tk.DISABLED)
+
+        tk.Label(self, text="受信符号と候補").pack(anchor=tk.W, padx=12)
+        candidate_frame = tk.Frame(self)
+        candidate_frame.pack(padx=10, fill=tk.BOTH, expand=True)
+        columns = ("code", "boundary", "status", "candidates", "selected")
+        self.candidate_tree = ttk.Treeview(
+            candidate_frame, columns=columns, show="headings", height=8
+        )
+        headings = (
+            ("code", "符号列", 90),
+            ("boundary", "境界", 85),
+            ("status", "判定", 90),
+            ("candidates", "候補", 420),
+            ("selected", "確定結果", 160),
+        )
+        for column, heading, width in headings:
+            self.candidate_tree.heading(column, text=heading)
+            self.candidate_tree.column(column, width=width, stretch=(column == "candidates"))
+        self.candidate_tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        self.candidate_tree.bind(
+            "<<TreeviewSelect>>", self.on_candidate_row_selected
+        )
+
+        selection_frame = tk.Frame(candidate_frame)
+        selection_frame.pack(fill=tk.X, pady=(4, 2))
+        self.candidate_listbox = tk.Listbox(
+            selection_frame, height=3, selectmode=tk.SINGLE,
+            exportselection=False
+        )
+        self.candidate_listbox.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
+        self.candidate_confirm_button = tk.Button(
+            selection_frame, text="選択した候補を確定",
+            command=self.confirm_candidate_selection, state=tk.DISABLED
+        )
+        self.candidate_confirm_button.pack(side=tk.LEFT, padx=5)
+
+        tk.Label(self, text="解釈結果（未選択候補は明示）").pack(
+            anchor=tk.W, padx=12
+        )
+        self.result_area = scrolledtext.ScrolledText(
+            self, wrap=tk.WORD, height=4, width=90
+        )
+        self.result_area.pack(pady=(2, 8), padx=10, fill=tk.X)
+        self.result_area.config(state=tk.DISABLED)
+
+    def on_receive_mode_changed(self, event=None):
+        if self.is_decoding:
+            return
+        if self.receive_mode_variable.get() == "和文（法令表）":
+            self.decoder_core.active_namespaces = (
+                NAMESPACE_WABUN,
+                NAMESPACE_PROSIGN,
+                NAMESPACE_RECEIVER_ONLY,
+            )
+            self.decoder_core.active_profile = PROFILE_JP_LEGAL
+        else:
+            self.decoder_core.active_namespaces = (
+                NAMESPACE_INTERNATIONAL,
+                NAMESPACE_PROSIGN,
+                NAMESPACE_RECEIVER_ONLY,
+            )
+            self.decoder_core.active_profile = None
+        self.decoder_core.reset()
 
     def refresh_input_devices(self, show_errors=True):
         """Refresh input devices while preserving the current selection if possible."""
@@ -143,6 +242,108 @@ class MorseDecoderApp(tk.Tk):
                         break
         self.input_device_variable.set(selected_label)
         self.input_device_index = self.input_device_by_label[selected_label]
+
+    def _entry_label(self, entry):
+        return "{} [{}]".format(entry.value, entry.namespace)
+
+    def _entry_output(self, entry):
+        if entry.entry_id == "prosign:AA":
+            return "\n"
+        return entry.value
+
+    def _render_candidate_fragment(self, fragment, uncertain=False):
+        if not isinstance(fragment, CandidateFragment):
+            return
+        resolution = fragment.resolution
+        entries = resolution.filtered_candidates
+        if uncertain:
+            status = "受信不確実"
+        elif resolution.status == STATUS_AMBIGUOUS:
+            status = "複数候補"
+        elif resolution.status == STATUS_CONFIRMED:
+            status = "候補確定"
+        else:
+            status = "未解読"
+
+        selected = entries[0] if len(entries) == 1 and not uncertain else None
+        labels = " / ".join(self._entry_label(entry) for entry in entries)
+        if not labels:
+            labels = "候補なし"
+        self._candidate_sequence += 1
+        iid = "candidate-{}".format(self._candidate_sequence)
+        self.candidate_records[iid] = {
+            "fragment": fragment,
+            "entries": entries,
+            "selected": selected,
+            "uncertain": uncertain,
+        }
+        self.candidate_tree.insert(
+            "", tk.END,
+            iid=iid,
+            values=(
+                resolution.raw_code,
+                fragment.boundary,
+                status,
+                labels,
+                self._entry_label(selected) if selected is not None else "",
+            ),
+        )
+        self._refresh_candidate_result()
+
+    def _refresh_candidate_result(self):
+        parts = []
+        for record in self.candidate_records.values():
+            fragment = record["fragment"]
+            selected = record["selected"]
+            if selected is None:
+                parts.append("〔未選択:{}〕".format(fragment.resolution.raw_code))
+            else:
+                parts.append(self._entry_output(selected))
+            if fragment.boundary == "WORD":
+                if selected is None or self._entry_output(selected) != "\n":
+                    parts.append(" ")
+        self.result_area.config(state=tk.NORMAL)
+        self.result_area.delete("1.0", tk.END)
+        self.result_area.insert(tk.END, "".join(parts))
+        self.result_area.config(state=tk.DISABLED)
+
+    def on_candidate_row_selected(self, event=None):
+        selection = self.candidate_tree.selection()
+        self.candidate_listbox.delete(0, tk.END)
+        if not selection:
+            self.candidate_confirm_button.config(state=tk.DISABLED)
+            return
+        record = self.candidate_records.get(selection[0])
+        if record is None or not record["entries"]:
+            self.candidate_confirm_button.config(state=tk.DISABLED)
+            return
+        for entry in record["entries"]:
+            self.candidate_listbox.insert(tk.END, self._entry_label(entry))
+        selected = record["selected"]
+        if selected is not None:
+            for index, entry in enumerate(record["entries"]):
+                if entry.entry_id == selected.entry_id:
+                    self.candidate_listbox.selection_set(index)
+                    break
+        self.candidate_confirm_button.config(state=tk.NORMAL)
+
+    def confirm_candidate_selection(self):
+        selection = self.candidate_tree.selection()
+        candidate_index = self.candidate_listbox.curselection()
+        if not selection or not candidate_index:
+            return
+        iid = selection[0]
+        record = self.candidate_records.get(iid)
+        if record is None:
+            return
+        index = candidate_index[0]
+        if index < 0 or index >= len(record["entries"]):
+            return
+        selected = record["entries"][index]
+        record["selected"] = selected
+        record["uncertain"] = False
+        self.candidate_tree.set(iid, "selected", self._entry_label(selected))
+        self._refresh_candidate_result()
 
     def _select_input_device(self):
         if not "input_device_variable" in self.__dict__:
@@ -191,6 +392,7 @@ class MorseDecoderApp(tk.Tk):
         if "input_device_combobox" in self.__dict__:
             self.input_device_combobox.config(state=tk.DISABLED)
             self.refresh_input_devices_button.config(state=tk.DISABLED)
+        self.receive_mode_combobox.config(state=tk.DISABLED)
 
         # 状態リセット
         self.decoder_core.reset()
@@ -213,6 +415,7 @@ class MorseDecoderApp(tk.Tk):
             if "input_device_combobox" in self.__dict__:
                 self.input_device_combobox.config(state="readonly")
                 self.refresh_input_devices_button.config(state=tk.NORMAL)
+            self.receive_mode_combobox.config(state="readonly")
             self.update_status_label()
             messagebox.showerror("エラー", "音声処理スレッドを開始できませんでした。\n{}".format(error))
             return
@@ -231,18 +434,16 @@ class MorseDecoderApp(tk.Tk):
 
 
     def _flush_idle_character(self):
-        """Commit a valid final character after a sufficiently long silence."""
-        decoded_character = self.decoder_core.flush()
-        if decoded_character:
-            self.output_queue.put(decoded_character + "\n")
+        """Resolve a final code after a sufficiently long silence."""
+        fragment = self.decoder_core.flush_candidates()
+        if fragment is not None:
+            self.output_queue.put((_CANDIDATE_MESSAGE, fragment, False))
 
     def _handle_input_overflow(self):
-        """Mark any partial character as uncertain and reset event timing."""
-        partial_character = self.decoder_core.flush()
-        if partial_character:
-            if not partial_character.endswith("?"):
-                partial_character += "?"
-            self.output_queue.put(partial_character + "\n")
+        """Preserve a partial code but prevent automatic confirmation."""
+        fragment = self.decoder_core.flush_candidates()
+        if fragment is not None:
+            self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
         self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
 
     def process_audio(self, device=None):
@@ -350,10 +551,12 @@ class MorseDecoderApp(tk.Tk):
 
 
     def process_silence_gap(self, duration):
-        """無音区間をコアへ渡し、復号文字と状態変更をキューへ送る。"""
-        decoded, timing_changed = self.decoder_core.process_silence_gap(duration)
-        if decoded:
-            self.output_queue.put(decoded)
+        """無音区間をコアへ渡し、候補と状態変更をキューへ送る。"""
+        fragment, timing_changed = (
+            self.decoder_core.process_silence_gap_candidates(duration)
+        )
+        if fragment is not None:
+            self.output_queue.put((_CANDIDATE_MESSAGE, fragment, False))
         if timing_changed:
             self.output_queue.put(_STATUS_UPDATE)
 
@@ -367,6 +570,12 @@ class MorseDecoderApp(tk.Tk):
                     self.update_status_label()
                 elif message is _AUDIO_THREAD_FINISHED:
                     self._worker_finished = True
+                elif (
+                    isinstance(message, tuple)
+                    and len(message) == 3
+                    and message[0] is _CANDIDATE_MESSAGE
+                ):
+                    self._render_candidate_fragment(message[1], message[2])
                 else:
                     self.text_area.config(state=tk.NORMAL)
                     self.text_area.insert(tk.END, message)
@@ -393,14 +602,14 @@ class MorseDecoderApp(tk.Tk):
         self.is_decoding = False
         self.stop_event.set()
 
-        final_character = self.decoder_core.flush()
+        final_fragment = self.decoder_core.flush_candidates()
         if self._closing:
             self.destroy()
             return
+        if final_fragment is not None:
+            self._render_candidate_fragment(final_fragment)
 
         self.text_area.config(state=tk.NORMAL)
-        if final_character:
-            self.text_area.insert(tk.END, final_character)
         self.text_area.insert(tk.END, "\n--- デコード停止 ---\n")
         self.text_area.see(tk.END)
         self.text_area.config(state=tk.DISABLED)
@@ -409,6 +618,7 @@ class MorseDecoderApp(tk.Tk):
         if "input_device_combobox" in self.__dict__:
             self.input_device_combobox.config(state="readonly")
             self.refresh_input_devices_button.config(state=tk.NORMAL)
+        self.receive_mode_combobox.config(state="readonly")
         self.update_status_label()
 
 
