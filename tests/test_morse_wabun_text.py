@@ -7,9 +7,11 @@ from morse_wabun_legal import WABUN_LEGAL_ENTRIES
 from morse_wabun_text import (
     AmbiguousWabunCharacter,
     UnsupportedWabunCharacter,
+    encode_wabun_playback_sequence,
     encode_wabun_text,
     normalize_wabun_text,
 )
+from morse_timing import build_playback_events
 
 
 class WabunTextNormalizationTests(unittest.TestCase):
@@ -110,6 +112,19 @@ class WabunTextNormalizationTests(unittest.TestCase):
             encode_wabun_text("カ", catalog=catalog)
         self.assertEqual(caught.exception.index, 0)
         self.assertEqual(len(caught.exception.candidates), 2)
+
+    def test_playback_sequence_uses_shared_character_and_word_separators(self):
+        result = encode_wabun_playback_sequence("ガ パ")
+        self.assertEqual(result, ".-..\\001.. -...\\001..--.")
+        events = build_playback_events(result, dot_duration_ms=60)
+        self.assertTrue(events)
+        self.assertIn(("silence", 180), events)
+
+    def test_playback_sequence_omits_leading_trailing_and_collapses_repeated_spaces(self):
+        self.assertEqual(
+            encode_wabun_playback_sequence("  カ  ハ  "),
+            ".-.. -...",
+        )
 
     def test_non_string_input_is_rejected(self):
         with self.assertRaises(TypeError):
