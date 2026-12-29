@@ -17,7 +17,11 @@ if PROJECT_ROOT not in sys.path:
 
 
 from morse_sound_generator import appconfig
-from morse_common import encode_playback_sequence
+from morse_encoding import (
+    MODE_INTERNATIONAL,
+    MODE_WABUN_LEGAL,
+    encode_playback_sequence,
+)
 from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
 from morse_audio import DEFAULT_FREQUENCY, DEFAULT_SAMPLERATE, MorsePlayer
 from morse_audio_devices import format_device_label, query_audio_devices
@@ -36,9 +40,9 @@ DAH_DURATION_MS = 3 * DOT_DURATION_MS
 SAMPLERATE = DEFAULT_SAMPLERATE  # サンプルレート (Hz)（デフォルト44100Hz）
 FREQUENCY = DEFAULT_FREQUENCY  # トーンの周波数 (Hz)
 
-def morse(line):
-    """Convert text to the legacy playback sequence using the shared model."""
-    return encode_playback_sequence(line)
+def morse(line, mode=MODE_INTERNATIONAL):
+    """Convert text to the selected Morse playback sequence."""
+    return encode_playback_sequence(line, mode)
 
 def play_morse_sequence(morse_line, player):
     """Play a Morse sequence using the shared timing contract."""
@@ -80,6 +84,23 @@ class MorseTelegraphApp:
         # テキストエリア
         self.text_area = scrolledtext.ScrolledText(self.text_area_frame, wrap=tk.WORD, width=70, height=5, font=("Inter", 12))
         self.text_area.pack(fill='x', padx=5, pady=5) # column 0 に配置
+
+        # 送信モード。既存の欧文を既定値として維持する。
+        self.morse_mode_variable = tk.StringVar(master, value="欧文")
+        self.morse_mode_frame = tk.LabelFrame(
+            self.top_section_frame, text="送信モード"
+        )
+        self.morse_mode_frame.grid(
+            row=0, column=2, padx=5, pady=3, sticky="n"
+        )
+        self.morse_mode_combobox = ttk.Combobox(
+            self.morse_mode_frame,
+            textvariable=self.morse_mode_variable,
+            values=("欧文", "和文（法令表）"),
+            state="readonly",
+            width=16,
+        )
+        self.morse_mode_combobox.pack(padx=5, pady=5)
         # 縦に並ぶクリアと再生ボタン用のフレーム
         self.action_buttons_vertical_frame = tk.LabelFrame(self.top_section_frame, text="ボタン")
         self.action_buttons_vertical_frame.grid(row=0, column=3, padx=5, pady=3, sticky="e") # column 1 に配置
@@ -585,6 +606,19 @@ class MorseTelegraphApp:
             if widget is not None:
                 widget.config(state=state)
 
+    def _get_selected_mode(self):
+        """Return the stable encoder mode selected by the GUI."""
+        if not hasattr(self, "morse_mode_variable"):
+            return MODE_INTERNATIONAL
+        selected = self.morse_mode_variable.get()
+        modes = {
+            "欧文": MODE_INTERNATIONAL,
+            "和文（法令表）": MODE_WABUN_LEGAL,
+        }
+        if selected not in modes:
+            raise ValueError("送信モードの選択値が不正です: {}".format(selected))
+        return modes[selected]
+
     def play_morse_message(self):
         """
         テキストエリアのメッセージをモールス信号で再生します。
@@ -596,6 +630,12 @@ class MorseTelegraphApp:
             return
 
         if self._closing or (self._playback_thread is not None and self._playback_thread.is_alive()):
+            return
+
+        try:
+            self._playback_mode = self._get_selected_mode()
+        except ValueError as error:
+            messagebox.showerror("モード選択エラー", str(error))
             return
 
         # 選択デバイスを再生開始時に固定し、再生中の変更を防ぐ
@@ -615,6 +655,8 @@ class MorseTelegraphApp:
             self.output_device_combobox.config(state=tk.DISABLED)
             self.refresh_output_devices_button.config(state=tk.DISABLED)
         self.text_area.config(state=tk.DISABLED)
+        if hasattr(self, "morse_mode_combobox"):
+            self.morse_mode_combobox.config(state=tk.DISABLED)
         self._set_entry_widgets_state(tk.DISABLED)
         self.clear_button.config(state=tk.DISABLED)
         self.insert_my_callsign_button.config(state=tk.DISABLED)
@@ -656,7 +698,8 @@ class MorseTelegraphApp:
         player = None
         error_message = None
         try:
-            morse_line = morse(message)
+            mode = getattr(self, "_playback_mode", MODE_INTERNATIONAL)
+            morse_line = morse(message, mode)
             selected_device = getattr(self, "output_device_index", None)
             if selected_device is None:
                 player = MorsePlayer(SAMPLERATE, FREQUENCY)
@@ -714,6 +757,8 @@ class MorseTelegraphApp:
         """
         self._set_entry_widgets_state(tk.NORMAL)
         self.play_button.config(state=tk.NORMAL, text="モールス信号を再生")
+        if hasattr(self, "morse_mode_combobox"):
+            self.morse_mode_combobox.config(state="readonly")
         if hasattr(self, "output_device_combobox"):
             self.output_device_combobox.config(state="readonly")
             self.refresh_output_devices_button.config(state=tk.NORMAL)
