@@ -11,7 +11,13 @@ import time
 import getopt
 import msvcrt # Windows固有のキーボード入力を扱うためにインポート
 
-from morse_common import UnsupportedMorseCharacter, encode_playback_sequence
+from morse_common import UnsupportedMorseCharacter
+from morse_wabun_text import AmbiguousWabunCharacter, UnsupportedWabunCharacter
+from morse_encoding import (
+    MODE_INTERNATIONAL,
+    MODE_WABUN_LEGAL,
+    encode_playback_sequence,
+)
 from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
 from morse_audio import (
     DEFAULT_FREQUENCY,
@@ -132,9 +138,9 @@ def interruptible_input(prompt):
 
 
 # 文字列をモース符号に変換
-def morse(line):
-    """Convert text to the legacy playback sequence using the shared model."""
-    return encode_playback_sequence(line)
+def morse(line, mode=MODE_INTERNATIONAL):
+    """Convert text to the selected Morse playback sequence."""
+    return encode_playback_sequence(line, mode)
 
 # モース符号を再生
 def play(morse_line, player):
@@ -146,15 +152,16 @@ def main():
     メイン関数：コマンドライン引数を処理し、モース信号を生成して再生します。
     """
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'f:d:l')
+        opts, args = getopt.getopt(sys.argv[1:], 'f:d:lm:')
     except getopt.error as err:
-        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ]\n')
+        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ] [ -m international|wabun ]\n')
         sys.stderr.write(f'エラー: {err}\n')
         sys.exit(1)
 
     frequency = FREQUENCY # デフォルト周波数
     selected_device = None
     list_devices = False
+    mode = MODE_INTERNATIONAL
     for option, argument in opts:
         if option == "-f":
             try:
@@ -172,6 +179,17 @@ def main():
                 sys.exit(1)
         elif option == "-l":
             list_devices = True
+        elif option == "-m":
+            mode_name = argument.strip().lower()
+            if mode_name == "international":
+                mode = MODE_INTERNATIONAL
+            elif mode_name in ("wabun", "wabun-legal"):
+                mode = MODE_WABUN_LEGAL
+            else:
+                sys.stderr.write(
+                    "エラー: モードは international または wabun を指定してください: {}\\n".format(argument)
+                )
+                sys.exit(1)
 
     if list_devices:
         try:
@@ -213,7 +231,7 @@ def main():
                 continue # 空行の場合はスキップ
 
             try:
-                mline = morse(user_input)
+                mline = morse(user_input, mode)
             except UnsupportedMorseCharacter as error:
                 sys.stderr.write("未対応文字のため送信できません: {}\n".format(error))
                 continue
