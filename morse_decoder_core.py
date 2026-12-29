@@ -5,7 +5,7 @@ from collections import deque
 from dataclasses import dataclass
 from statistics import mean
 
-from morse_catalog import MorseCatalog
+from morse_catalog import CandidateResolution, MorseCatalog
 
 
 INITIAL_DIT_DURATION = 0.08
@@ -23,7 +23,7 @@ INTRA_CHAR_GAP_FACTOR_MAX = 1.8
 class CandidateFragment:
     """One decoded physical code with an explicit boundary type."""
 
-    resolution: object
+    resolution: CandidateResolution
     boundary: str
 
 
@@ -32,7 +32,7 @@ class MorseDecoderCore:
 
     def __init__(
         self,
-        morse_code_dict,
+        morse_code_dict=None,
         initial_dit_duration=INITIAL_DIT_DURATION,
         min_dit_duration=MIN_DIT_DURATION,
         max_dit_duration=MAX_DIT_DURATION,
