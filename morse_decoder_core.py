@@ -2,7 +2,10 @@
 
 import math
 from collections import deque
+from dataclasses import dataclass
 from statistics import mean
+
+from morse_catalog import MorseCatalog
 
 
 INITIAL_DIT_DURATION = 0.08
@@ -16,6 +19,14 @@ WORD_GAP_FACTOR_MIN = 5.0
 INTRA_CHAR_GAP_FACTOR_MAX = 1.8
 
 
+@dataclass(frozen=True)
+class CandidateFragment:
+    """One decoded physical code with an explicit boundary type."""
+
+    resolution: object
+    boundary: str
+
+
 class MorseDecoderCore:
     """Convert measured tone/silence durations into decoded text fragments."""
 
@@ -27,8 +38,22 @@ class MorseDecoderCore:
         max_dit_duration=MAX_DIT_DURATION,
         history_size=ADAPTIVE_HISTORY_SIZE,
         prosign_code_dict=None,
+        catalog=None,
+        active_namespaces=None,
+        active_profile=None,
+        active_state=None,
     ):
-        self.reverse_code = {value: key for key, value in morse_code_dict.items()}
+        if catalog is not None and not isinstance(catalog, MorseCatalog):
+            raise TypeError("catalog must be a MorseCatalog or None")
+        if morse_code_dict is None and catalog is None:
+            raise TypeError("morse_code_dict or catalog is required")
+        self.catalog = catalog
+        self.active_namespaces = active_namespaces
+        self.active_profile = active_profile
+        self.active_state = active_state
+        self.reverse_code = {
+            value: key for key, value in (morse_code_dict or {}).items()
+        }
         self.reverse_prosign = dict(prosign_code_dict or {})
         self.initial_dit_duration = initial_dit_duration
         self.min_dit_duration = min_dit_duration
@@ -52,13 +77,39 @@ class MorseDecoderCore:
         if not math.isfinite(duration) or duration < 0:
             raise ValueError("duration must be finite and non-negative")
 
-    def _decode_current_sequence(self):
-        if self.current_sequence in self.reverse_prosign:
-            return self.reverse_prosign[self.current_sequence]
+    def _decode_sequence(self, sequence):
+        if sequence in self.reverse_prosign:
+            return self.reverse_prosign[sequence]
         return self.reverse_code.get(
-            self.current_sequence,
-            "[{}]?".format(self.current_sequence),
+            sequence,
+            "[{}]?".format(sequence),
         )
+
+    def _decode_current_sequence(self):
+        return self._decode_sequence(self.current_sequence)
+
+    def _consume_silence_gap(self, duration):
+        """Return (sequence, boundary, timing_changed) for one silence gap."""
+        self._validate_duration(duration)
+        if duration < self.min_dit_duration / 3.0 or not self.current_sequence:
+            return None, None, False
+
+        if duration >= self.dit_duration * WORD_GAP_FACTOR_MIN:
+            sequence = self.current_sequence
+            self.current_sequence = ""
+            return sequence, "WORD", False
+
+        if duration >= self.dit_duration * INTER_CHAR_GAP_FACTOR_MIN:
+            sequence = self.current_sequence
+            self.current_sequence = ""
+            return sequence, "CHARACTER", False
+
+        if duration > self.min_dit_duration / 2.0:
+            self.recent_intra_char_gap_durations.append(duration)
+            if len(self.recent_intra_char_gap_durations) >= self._history_threshold:
+                return None, None, self.update_adaptive_timing()
+
+        return None, None, False
 
     def update_adaptive_timing(self):
         """Update dit duration from bounded short-tone and intra-gap history."""
@@ -107,34 +158,46 @@ class MorseDecoderCore:
         return False
 
     def process_silence_gap(self, duration):
-        """Return decoded text at a character/word boundary, otherwise None.
+        """Return legacy decoded text at a character/word boundary."""
+        sequence, boundary, timing_changed = self._consume_silence_gap(duration)
+        if sequence is None:
+            return None, timing_changed
+        decoded = self._decode_sequence(sequence)
+        # A line-ending prosign already carries its own boundary.
+        if boundary == "WORD" and decoded != "\\n":
+            decoded += " "
+        return decoded, timing_changed
 
-        The second return value indicates that adaptive timing changed.
-        """
-        self._validate_duration(duration)
-        if duration < self.min_dit_duration / 3.0 or not self.current_sequence:
-            return None, False
+    def process_silence_gap_candidates(self, duration):
+        """Return a CandidateFragment without flattening or prioritizing candidates."""
+        if self.catalog is None:
+            raise RuntimeError("candidate decoding requires a MorseCatalog")
+        sequence, boundary, timing_changed = self._consume_silence_gap(duration)
+        if sequence is None:
+            return None, timing_changed
+        resolution = self.catalog.resolve(
+            sequence,
+            active_namespaces=self.active_namespaces,
+            active_profile=self.active_profile,
+            active_state=self.active_state,
+        )
+        return CandidateFragment(resolution, boundary), timing_changed
 
-        if duration >= self.dit_duration * WORD_GAP_FACTOR_MIN:
-            decoded = self._decode_current_sequence()
-            self.current_sequence = ""
-            # A line-ending prosign already carries its own boundary. Do not
-            # append a word-space after it.
-            if decoded != "\n":
-                decoded += " "
-            return decoded, False
-
-        if duration >= self.dit_duration * INTER_CHAR_GAP_FACTOR_MIN:
-            decoded = self._decode_current_sequence()
-            self.current_sequence = ""
-            return decoded, False
-
-        if duration > self.min_dit_duration / 2.0:
-            self.recent_intra_char_gap_durations.append(duration)
-            if len(self.recent_intra_char_gap_durations) >= self._history_threshold:
-                return None, self.update_adaptive_timing()
-
-        return None, False
+    def flush_candidates(self):
+        """Resolve the final physical code without synthesizing interpreted text."""
+        if self.catalog is None:
+            raise RuntimeError("candidate decoding requires a MorseCatalog")
+        if not self.current_sequence:
+            return None
+        sequence = self.current_sequence
+        self.current_sequence = ""
+        resolution = self.catalog.resolve(
+            sequence,
+            active_namespaces=self.active_namespaces,
+            active_profile=self.active_profile,
+            active_state=self.active_state,
+        )
+        return CandidateFragment(resolution, "FINAL")
 
     def flush(self):
         """Decode and clear a final partial character, if one is pending."""
