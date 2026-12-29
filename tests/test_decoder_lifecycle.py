@@ -159,6 +159,7 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         app.stop_event = FakeEvent()
         app.start_button = FakeWidget()
         app.stop_button = FakeWidget()
+        app.receive_mode_combobox = FakeWidget()
         app.destroy = mock.Mock()
 
         app.on_closing()
@@ -168,6 +169,7 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         app.destroy.assert_not_called()
         self.assertEqual(app.start_button.config_calls[-1]["state"], self.module.tk.DISABLED)
         self.assertEqual(app.stop_button.config_calls[-1]["state"], self.module.tk.DISABLED)
+        self.assertEqual(app.receive_mode_combobox.config_calls[-1]["state"], self.module.tk.DISABLED)
 
     def test_close_while_idle_destroys_immediately(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
