@@ -198,6 +198,17 @@ class MorseDecoderApp(tk.Tk):
             self.decoder_core.active_profile = None
         self.decoder_core.reset()
 
+    def _clear_candidate_view(self):
+        self.candidate_records.clear()
+        self._candidate_sequence = 0
+        for item in self.candidate_tree.get_children():
+            self.candidate_tree.delete(item)
+        self.candidate_listbox.delete(0, tk.END)
+        self.candidate_confirm_button.config(state=tk.DISABLED)
+        self.result_area.config(state=tk.NORMAL)
+        self.result_area.delete("1.0", tk.END)
+        self.result_area.config(state=tk.DISABLED)
+
     def refresh_input_devices(self, show_errors=True):
         """Refresh input devices while preserving the current selection if possible."""
         try:
@@ -297,6 +308,8 @@ class MorseDecoderApp(tk.Tk):
             selected = record["selected"]
             if selected is None:
                 parts.append("〔未選択:{}〕".format(fragment.resolution.raw_code))
+            elif record["uncertain"]:
+                parts.append("〔受信不確実:{}〕".format(self._entry_output(selected)))
             else:
                 parts.append(self._entry_output(selected))
             if fragment.boundary == "WORD":
@@ -341,8 +354,12 @@ class MorseDecoderApp(tk.Tk):
             return
         selected = record["entries"][index]
         record["selected"] = selected
-        record["uncertain"] = False
         self.candidate_tree.set(iid, "selected", self._entry_label(selected))
+        status = (
+            "受信不確実（候補選択）"
+            if record["uncertain"] else "利用者選択"
+        )
+        self.candidate_tree.set(iid, "status", status)
         self._refresh_candidate_result()
 
     def _select_input_device(self):
@@ -396,6 +413,7 @@ class MorseDecoderApp(tk.Tk):
 
         # 状態リセット
         self.decoder_core.reset()
+        self._clear_candidate_view()
         self._worker_finished = False
 
         self.update_status_label()
