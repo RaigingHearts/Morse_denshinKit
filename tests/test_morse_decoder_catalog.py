@@ -1,0 +1,80 @@
+import unittest
+
+from morse_catalog import (
+    NAMESPACE_RECEIVER_ONLY,
+    NAMESPACE_WABUN,
+    PROFILE_JP_LEGAL,
+    STATUS_AMBIGUOUS,
+    STATUS_CONFIRMED,
+)
+from morse_decoder_catalog import build_receiver_catalog
+
+
+class ReceiverCatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.catalog = build_receiver_catalog()
+
+    def test_legal_wabun_and_legacy_parenthesis_are_both_visible(self):
+        result = self.catalog.resolve(
+            "-.--.",
+            active_namespaces=(
+                NAMESPACE_WABUN,
+                NAMESPACE_RECEIVER_ONLY,
+            ),
+            active_profile=PROFILE_JP_LEGAL,
+        )
+
+        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        self.assertEqual(
+            {(entry.value, entry.namespace) for entry in result.filtered_candidates},
+            {("ル", NAMESPACE_WABUN), ("(", NAMESPACE_RECEIVER_ONLY)},
+        )
+
+    def test_opening_parenthesis_collision_is_not_collapsed(self):
+        result = self.catalog.resolve(
+            "-.--.-",
+            active_namespaces=(
+                NAMESPACE_WABUN,
+                NAMESPACE_RECEIVER_ONLY,
+            ),
+            active_profile=PROFILE_JP_LEGAL,
+        )
+
+        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        self.assertEqual(
+            {(entry.value, entry.namespace) for entry in result.filtered_candidates},
+            {("（", NAMESPACE_WABUN), (")", NAMESPACE_RECEIVER_ONLY)},
+        )
+
+    def test_closing_parenthesis_and_quote_candidates_are_both_visible(self):
+        result = self.catalog.resolve(
+            ".-..-.",
+            active_namespaces=(NAMESPACE_WABUN,),
+            active_profile=PROFILE_JP_LEGAL,
+        )
+
+        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        self.assertEqual(
+            {entry.value for entry in result.filtered_candidates},
+            {"）", "“”"},
+        )
+
+    def test_international_mode_filters_wabun_but_keeps_original_candidates(self):
+        result = self.catalog.resolve(
+            "-.--.",
+            active_namespaces=(NAMESPACE_RECEIVER_ONLY,),
+        )
+
+        self.assertEqual(result.status, STATUS_CONFIRMED)
+        self.assertEqual(
+            tuple(entry.value for entry in result.original_candidates),
+            ("(", "ル"),
+        )
+        self.assertEqual(
+            tuple(entry.value for entry in result.filtered_candidates),
+            ("(",),
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
