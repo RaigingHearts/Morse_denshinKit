@@ -127,10 +127,13 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         app.is_decoding = True
         app.stop_event = FakeEvent()
         app.decoder_core = mock.Mock()
-        app.decoder_core.flush.return_value = "E"
+        final_fragment = object()
+        app.decoder_core.flush_candidates.return_value = final_fragment
+        app._render_candidate_fragment = mock.Mock()
         app.text_area = FakeWidget()
         app.start_button = FakeWidget()
         app.stop_button = FakeWidget()
+        app.receive_mode_combobox = FakeWidget()
         app.update_status_label = mock.Mock()
 
         app._finish_decoding()
@@ -141,11 +144,13 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         self.assertTrue(app.stop_event.is_set_value)
         self.assertEqual(
             [text for _, text in app.text_area.insert_calls],
-            ["E", "\n--- デコード停止 ---\n"],
+            ["\n--- デコード停止 ---\n"],
         )
+        app._render_candidate_fragment.assert_called_once_with(final_fragment)
         self.assertEqual(app.start_button.config_calls[-1]["state"], self.module.tk.NORMAL)
         self.assertEqual(app.stop_button.config_calls[-1]["state"], self.module.tk.DISABLED)
-        app.decoder_core.flush.assert_called_once_with()
+        self.assertEqual(app.receive_mode_combobox.config_calls[-1]["state"], "readonly")
+        app.decoder_core.flush_candidates.assert_called_once_with()
 
     def test_close_during_decode_defers_destroy_until_worker_finishes(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
@@ -178,50 +183,57 @@ class DecoderWorkerSourceTests(unittest.TestCase):
     def test_idle_timeout_flushes_valid_character_without_uncertainty_marker(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
         app.decoder_core = mock.Mock()
-        app.decoder_core.flush.return_value = "E"
+        fragment = object()
+        app.decoder_core.flush_candidates.return_value = fragment
         app.output_queue = queue.Queue()
 
         app._flush_idle_character()
 
-        self.assertEqual(app.output_queue.get_nowait(), "E\n")
+        message = app.output_queue.get_nowait()
+        self.assertIs(message[0], self.module._CANDIDATE_MESSAGE)
+        self.assertIs(message[1], fragment)
+        self.assertFalse(message[2])
         self.assertTrue(app.output_queue.empty())
-        app.decoder_core.flush.assert_called_once_with()
+        app.decoder_core.flush_candidates.assert_called_once_with()
 
     def test_idle_timeout_preserves_unknown_sequence_marker(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
         app.decoder_core = mock.Mock()
-        app.decoder_core.flush.return_value = "[....]?"
+        app.decoder_core.flush_candidates.return_value = None
         app.output_queue = queue.Queue()
 
         app._flush_idle_character()
 
-        self.assertEqual(app.output_queue.get_nowait(), "[....]?\n")
         self.assertTrue(app.output_queue.empty())
+        app.decoder_core.flush_candidates.assert_called_once_with()
 
     def test_overflow_flushes_pending_character_as_uncertain_and_warns(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
         app.decoder_core = mock.Mock()
-        app.decoder_core.flush.return_value = "E"
+        fragment = object()
+        app.decoder_core.flush_candidates.return_value = fragment
         app.output_queue = queue.Queue()
 
         app._handle_input_overflow()
 
-        self.assertEqual(app.output_queue.get_nowait(), "E?\n")
+        message = app.output_queue.get_nowait()
+        self.assertIs(message[0], self.module._CANDIDATE_MESSAGE)
+        self.assertIs(message[1], fragment)
+        self.assertTrue(message[2])
         self.assertEqual(
             app.output_queue.get_nowait(),
             "警告: オーディオ入力がオーバーフローしました\n",
         )
-        app.decoder_core.flush.assert_called_once_with()
+        app.decoder_core.flush_candidates.assert_called_once_with()
 
     def test_overflow_does_not_duplicate_unknown_sequence_marker(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
         app.decoder_core = mock.Mock()
-        app.decoder_core.flush.return_value = "[----]?"
+        app.decoder_core.flush_candidates.return_value = None
         app.output_queue = queue.Queue()
 
         app._handle_input_overflow()
 
-        self.assertEqual(app.output_queue.get_nowait(), "[----]?\n")
         self.assertEqual(
             app.output_queue.get_nowait(),
             "警告: オーディオ入力がオーバーフローしました\n",
@@ -230,7 +242,7 @@ class DecoderWorkerSourceTests(unittest.TestCase):
     def test_overflow_without_pending_character_only_warns(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
         app.decoder_core = mock.Mock()
-        app.decoder_core.flush.return_value = None
+        app.decoder_core.flush_candidates.return_value = None
         app.output_queue = queue.Queue()
 
         app._handle_input_overflow()
