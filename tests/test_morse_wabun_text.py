@@ -11,7 +11,7 @@ from morse_wabun_text import (
     encode_wabun_text,
     normalize_wabun_text,
 )
-from morse_timing import build_playback_events
+from morse_timing import LETTER_SEPARATOR, build_playback_events
 
 
 class WabunTextNormalizationTests(unittest.TestCase):
@@ -115,7 +115,10 @@ class WabunTextNormalizationTests(unittest.TestCase):
 
     def test_playback_sequence_uses_shared_character_and_word_separators(self):
         result = encode_wabun_playback_sequence("ガ パ")
-        self.assertEqual(result, ".-..\\001.. -...\\001..--.")
+        self.assertEqual(
+            result,
+            ".-.." + LETTER_SEPARATOR + ".. -..." + LETTER_SEPARATOR + "..--.",
+        )
         events = build_playback_events(result, dot_duration_ms=60)
         self.assertTrue(events)
         self.assertIn(("silence", 180), events)
