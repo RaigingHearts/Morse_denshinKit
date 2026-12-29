@@ -204,6 +204,7 @@ class MorseDecoderApp(tk.Tk):
             )
             self.decoder_core.active_profile = None
         self.decoder_core.reset()
+        self._clear_candidate_view()
 
     def _clear_candidate_view(self):
         self.candidate_records.clear()
