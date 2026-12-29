@@ -35,7 +35,13 @@ class EntryPointImportPathTests(unittest.TestCase):
                     ),
                     None,
                 )
-                shared_modules = {"morse_common", "morse_decoder_core", "morse_signal"}
+                shared_modules = {
+                    "morse_common",
+                    "morse_decoder_core",
+                    "morse_signal",
+                    "morse_encoding",
+                    "morse_wabun_text",
+                }
                 shared_import_index = next(
                     (
                         index
