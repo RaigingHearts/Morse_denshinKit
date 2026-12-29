@@ -25,6 +25,11 @@ KIND_CONTROL = "CONTROL"
 PROFILE_JP_LEGAL = "JP_LEGAL"
 PROFILE_AMATEUR_JOINED = "AMATEUR_JOINED"
 
+# Amateur joined operation builds on the legal Wabun baseline.
+PROFILE_INHERITS = {
+    PROFILE_AMATEUR_JOINED: (PROFILE_JP_LEGAL,),
+}
+
 STATUS_CONFIRMED = "CONFIRMED"
 STATUS_AMBIGUOUS = "AMBIGUOUS"
 STATUS_UNKNOWN = "UNKNOWN"
@@ -177,10 +182,15 @@ class MorseCatalog:
         if active_state is not None:
             _require_nonempty_string(active_state, "active_state")
 
+        applicable_profiles = None
+        if active_profile is not None:
+            applicable_profiles = set((active_profile,) + PROFILE_INHERITS.get(active_profile, ()))
+
         filtered = tuple(
             entry for entry in original
             if (namespaces is None or entry.namespace in namespaces)
-            and (active_profile is None or not entry.profile_ids or active_profile in entry.profile_ids)
+            and (applicable_profiles is None or not entry.profile_ids
+                 or any(profile in applicable_profiles for profile in entry.profile_ids))
             and (active_state is None or not entry.state_constraints or active_state in entry.state_constraints)
         )
         if not filtered:
