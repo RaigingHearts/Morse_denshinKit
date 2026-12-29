@@ -1,0 +1,188 @@
+import importlib.util
+import sys
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from morse_catalog import (
+    CandidateResolution,
+    KIND_CHARACTER,
+    NAMESPACE_RECEIVER_ONLY,
+    NAMESPACE_WABUN,
+    STATUS_AMBIGUOUS,
+    MorseEntry,
+)
+from morse_decoder_core import CandidateFragment
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DECODER_PATH = ROOT / "morse_decoader" / "main.py"
+
+
+def load_decoder_module():
+    numpy_stub = types.ModuleType("numpy")
+    sounddevice_stub = types.ModuleType("sounddevice")
+    sounddevice_stub.PortAudioError = type("PortAudioError", (Exception,), {})
+    sounddevice_stub.InputStream = mock.Mock()
+    with mock.patch.object(sys, "path", [str(ROOT)] + sys.path):
+        with mock.patch.dict(
+            sys.modules,
+            {"numpy": numpy_stub, "sounddevice": sounddevice_stub},
+        ):
+            spec = importlib.util.spec_from_file_location(
+                "morse_decoder_candidate_ui_under_test", DECODER_PATH
+            )
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+    return module
+
+
+class FakeTree:
+    def __init__(self):
+        self.rows = {}
+        self.selected = ()
+
+    def insert(self, parent, index, iid, values):
+        self.rows[iid] = dict(zip(
+            ("code", "boundary", "status", "candidates", "selected"), values
+        ))
+        return iid
+
+    def selection(self):
+        return self.selected
+
+    def set(self, iid, column, value):
+        self.rows[iid][column] = value
+
+
+class FakeListbox:
+    def __init__(self):
+        self.items = []
+        self.selected = ()
+
+    def delete(self, start, end):
+        self.items = []
+        self.selected = ()
+
+    def insert(self, index, value):
+        self.items.append(value)
+
+    def selection_set(self, index):
+        self.selected = (index,)
+
+    def curselection(self):
+        return self.selected
+
+
+class FakeText:
+    def __init__(self):
+        self.value = ""
+
+    def config(self, **kwargs):
+        pass
+
+    def delete(self, start, end):
+        self.value = ""
+
+    def insert(self, index, value):
+        self.value += value
+
+
+class FakeButton:
+    def config(self, **kwargs):
+        self.state = kwargs.get("state")
+
+
+class CandidateSelectionUiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_decoder_module()
+
+    def make_app(self):
+        app = self.module.MorseDecoderApp.__new__(
+            self.module.MorseDecoderApp
+        )
+        app.candidate_records = {}
+        app._candidate_sequence = 0
+        app.candidate_tree = FakeTree()
+        app.candidate_listbox = FakeListbox()
+        app.candidate_confirm_button = FakeButton()
+        app.result_area = FakeText()
+        return app
+
+    def make_fragment(self):
+        latin = MorseEntry(
+            "receiver-only:left-parenthesis", "-.--.", "(",
+            NAMESPACE_RECEIVER_ONLY, KIND_CHARACTER,
+        )
+        wabun = MorseEntry(
+            "wabun:ru", "-.--.", "ル",
+            NAMESPACE_WABUN, KIND_CHARACTER,
+        )
+        resolution = CandidateResolution(
+            raw_code="-.--.",
+            original_candidates=(latin, wabun),
+            filtered_candidates=(latin, wabun),
+            active_namespaces=(NAMESPACE_RECEIVER_ONLY, NAMESPACE_WABUN),
+            active_profile=None,
+            active_state=None,
+            status=STATUS_AMBIGUOUS,
+        )
+        return CandidateFragment(resolution, "CHARACTER"), latin, wabun
+
+    def test_ambiguous_candidate_is_not_selected_automatically(self):
+        app = self.make_app()
+        fragment, latin, wabun = self.make_fragment()
+
+        app._render_candidate_fragment(fragment)
+
+        record = app.candidate_records["candidate-1"]
+        self.assertIsNone(record["selected"])
+        self.assertEqual(
+            app.candidate_tree.rows["candidate-1"]["status"],
+            "複数候補",
+        )
+        self.assertIn("未選択", app.result_area.value)
+
+    def test_user_can_select_a_candidate_and_result_is_recomputed(self):
+        app = self.make_app()
+        fragment, latin, wabun = self.make_fragment()
+        app._render_candidate_fragment(fragment)
+        app.candidate_tree.selected = ("candidate-1",)
+
+        app.on_candidate_row_selected()
+        self.assertEqual(len(app.candidate_listbox.items), 2)
+        app.candidate_listbox.selected = (1,)
+        app.confirm_candidate_selection()
+
+        self.assertIs(
+            app.candidate_records["candidate-1"]["selected"], wabun
+        )
+        self.assertEqual(
+            app.candidate_tree.rows["candidate-1"]["status"],
+            "利用者選択",
+        )
+        self.assertEqual(app.result_area.value, "ル")
+
+    def test_uncertain_audio_is_not_marked_as_certain_after_user_selection(self):
+        app = self.make_app()
+        fragment, latin, wabun = self.make_fragment()
+        app._render_candidate_fragment(fragment, uncertain=True)
+        app.candidate_tree.selected = ("candidate-1",)
+
+        app.on_candidate_row_selected()
+        app.candidate_listbox.selected = (1,)
+        app.confirm_candidate_selection()
+
+        record = app.candidate_records["candidate-1"]
+        self.assertTrue(record["uncertain"])
+        self.assertIn("受信不確実", app.result_area.value)
+        self.assertEqual(
+            app.candidate_tree.rows["candidate-1"]["status"],
+            "受信不確実（候補選択）",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
