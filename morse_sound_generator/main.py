@@ -187,7 +187,7 @@ def main():
                 mode = MODE_WABUN_LEGAL
             else:
                 sys.stderr.write(
-                    "エラー: モードは international または wabun を指定してください: {}\\n".format(argument)
+                    "エラー: モードは international または wabun を指定してください: {}\n".format(argument)
                 )
                 sys.exit(1)
 
