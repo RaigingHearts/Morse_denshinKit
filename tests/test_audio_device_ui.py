@@ -32,7 +32,7 @@ class AudioDeviceUiTests(unittest.TestCase):
 
     def test_sender_cli_supports_device_listing_and_selection(self):
         tree, source = read_tree("morse_sound_generator/main.py")
-        self.assertIn("getopt.getopt(sys.argv[1:], 'f:d:l')", source)
+        self.assertIn("getopt.getopt(sys.argv[1:], 'f:d:lm:')", source)
         self.assertIn('option == "-l"', source)
         self.assertIn('option == "-d"', source)
         self.assertIn("device=selected_device", source)
