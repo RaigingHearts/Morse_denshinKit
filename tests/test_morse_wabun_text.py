@@ -1,7 +1,13 @@
 import unittest
 
+from morse_catalog import (
+    KIND_CHARACTER, NAMESPACE_WABUN, PROFILE_JP_LEGAL, MorseCatalog, MorseEntry,
+)
+from morse_wabun_legal import WABUN_LEGAL_ENTRIES
 from morse_wabun_text import (
+    AmbiguousWabunCharacter,
     UnsupportedWabunCharacter,
+    encode_wabun_text,
     normalize_wabun_text,
 )
 
@@ -79,6 +85,31 @@ class WabunTextNormalizationTests(unittest.TestCase):
     def test_standalone_spacing_diacritics_are_table_entries(self):
         result = normalize_wabun_text("゛゜")
         self.assertEqual(result.send_tokens, ("゛", "゜"))
+
+    def test_voiced_kana_encode_as_base_code_then_independent_mark_code(self):
+        result = encode_wabun_text("ガパ")
+        self.assertEqual(result.normalized_text, "ガパ")
+        self.assertEqual(result.code_sequence, (".-..", "..", "-...", "..--."))
+        self.assertEqual(result.source_spans, ((0, 1), (0, 1), (1, 2), (1, 2)))
+
+    def test_word_space_is_preserved_as_a_boundary_not_a_character_code(self):
+        result = encode_wabun_text("カ ハ")
+        self.assertEqual(result.code_sequence, (".-..", " ", "-..."))
+
+    def test_amateur_joined_profile_uses_legal_wabun_baseline(self):
+        result = encode_wabun_text("ヰヱ", active_profile="AMATEUR_JOINED")
+        self.assertEqual(result.code_sequence, (".-..-", ".--.."))
+
+    def test_ambiguous_text_mapping_is_not_resolved_by_candidate_order(self):
+        duplicate = MorseEntry(
+            "wabun:duplicate:ka", "...", "カ", NAMESPACE_WABUN,
+            KIND_CHARACTER, (PROFILE_JP_LEGAL,),
+        )
+        catalog = MorseCatalog(WABUN_LEGAL_ENTRIES + (duplicate,))
+        with self.assertRaises(AmbiguousWabunCharacter) as caught:
+            encode_wabun_text("カ", catalog=catalog)
+        self.assertEqual(caught.exception.index, 0)
+        self.assertEqual(len(caught.exception.candidates), 2)
 
     def test_non_string_input_is_rejected(self):
         with self.assertRaises(TypeError):
