@@ -14,7 +14,7 @@ class MorseCatalogTests(unittest.TestCase):
         self.entries = (
             MorseEntry("latin-a", ".-", "A", NAMESPACE_INTERNATIONAL, KIND_CHARACTER),
             MorseEntry("wabun-ka", ".-", "カ", NAMESPACE_WABUN, KIND_CHARACTER,
-                       (PROFILE_JP_LEGAL, PROFILE_AMATEUR_JOINED)),
+                       (PROFILE_JP_LEGAL,)),
             MorseEntry("wabun-dakuten", "..", "゛", NAMESPACE_WABUN, KIND_DAKUTEN,
                        (PROFILE_JP_LEGAL, PROFILE_AMATEUR_JOINED)),
             MorseEntry("wabun-handakuten", "..--.", "゜", NAMESPACE_WABUN, KIND_HANDAKUTEN,
