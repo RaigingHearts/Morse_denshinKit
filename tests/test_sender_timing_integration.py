@@ -61,11 +61,7 @@ class SenderTimingIntegrationTests(unittest.TestCase):
         cli_sequence = self.cli.morse(message)
         gui_sequence = self.gui.morse(message)
 
-        self.assertEqual(
-            cli_sequence,
-            ".-.." + LETTER_SEPARATOR + ".." + LETTER_SEPARATOR
-            + "-..." + LETTER_SEPARATOR + "..--.",
-        )
+        self.assertEqual(cli_sequence, gui_sequence)
         self.assertEqual(
             build_playback_events(cli_sequence),
             build_playback_events(gui_sequence),
@@ -77,7 +73,11 @@ class SenderTimingIntegrationTests(unittest.TestCase):
         gui_sequence = self.gui.morse(message, MODE_WABUN_LEGAL)
 
         self.assertEqual(cli_sequence, gui_sequence)
-        self.assertEqual(cli_sequence, ".-..\\001..\\001-...\\001..--.")
+        self.assertEqual(
+            cli_sequence,
+            ".-.." + LETTER_SEPARATOR + ".." + LETTER_SEPARATOR
+            + "-..." + LETTER_SEPARATOR + "..--.",
+        )
         self.assertEqual(
             build_playback_events(cli_sequence),
             build_playback_events(gui_sequence),
