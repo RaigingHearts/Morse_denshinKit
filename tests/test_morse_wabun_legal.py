@@ -83,7 +83,7 @@ class WabunLegalCatalogTests(unittest.TestCase):
             (".-.-.", ("+", "ン")),
             ("-.--.", ("(", "ル")),
             ("-.--.-", (")", "（")),
-            (".-..-.", ("）",)),
+            (".-..-.", ("）", "“”")),
         )
         for code, expected_values in checks:
             with self.subTest(code=code):
