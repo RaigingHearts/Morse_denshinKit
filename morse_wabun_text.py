@@ -1,0 +1,203 @@
+"""Conservative text normalization for the Japanese legal Wabun table.
+
+Only explicitly defined kana normalization is applied. This module does not
+use NFKC and does not invent code assignments for characters absent from the
+selected Wabun catalog.
+"""
+
+import unicodedata
+from dataclasses import dataclass
+from typing import Tuple
+
+from morse_catalog import KIND_DAKUTEN, KIND_HANDAKUTEN, MorseCatalog
+from morse_wabun_legal import WABUN_LEGAL_CATALOG
+
+
+UNSUPPORTED_HIRAGANA = frozenset(("ゔ", "ゕ", "ゖ"))
+
+SMALL_KANA_TO_LARGE = {
+    "ァ": "ア",
+    "ィ": "イ",
+    "ゥ": "ウ",
+    "ェ": "エ",
+    "ォ": "オ",
+    "ャ": "ヤ",
+    "ュ": "ユ",
+    "ョ": "ヨ",
+    "ッ": "ツ",
+    "ヮ": "ワ",
+}
+
+DAKUTEN_BASES = frozenset("カキクケコサシスセソタチツテトハヒフヘホ")
+HANDAKUTEN_BASES = frozenset("ハヒフヘホ")
+
+COMBINING_TO_SPACING_MARK = {
+    "\u3099": "゛",
+    "\u309a": "゜",
+}
+
+
+class UnsupportedWabunCharacter(ValueError):
+    """An input character or combination not supported by the Wabun catalog."""
+
+    def __init__(self, character, index, end_index, reason):
+        self.character = character
+        self.index = index
+        self.end_index = end_index
+        self.reason = reason
+        super().__init__(
+            "Unsupported Wabun input {!r} at index {}: {}".format(
+                character, index, reason
+            )
+        )
+
+
+@dataclass(frozen=True)
+class NormalizedWabunText:
+    """Original text, normalized display text, and physical send tokens."""
+
+    original_text: str
+    normalized_text: str
+    send_tokens: Tuple[str, ...]
+    source_spans: Tuple[Tuple[int, int], ...]
+
+
+def _to_katakana(character):
+    codepoint = ord(character)
+    if 0x3041 <= codepoint <= 0x3096:
+        return chr(codepoint + 0x60)
+    return character
+
+
+def _catalog_values(catalog):
+    if not isinstance(catalog, MorseCatalog):
+        raise TypeError("catalog must be a MorseCatalog")
+    return set(entry.value for entry in catalog.entries)
+
+
+def _normalize_voiced_kana(character, start, end, supported):
+    decomposed = unicodedata.normalize("NFD", character)
+    if len(decomposed) != 2 or decomposed[1] not in COMBINING_TO_SPACING_MARK:
+        raise UnsupportedWabunCharacter(
+            character, start, end, "unsupported voiced-kana decomposition"
+        )
+
+    base = decomposed[0]
+    combining_mark = decomposed[1]
+    if combining_mark == "\u3099":
+        allowed_bases = DAKUTEN_BASES
+        kind = KIND_DAKUTEN
+    else:
+        allowed_bases = HANDAKUTEN_BASES
+        kind = KIND_HANDAKUTEN
+
+    if base not in allowed_bases:
+        raise UnsupportedWabunCharacter(
+            character, start, end, "dakuten/handakuten combination is not supported"
+        )
+
+    spacing_mark = COMBINING_TO_SPACING_MARK[combining_mark]
+    if base not in supported or spacing_mark not in supported:
+        raise UnsupportedWabunCharacter(
+            character, start, end, "normalized kana or diacritic is absent from the code table"
+        )
+    return (base, spacing_mark)
+
+
+def normalize_wabun_text(text, catalog=WABUN_LEGAL_CATALOG):
+    """Normalize Japanese text and produce table-backed physical send tokens.
+
+    Hiragana is converted to katakana; supported small kana are expanded to
+    their large forms. Voiced kana are represented for transmission as a base
+    kana followed by the independent dakuten/handakuten token. The original
+    string and original code-point spans are retained.
+    """
+    if not isinstance(text, str):
+        raise TypeError("text must be str")
+    supported = _catalog_values(catalog)
+
+    normalized_parts = []
+    send_tokens = []
+    source_spans = []
+    index = 0
+
+    while index < len(text):
+        character = text[index]
+
+        if character in UNSUPPORTED_HIRAGANA:
+            raise UnsupportedWabunCharacter(
+                character, index, index + 1, "explicitly unsupported kana"
+            )
+
+        if character in ("\u3099", "\u309a"):
+            raise UnsupportedWabunCharacter(
+                character, index, index + 1, "combining mark has no preceding base kana"
+            )
+
+        if index + 1 < len(text) and text[index + 1] in ("\u3099", "\u309a"):
+            end = index + 2
+            combined = unicodedata.normalize("NFC", character + text[index + 1])
+            if len(combined) != 1:
+                raise UnsupportedWabunCharacter(
+                    text[index:end], index, end, "combining mark cannot be normalized with this base"
+                )
+            if combined in UNSUPPORTED_HIRAGANA:
+                raise UnsupportedWabunCharacter(
+                    text[index:end], index, end, "explicitly unsupported kana"
+                )
+            normalized_character = _to_katakana(combined)
+            tokens = _normalize_voiced_kana(
+                normalized_character, index, end, supported
+            )
+            normalized_parts.append(normalized_character)
+            send_tokens.extend(tokens)
+            source_spans.extend(((index, end), (index, end)))
+            index = end
+            continue
+
+        if text.startswith("“”", index):
+            token = "“”"
+            if token not in supported:
+                raise UnsupportedWabunCharacter(
+                    token, index, index + 2, "symbol is absent from the code table"
+                )
+            normalized_parts.append(token)
+            send_tokens.append(token)
+            source_spans.append((index, index + 2))
+            index += 2
+            continue
+
+        normalized_character = _to_katakana(character)
+        normalized_character = SMALL_KANA_TO_LARGE.get(
+            normalized_character, normalized_character
+        )
+
+        if normalized_character == " ":
+            tokens = (" ",)
+        else:
+            decomposed = unicodedata.normalize("NFD", normalized_character)
+            if len(decomposed) == 2 and decomposed[1] in COMBINING_TO_SPACING_MARK:
+                tokens = _normalize_voiced_kana(
+                    normalized_character, index, index + 1, supported
+                )
+            elif normalized_character in supported:
+                tokens = (normalized_character,)
+            else:
+                raise UnsupportedWabunCharacter(
+                    character, index, index + 1,
+                    "normalized character is absent from the selected code table",
+                )
+
+        normalized_parts.append(normalized_character)
+        send_tokens.extend(tokens)
+        source_spans.extend(
+            ((index, index + 1),) * len(tokens)
+        )
+        index += 1
+
+    return NormalizedWabunText(
+        original_text=text,
+        normalized_text="".join(normalized_parts),
+        send_tokens=tuple(send_tokens),
+        source_spans=tuple(source_spans),
+    )
