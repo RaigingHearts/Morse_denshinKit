@@ -23,7 +23,6 @@ from morse_catalog import (
     PROFILE_JP_LEGAL,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
-    STATUS_UNKNOWN,
 )
 from morse_decoder_catalog import build_receiver_catalog
 from morse_decoder_core import CandidateFragment, MorseDecoderCore
@@ -152,7 +151,15 @@ class MorseDecoderApp(tk.Tk):
         for column, heading, width in headings:
             self.candidate_tree.heading(column, text=heading)
             self.candidate_tree.column(column, width=width, stretch=(column == "candidates"))
-        self.candidate_tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        self.candidate_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.candidate_scrollbar = ttk.Scrollbar(
+            candidate_frame, orient=tk.VERTICAL,
+            command=self.candidate_tree.yview
+        )
+        self.candidate_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.candidate_tree.configure(
+            yscrollcommand=self.candidate_scrollbar.set
+        )
         self.candidate_tree.bind(
             "<<TreeviewSelect>>", self.on_candidate_row_selected
         )
@@ -650,6 +657,7 @@ class MorseDecoderApp(tk.Tk):
             if "input_device_combobox" in self.__dict__:
                 self.input_device_combobox.config(state=tk.DISABLED)
                 self.refresh_input_devices_button.config(state=tk.DISABLED)
+            self.receive_mode_combobox.config(state=tk.DISABLED)
             return
         self.destroy()
 
