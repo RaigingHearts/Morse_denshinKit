@@ -164,7 +164,7 @@ class MorseDecoderCore:
             return None, timing_changed
         decoded = self._decode_sequence(sequence)
         # A line-ending prosign already carries its own boundary.
-        if boundary == "WORD" and decoded != "\\n":
+        if boundary == "WORD" and decoded != "\n":
             decoded += " "
         return decoded, timing_changed
 
