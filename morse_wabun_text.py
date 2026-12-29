@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from typing import Tuple
 
 from morse_catalog import (
+    KIND_DAKUTEN,
+    KIND_HANDAKUTEN,
     NAMESPACE_WABUN,
     PROFILE_INHERITS,
     PROFILE_JP_LEGAL,
