@@ -5,7 +5,7 @@ from morse_decoder_codes import RECEIVER_ONLY_MAPPINGS
 from morse_catalog import (
     KIND_CHARACTER, KIND_DAKUTEN, KIND_HANDAKUTEN, KIND_NUMBER, KIND_SYMBOL,
     NAMESPACE_INTERNATIONAL, NAMESPACE_RECEIVER_ONLY, NAMESPACE_WABUN,
-    PROFILE_JP_LEGAL, STATUS_AMBIGUOUS,
+    PROFILE_AMATEUR_JOINED, PROFILE_JP_LEGAL, STATUS_AMBIGUOUS,
     MorseCatalog, MorseEntry,
 )
 from morse_wabun_legal import (
@@ -42,6 +42,14 @@ class WabunLegalCatalogTests(unittest.TestCase):
             with self.subTest(value=value):
                 candidates = WABUN_LEGAL_CATALOG.candidates_for(code)
                 self.assertIn(value, [entry.value for entry in candidates])
+
+    def test_amateur_joined_profile_inherits_legal_wabun_entries(self):
+        result = WABUN_LEGAL_CATALOG.resolve(
+            ".-", active_namespaces=("WABUN",),
+            active_profile=PROFILE_AMATEUR_JOINED,
+        )
+        self.assertEqual(result.status, "CONFIRMED")
+        self.assertEqual([entry.value for entry in result.filtered_candidates], ["イ"])
 
     def test_dakuten_and_handakuten_are_independent_physical_entries(self):
         dakuten = WABUN_LEGAL_CATALOG.candidates_for("..")
