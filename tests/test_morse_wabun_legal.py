@@ -84,7 +84,19 @@ class WabunLegalCatalogTests(unittest.TestCase):
             ("-.--.", ("(", "ル")),
             ("-.--.-", (")", "（")),
             (".-..-.", ("）", "“”")),
+            ("-..-.", ("/", "モ", "／")),
+            ("-..-", ("X", "マ", "×")),
+            ("--.", ("G", "リ")),
+            ("..", ("I", "゛")),
+            ("-----", ("0", "〇")),
+            (".--.-.", ("@", "＠")),
         )
+        for digit, code in zip("1234567890", (
+            ".----", "..---", "...--", "....-", ".....",
+            "-....", "--...", "---..", "----.", "-----",
+        )):
+            checks += ((code, (digit, "一二三四五六七八九〇"[int(digit) - 1]
+                               if digit != "0" else "〇")),)
         for code, expected_values in checks:
             with self.subTest(code=code):
                 result = combined.resolve(code)
