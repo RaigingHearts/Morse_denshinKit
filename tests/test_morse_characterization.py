@@ -267,7 +267,7 @@ class SharedMorseModelTests(unittest.TestCase):
         )
         self.assertEqual(
             self.model.encode_playback_sequence("A[AA]B"),
-            self.model.encode_playback_sequence("A\\nB"),
+            self.model.encode_playback_sequence("A\nB"),
         )
 
     def test_encode_playback_sequence_rejects_unsupported_text(self):
