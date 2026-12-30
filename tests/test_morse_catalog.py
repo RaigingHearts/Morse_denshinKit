@@ -76,7 +76,7 @@ class MorseCatalogTests(unittest.TestCase):
     def test_physical_sequence_and_interpreted_text_are_separate(self):
         trace = self.catalog.trace(
             (".-", ".."), active_namespaces=(NAMESPACE_WABUN,),
-            active_profile=PROFILE_JP_LEGAL,
+            active_profile=PROFILE_AMATEUR_JOINED,
         )
         self.assertIsInstance(trace, PhysicalDecodeTrace)
         self.assertEqual(trace.physical_code_sequence, (".-", ".."))
