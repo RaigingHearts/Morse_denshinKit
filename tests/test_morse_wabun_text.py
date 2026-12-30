@@ -123,13 +123,12 @@ class WabunTextNormalizationTests(unittest.TestCase):
         self.assertEqual(result.normalized_text, "ー、」 （）")
         self.assertEqual(result.send_tokens, ("ー", "、", "」", " ", "（", "）"))
 
-    def test_double_quote_symbol_is_one_token(self):
-        result = normalize_wabun_text("“”")
-        self.assertEqual(result.send_tokens, ("“”",))
-        self.assertEqual(result.source_spans, ((0, 2),))
+    def test_double_quote_pair_is_not_in_the_amateur_wabun_table(self):
+        with self.assertRaises(UnsupportedWabunCharacter):
+            normalize_wabun_text("“”")
 
     def test_unsupported_symbols_and_fullwidth_space_are_not_nfkc_converted(self):
-        for value in ("＠", "Ａ", "　"):
+        for value in ("＠", "Ａ", "　", "“”"):
             with self.subTest(value=value):
                 with self.assertRaises(UnsupportedWabunCharacter):
                     normalize_wabun_text(value)
