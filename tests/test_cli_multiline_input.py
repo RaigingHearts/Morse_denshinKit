@@ -95,7 +95,7 @@ class CliInputTests(unittest.TestCase):
 
         error_output = stderr.getvalue()
         self.assertTrue(error_output.endswith("\n"))
-        self.assertFalse(error_output.endswith("\\\\n"))
+        self.assertFalse(error_output.endswith("\\n"))
 
 
 if __name__ == "__main__":
