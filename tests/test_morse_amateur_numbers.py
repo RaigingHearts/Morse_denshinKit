@@ -2,7 +2,11 @@ import unittest
 
 from morse_catalog import (
     KIND_NUMBER,
-    NAMESPACE_INTERNATIONAL,
+    NAMESPACE_AMATEUR_NUMERIC,
+    NAMESPACE_APPLICATION_CONTROL,
+    NAMESPACE_PROSIGN,
+    NAMESPACE_RECEIVER_ONLY,
+    NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
     PROFILE_AMATEUR_NUMERIC,
     PROFILE_JP_LEGAL,
@@ -26,7 +30,7 @@ class AmateurNumericCatalogTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(entry.value, value)
                 self.assertEqual(entry.kind, KIND_NUMBER)
-                self.assertEqual(entry.namespace, NAMESPACE_INTERNATIONAL)
+                self.assertEqual(entry.namespace, NAMESPACE_AMATEUR_NUMERIC)
                 self.assertEqual(entry.profile_ids, (PROFILE_AMATEUR_NUMERIC,))
                 self.assertEqual(len(entry.source_refs), 4)
                 self.assertTrue(all(ref.verification_status == "confirmed"
@@ -62,21 +66,37 @@ class AmateurNumericCatalogTests(unittest.TestCase):
 
     def test_receiver_keeps_kanji_and_arabic_candidates_separate(self):
         catalog = build_receiver_catalog()
+        # Match the GUI's actual amateur-joined receive namespace set.
+        active_namespaces = (
+            NAMESPACE_WABUN,
+            NAMESPACE_APPLICATION_CONTROL,
+            NAMESPACE_AMATEUR_NUMERIC,
+            NAMESPACE_PROSIGN,
+            NAMESPACE_RECEIVER_ONLY,
+        )
         result = catalog.resolve(
             ".----",
-            active_namespaces=(NAMESPACE_INTERNATIONAL,),
+            active_namespaces=active_namespaces,
             active_profile=PROFILE_AMATEUR_JOINED,
         )
         self.assertEqual(
-            [entry.value for entry in result.filtered_candidates], ["1", "１"]
+            {entry.value for entry in result.filtered_candidates},
+            {"一", "1", "１"},
         )
+        self.assertEqual(
+            {entry.namespace for entry in result.filtered_candidates},
+            {NAMESPACE_WABUN, NAMESPACE_AMATEUR_NUMERIC},
+        )
+        self.assertNotIn(NAMESPACE_INTERNATIONAL, active_namespaces)
 
-        wabun = catalog.resolve(
-            ".----",
+        international_letter = catalog.resolve(
+            ".-",
+            active_namespaces=active_namespaces,
             active_profile=PROFILE_AMATEUR_JOINED,
         )
-        self.assertIn("一", [entry.value for entry in wabun.filtered_candidates])
-        self.assertIn("1", [entry.value for entry in wabun.filtered_candidates])
+        self.assertNotIn(
+            "A", [entry.value for entry in international_letter.filtered_candidates]
+        )
 
 
 if __name__ == "__main__":
