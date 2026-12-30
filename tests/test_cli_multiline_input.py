@@ -86,12 +86,13 @@ class CliInputTests(unittest.TestCase):
         with mock.patch.object(cli.sys, "argv", ["main.py"]):
             with mock.patch.object(cli.sys, "stdout", stdout):
                 with mock.patch.object(cli.sys, "stderr", stderr):
-                    with mock.patch.object(
-                        cli,
-                        "interruptible_input",
-                        side_effect=["🙂", KeyboardInterrupt],
-                    ):
-                        cli.main()
+                    with mock.patch.object(cli, "validate_audio_settings"):
+                        with mock.patch.object(
+                            cli,
+                            "interruptible_input",
+                            side_effect=["🙂", KeyboardInterrupt],
+                        ):
+                            cli.main()
 
         error_output = stderr.getvalue()
         self.assertTrue(error_output.endswith("\n"))
