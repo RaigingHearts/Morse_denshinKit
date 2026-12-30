@@ -1,0 +1,65 @@
+"""Amateur Wabun operation tokens, kept separate from the legal character table.
+
+The token meanings and physical sequences are documented in
+docs/amateur-wabun-conventions.md. These entries are available only in the
+AMATEUR_JOINED profile and are not legal-table character mappings.
+"""
+
+from morse_catalog import (
+    KIND_CONTROL,
+    NAMESPACE_APPLICATION_CONTROL,
+    PROFILE_AMATEUR_JOINED,
+    MorseCatalog,
+    MorseEntry,
+    SourceRef,
+)
+from morse_wabun_legal import WABUN_LEGAL_ENTRIES
+
+
+AMATEUR_WABUN_SOURCE_ID = "A1_CLUB_WABUN_OPERATION_CONVENTIONS"
+AMATEUR_WABUN_SOURCE_URL = "https://a1club.org/info/wabun/rensyu.html"
+AMATEUR_WABUN_FAQ_SOURCE_ID = "A1_CLUB_FAQ_HORE_RATA"
+AMATEUR_WABUN_FAQ_SOURCE_URL = "https://www.a1club.org/faq/faq-22.htm"
+
+
+def _control_entry(entry_id, value, code, locator, source_id, table):
+    return MorseEntry(
+        entry_id=entry_id,
+        code=code,
+        value=value,
+        namespace=NAMESPACE_APPLICATION_CONTROL,
+        kind=KIND_CONTROL,
+        profile_ids=(PROFILE_AMATEUR_JOINED,),
+        source_refs=(
+            SourceRef(
+                source_id=source_id,
+                table=table,
+                locator=locator,
+                verification_status="confirmed",
+            ),
+        ),
+    )
+
+
+AMATEUR_WABUN_CONTROL_ENTRIES = (
+    _control_entry(
+        "amateur-wabun:control:hore",
+        "[ホレ]",
+        "-..---",
+        "「ホレとラタ」／ホレの符号",
+        AMATEUR_WABUN_FAQ_SOURCE_ID,
+        "アマチュア和文電信の運用符号",
+    ),
+    _control_entry(
+        "amateur-wabun:control:rata",
+        "[ラタ]",
+        "...-.",
+        "「ホレとラタ」／ラタの符号",
+        AMATEUR_WABUN_FAQ_SOURCE_ID,
+        "アマチュア和文電信の運用符号",
+    ),
+)
+
+AMATEUR_WABUN_CATALOG = MorseCatalog(
+    WABUN_LEGAL_ENTRIES + AMATEUR_WABUN_CONTROL_ENTRIES
+)
