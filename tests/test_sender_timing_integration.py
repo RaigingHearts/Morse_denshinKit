@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 from morse_timing import LETTER_SEPARATOR, build_playback_events
-from morse_encoding import MODE_WABUN_LEGAL
+from morse_encoding import MODE_WABUN_LEGAL, MODE_WABUN_AMATEUR_JOINED
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +78,19 @@ class SenderTimingIntegrationTests(unittest.TestCase):
             ".-.." + LETTER_SEPARATOR + ".." + LETTER_SEPARATOR
             + "-..." + LETTER_SEPARATOR + "..--.",
         )
+        self.assertEqual(
+            build_playback_events(cli_sequence),
+            build_playback_events(gui_sequence),
+        )
+
+    def test_cli_and_gui_encode_amateur_wabun_controls_identically(self):
+        message = "[ホレ][ラタ]"
+        cli_sequence = self.cli.morse(message, MODE_WABUN_AMATEUR_JOINED)
+        gui_sequence = self.gui.morse(message, MODE_WABUN_AMATEUR_JOINED)
+
+        expected = "-..---" + LETTER_SEPARATOR + "...-."
+        self.assertEqual(cli_sequence, expected)
+        self.assertEqual(gui_sequence, expected)
         self.assertEqual(
             build_playback_events(cli_sequence),
             build_playback_events(gui_sequence),
