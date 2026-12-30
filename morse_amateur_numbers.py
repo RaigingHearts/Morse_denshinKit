@@ -7,7 +7,7 @@ numeral forms are defined here.
 
 from morse_catalog import (
     KIND_NUMBER,
-    NAMESPACE_INTERNATIONAL,
+    NAMESPACE_AMATEUR_NUMERIC,
     PROFILE_AMATEUR_NUMERIC,
     MorseEntry,
     SourceRef,
@@ -61,7 +61,7 @@ def _entry(value, code):
         entry_id="international:amateur-numeric:{}".format(value),
         code=code,
         value=value,
-        namespace=NAMESPACE_INTERNATIONAL,
+        namespace=NAMESPACE_AMATEUR_NUMERIC,
         kind=KIND_NUMBER,
         profile_ids=(PROFILE_AMATEUR_NUMERIC,),
         source_refs=AMATEUR_NUMERIC_SOURCE_REFS,
