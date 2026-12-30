@@ -23,11 +23,14 @@ KIND_HANDAKUTEN = "HANDAKUTEN"
 KIND_CONTROL = "CONTROL"
 
 PROFILE_JP_LEGAL = "JP_LEGAL"
+PROFILE_AMATEUR_NUMERIC = "AMATEUR_NUMERIC"
 PROFILE_AMATEUR_JOINED = "AMATEUR_JOINED"
 
-# Amateur joined operation builds on the legal Wabun baseline.
+# The joined operating profile composes two independent data families:
+# the legal Wabun table and the commonly published ordinary numeral table.
 PROFILE_INHERITS = {
-    PROFILE_AMATEUR_JOINED: (PROFILE_JP_LEGAL,),
+    PROFILE_AMATEUR_NUMERIC: (),
+    PROFILE_AMATEUR_JOINED: (PROFILE_JP_LEGAL, PROFILE_AMATEUR_NUMERIC),
 }
 
 STATUS_CONFIRMED = "CONFIRMED"

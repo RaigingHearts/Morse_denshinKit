@@ -1,4 +1,4 @@
-"""Amateur Wabun operation tokens, kept separate from the legal character table.
+"""Amateur Wabun data families, kept separate from the legal character table.
 
 The token meanings and physical sequences are documented in
 docs/amateur-wabun-conventions.md. These entries are available only in the
@@ -15,6 +15,7 @@ from morse_catalog import (
 )
 from morse_wabun_legal import WABUN_LEGAL_ENTRIES
 from morse_wabun_extensions import WABUN_REFERENCE_EXTENSION_ENTRIES
+from morse_amateur_numbers import AMATEUR_NUMERIC_ENTRIES
 
 
 AMATEUR_WABUN_SOURCE_ID = "A1_CLUB_WABUN_OPERATION_CONVENTIONS"
@@ -70,4 +71,5 @@ AMATEUR_WABUN_CONTROL_ENTRIES = (
 AMATEUR_WABUN_CATALOG = MorseCatalog(
     WABUN_LEGAL_ENTRIES + WABUN_REFERENCE_EXTENSION_ENTRIES
     + AMATEUR_WABUN_CONTROL_ENTRIES
+    + AMATEUR_NUMERIC_ENTRIES
 )

@@ -12,10 +12,13 @@ from typing import Tuple
 from morse_catalog import (
     KIND_DAKUTEN,
     KIND_HANDAKUTEN,
+    KIND_NUMBER,
     NAMESPACE_APPLICATION_CONTROL,
+    NAMESPACE_INTERNATIONAL,
     NAMESPACE_WABUN,
     PROFILE_INHERITS,
     PROFILE_AMATEUR_JOINED,
+    PROFILE_AMATEUR_NUMERIC,
     PROFILE_JP_LEGAL,
     MorseCatalog,
 )
@@ -26,7 +29,6 @@ from morse_timing import LETTER_SEPARATOR
 
 UNSUPPORTED_HIRAGANA = frozenset(("ゔ", "ゕ", "ゖ"))
 
-ARABIC_DIGIT_TO_NUMBER_ENTRY = dict(zip("0123456789０１２３４５６７８９", "〇一二三四五六七八九〇一二三四五六七八九"))
 
 SMALL_KANA_TO_LARGE = {
     "ァ": "ア",
@@ -147,7 +149,7 @@ def _catalog_for_profile(catalog, active_profile):
         if not isinstance(catalog, MorseCatalog):
             raise TypeError("catalog must be a MorseCatalog")
         return catalog
-    if active_profile == PROFILE_AMATEUR_JOINED:
+    if active_profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_NUMERIC):
         return AMATEUR_WABUN_CATALOG
     return WABUN_LEGAL_CATALOG
 
@@ -250,8 +252,8 @@ def normalize_wabun_text(
         if normalized_character == " ":
             tokens = (" ",)
         elif normalized_character in "0123456789０１２３４５６７８９":
-            # Keep Arabic digits as entered. Encoding maps their numeric value
-            # to the corresponding KIND_NUMBER entry without rewriting text.
+            # Preserve the exact digit token. Its direct catalog entry is
+            # supplied by the independent ordinary-numeral profile.
             tokens = (normalized_character,)
         else:
             decomposed = unicodedata.normalize("NFD", normalized_character)
@@ -310,7 +312,8 @@ def encode_wabun_text(
     by_value = {}
     for entry in catalog.entries:
         if entry.namespace not in (NAMESPACE_WABUN, NAMESPACE_APPLICATION_CONTROL):
-            continue
+            if not (entry.namespace == NAMESPACE_INTERNATIONAL and entry.kind == KIND_NUMBER):
+                continue
         if (
             applicable_profiles is not None
             and entry.profile_ids
@@ -330,8 +333,7 @@ def encode_wabun_text(
         if token == " ":
             code_sequence.append(" ")
             continue
-        catalog_value = ARABIC_DIGIT_TO_NUMBER_ENTRY.get(token, token)
-        candidates = by_value.get(catalog_value, ())
+        candidates = by_value.get(token, ())
         if not candidates:
             raise UnsupportedWabunCharacter(
                 token, span[0], span[1],
