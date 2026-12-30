@@ -52,6 +52,9 @@ class FakeWidget:
     def see(self, index):
         self.see_calls.append(index)
 
+    def get(self, start, end):
+        return "".join(text for _, text in self.insert_calls)
+
 
 class FakeEvent:
     def __init__(self):
@@ -130,10 +133,12 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         final_fragment = object()
         app.decoder_core.flush_candidates.return_value = final_fragment
         app._render_candidate_fragment = mock.Mock()
+        app.candidate_records = {}
         app.text_area = FakeWidget()
         app.start_button = FakeWidget()
         app.stop_button = FakeWidget()
         app.receive_mode_combobox = FakeWidget()
+        app.clear_received_data_button = FakeWidget()
         app.update_status_label = mock.Mock()
 
         app._finish_decoding()
@@ -150,6 +155,10 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         self.assertEqual(app.start_button.config_calls[-1]["state"], self.module.tk.NORMAL)
         self.assertEqual(app.stop_button.config_calls[-1]["state"], self.module.tk.DISABLED)
         self.assertEqual(app.receive_mode_combobox.config_calls[-1]["state"], "readonly")
+        self.assertEqual(
+            app.clear_received_data_button.config_calls[-1]["state"],
+            self.module.tk.NORMAL,
+        )
         app.decoder_core.flush_candidates.assert_called_once_with()
 
     def test_close_during_decode_defers_destroy_until_worker_finishes(self):
