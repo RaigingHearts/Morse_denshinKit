@@ -192,7 +192,7 @@ class WabunTextNormalizationTests(unittest.TestCase):
         )
 
         for profile in profiles:
-            for ending in ("\\n", "\\r\\n", "\\r"):
+            for ending in ("\n", "\r\n", "\r"):
                 with self.subTest(profile=profile, ending=repr(ending)):
                     text = "カ" + ending + "ハ"
                     normalized = normalize_wabun_text(text, active_profile=profile)
@@ -226,11 +226,11 @@ class WabunTextNormalizationTests(unittest.TestCase):
             + LETTER_SEPARATOR + "-..."
         )
         self.assertEqual(
-            encode_wabun_playback_sequence("カ\\n\\nハ"),
+            encode_wabun_playback_sequence("カ\n\nハ"),
             expected,
         )
         self.assertEqual(
-            encode_wabun_playback_sequence("カ\\r\\n\\rハ"),
+            encode_wabun_playback_sequence("カ\r\n\rハ"),
             expected,
         )
 
@@ -240,15 +240,15 @@ class WabunTextNormalizationTests(unittest.TestCase):
             + LETTER_SEPARATOR + "-..."
         )
         self.assertEqual(
-            encode_wabun_playback_sequence("  カ \\n \\t ハ  "),
+            encode_wabun_playback_sequence("  カ \n \t ハ  "),
             expected,
         )
 
     def test_empty_and_trailing_line_endings_keep_their_boundary_semantics(self):
         self.assertEqual(encode_wabun_playback_sequence(""), "")
-        self.assertEqual(encode_wabun_playback_sequence("\\n"), AA_PROSIGN)
+        self.assertEqual(encode_wabun_playback_sequence("\n"), AA_PROSIGN)
         self.assertEqual(
-            encode_wabun_playback_sequence("カ\\n"),
+            encode_wabun_playback_sequence("カ\n"),
             ".-.." + LETTER_SEPARATOR + AA_PROSIGN,
         )
 

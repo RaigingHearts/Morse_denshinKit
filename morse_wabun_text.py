@@ -176,9 +176,9 @@ def normalize_wabun_text(
     while index < len(text):
         character = text[index]
 
-        if character in ("\\r", "\\n"):
+        if character in ("\r", "\n"):
             end_index = index + 1
-            if character == "\\r" and end_index < len(text) and text[end_index] == "\\n":
+            if character == "\r" and end_index < len(text) and text[end_index] == "\n":
                 end_index += 1
             normalized_parts.append(text[index:end_index])
             send_tokens.append(LINE_END_MARKER)
