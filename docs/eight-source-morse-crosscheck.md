@@ -18,14 +18,40 @@
 | CQ73 | https://cq73.app/reference/japanese | 和文48字、濁点・半濁点・長音を掲載する和文チャート。今回確認できたページ範囲では、記号・数字の一覧は対象外。 |
 | MorseBeep | https://www.morsebeep.online/ja/wabun/ | 和文48字、濁点・半濁点・長音、記号、ホレ・ラタを掲載。小書き仮名は独立符号ではなく大書き仮名として扱う説明がある。 |
 | Potamo | https://potamo.net/morse | 和文48字、記号、通常数字、和文数字略体を掲載。和文表を無線局運用規則別表第一号として説明。 |
-| A1 CLUB / CW HANDBOOK 2024 | https://a1club.org/wabun/wabun.html ／ https://a1club.org/info/CWHANDBOOK2024.pdf | アマチュア無線クラブの和文表と、CW運用・略号・和文符号を扱うハンドブック。通常数字の追加照合にはA1 CLUB「Invitation to CW」(https://a1club.org/info/Invitation_to_CW.pdf)も参照。 |
+| A1 CLUB Web 2024 | https://a1club.org/wabun/wabun.html ／ https://a1club.org/info/CWHANDBOOK2024.pdf | アマチュア無線クラブの和文表と、CW運用・略号・和文符号を扱うハンドブック。通常数字の追加照合にはA1 CLUB「Invitation to CW」(https://a1club.org/info/Invitation_to_CW.pdf)も参照。 |
 | Morse Code Works | https://morsecodeworks.com/ja/ | 和文48字、記号、欧文・通常数字を掲載。現行ページは和文表の根拠として無線局運用規則を挙げる。小書き仮名は大書き仮名へ正規化する。 |
+
+### 追加資料: A1 CLUB「CW HANDBOOK 2024」C3
+
+元の8資料一覧ではA1 CLUBとCW HANDBOOK 2024を同じ資料群として扱っていたが、ウェブ版とPDFの表は同一ではないため、照合表ではA1 CLUBウェブ版を8資料の1つとして分離し、PDFを追加資料として扱う。
+
+PDF: https://a1club.org/info/CWHANDBOOK2024.pdf#page=95
+
+C3表の抽出テキストでは、A1 CLUBウェブ版と次の不一致が見られる。
+
+| 文字・記号 | A1 CLUBウェブ版 | CW HANDBOOK 2024 C3 | 備考 |
+|---|---|---|---|
+| ル | `-.--.` | `-.--` | 符号長も異なる |
+| ユ | `-..--` | `-.--.` | 異なる |
+| ヤ | `.--` | `..-` | 異なる |
+| マ | `-..-` | `--.-` | 異なる |
+| エ | `-.---` | `.---.` | 異なる |
+| キ | `-.-..` | `.-.-.` と `.-...` | C3抽出表に重複行 |
+| ヱ | `.--..` | `.--.-` | 異なる |
+| モ | `-..-.` | `-.-.-` | 異なる |
+| ン | `.-.-.` | `.-.-.-` | 異なる |
+| ー | `.--.-` | `.-.-.` | 異なる |
+| 、 | `.-.-.-` | `.-.-.-` | 一致 |
+| 段落 | `.-.-..` | `.-.-..` | 一致 |
+| 。 | 和文表に独立項目なし | `.-.-.-` の行の欧文欄に表示 | 和文句点の割当てとは断定しない |
+
+C3表の括弧行はPDF抽出テキストで改行を含むため、個々の括弧符号を確定値として転記しない。PDFの表全体をA1 CLUBウェブ版の代替データとして採用しない。現行ランタイムの48字は引き続きA1 CLUBウェブ版から転記する。
 
 ## 和文基本48字の全行照合
 
 各列は各資料に掲載された符号値である。8資料で48行すべての値が一致した。値を省略せず、資料ごとに記録する。
 
-| 和文 | 符号 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB / CW HANDBOOK | Morse Code Works |
+| 和文 | 符号 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB Web | Morse Code Works |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | イ | `.-` | `.-` | `.-` | `.-` | `.-` | `.-` | `.-` | `.-` | `.-` |
 | ロ | `.-.-` | `.-.-` | `.-.-` | `.-.-` | `.-.-` | `.-.-` | `.-.-` | `.-.-` | `.-.-` |
@@ -102,7 +128,7 @@
 
 TaiLexiは法令別表の欧文数字欄、ROBERIN、WeAnki、A1 CLUB「Invitation to CW」、Morse Code Worksは数字表を掲載する。Potamoは通常数字が和文・欧文共通であることを説明する。CQ73とMorseBeepの対象ページは通常数字表の比較対象ではない。
 
-| 数字 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB / CW HANDBOOK | Morse Code Works |
+| 数字 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB Web | Morse Code Works |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | 0 | `-----` | `-----` | `-----` | — | — | 欧文と同一 | `-----` | `-----` |
 | 1 | `.----` | `.----` | `.----` | — | — | 欧文と同一 | `.----` | `.----` |
@@ -119,7 +145,7 @@ TaiLexiは法令別表の欧文数字欄、ROBERIN、WeAnki、A1 CLUB「Invitati
 
 TaiLexi、ROBERIN、WeAnki、Potamo、A1 CLUB資料、Morse Code WorksはA〜Zの表を掲載し、掲載値は一致した。CQ73とMorseBeepの対象ページは和文チャートであり、欧文A〜Zの一覧表は対象ページにない。
 
-| 文字 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB / CW HANDBOOK | Morse Code Works |
+| 文字 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB Web | Morse Code Works |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | A | `.-` | `.-` | `.-` | — | — | `.-` | `.-` | `.-` |
 | B | `-...` | `-...` | `-...` | — | — | `-...` | `-...` | `-...` |
@@ -172,7 +198,7 @@ TaiLexi、ROBERIN、WeAnki、Potamo、A1 CLUB資料、Morse Code WorksはA〜Z�
 
 TaiLexiの法令別表とPotamoに略体数字表があり、10行の値は一致する。その他6資料の対象ページには略体数字表がない。TaiLexiとPotamoは法令表由来であり、実装で採用したアマチュア向け独立根拠2資料（JO1NDG、Suzuki）とは分けて記録する。
 
-| 文字 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB / CW HANDBOOK | Morse Code Works |
+| 文字 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB Web | Morse Code Works |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | 0 | `-` | — | — | — | — | `-` | — | — |
 | 1 | `.-` | — | — | — | — | `.-` | — | — |
@@ -189,7 +215,7 @@ TaiLexiの法令別表とPotamoに略体数字表があり、10行の値は一�
 
 ## 記号・句読点の照合
 
-| 項目 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB / CW HANDBOOK | Morse Code Works |
+| 項目 | TaiLexi | ROBERIN | WeAnki | CQ73 | MorseBeep | Potamo | A1 CLUB Web | Morse Code Works |
 |---|---|---|---|---|---|---|---|---|
 | 長音 `ー` | `.--.-` | `.--.-` | — | 掲載あり（値未取得） | `.--.-` | `.--.-` | `.--.-` | `.--.-` |
 | 区切点 `、` | `.-.-.-` | `.-.-.-` | — | — | `.-.-.-` | `.-.-.-` | `.-.-.-` | `.-.-.-` |
