@@ -52,6 +52,12 @@ class FakeTree:
     def selection(self):
         return self.selected
 
+    def get_children(self):
+        return tuple(self.rows)
+
+    def delete(self, iid):
+        self.rows.pop(iid, None)
+
     def set(self, iid, column, value):
         self.rows[iid][column] = value
 
@@ -120,6 +126,12 @@ class CandidateSelectionUiTests(unittest.TestCase):
         app.candidate_listbox = FakeListbox()
         app.candidate_confirm_button = FakeButton()
         app.result_area = FakeText()
+        app.text_area = FakeText()
+        app.clear_received_data_button = FakeButton()
+        app.status_label = FakeButton()
+        app.is_decoding = False
+        app.audio_thread = None
+        app.decoder_core = mock.Mock()
         app.receive_mode_variable = FakeVariable("和文（アマチュア連接）")
         app.clipboard_clear = mock.Mock()
         app.clipboard_append = mock.Mock()
@@ -192,8 +204,11 @@ class CandidateSelectionUiTests(unittest.TestCase):
         self.assertIn("受信モード: 和文（アマチュア連接）", exported)
         self.assertIn("受信符号: -.--.", exported)
         self.assertIn("境界: CHARACTER", exported)
-        self.assertIn("表示候補（モード等で絞り込んだ候補）", exported)
-        self.assertIn("全候補（絞り込み前）", exported)
+        self.assertIn("## 受信符号・境界・判定", exported)
+        self.assertIn("| No. | 受信符号 | 境界 |", exported)
+        self.assertIn("## 候補データ", exported)
+        self.assertIn("| 1 | 表示候補 | -.--. |", exported)
+        self.assertIn("| 1 | 全候補 | -.--. |", exported)
         self.assertIn("entry_id: receiver-only:left-parenthesis", exported)
         self.assertIn("entry_id: wabun:ru", exported)
         self.assertIn("namespace: RECEIVER_ONLY", exported)
@@ -212,11 +227,53 @@ class CandidateSelectionUiTests(unittest.TestCase):
 
         app.clipboard_clear.assert_called_once_with()
         copied = app.clipboard_append.call_args[0][0]
-        self.assertIn("受信符号: -.--.", copied)
-        self.assertIn("entry_id: wabun:ru", copied)
+        self.assertIn("| 1 | -.--. | CHARACTER |", copied)
+        self.assertIn("| 1 | 全候補 | -.--. |", copied)
+        self.assertIn("wabun:ru", copied)
         self.assertIn("〔未選択:-.--.〕", copied)
         app.update.assert_called_once_with()
         showinfo.assert_called_once()
+
+    def test_clear_received_data_clears_all_receive_state_after_confirmation(self):
+        app = self.make_app()
+        fragment, latin, wabun = self.make_fragment()
+        app._render_candidate_fragment(fragment)
+        app.text_area.value = "受信ログ"
+        app.result_area.value = "〔未選択:-.--.〕"
+
+        with mock.patch.object(self.module.messagebox, "askyesno", return_value=True):
+            app.clear_received_data()
+
+        self.assertEqual(app.candidate_records, {})
+        self.assertEqual(app.candidate_tree.rows, {})
+        self.assertEqual(app.candidate_listbox.items, [])
+        self.assertEqual(app.result_area.value, "")
+        self.assertEqual(app.text_area.value, "")
+        app.decoder_core.reset.assert_called_once_with()
+        self.assertEqual(app.clear_received_data_button.state, self.module.tk.DISABLED)
+
+    def test_clear_received_data_keeps_state_when_confirmation_is_cancelled(self):
+        app = self.make_app()
+        fragment, latin, wabun = self.make_fragment()
+        app._render_candidate_fragment(fragment)
+        app.text_area.value = "受信ログ"
+
+        with mock.patch.object(self.module.messagebox, "askyesno", return_value=False):
+            app.clear_received_data()
+
+        self.assertEqual(len(app.candidate_records), 1)
+        self.assertEqual(app.text_area.value, "受信ログ")
+        app.decoder_core.reset.assert_not_called()
+
+    def test_clear_received_data_is_blocked_while_decoding(self):
+        app = self.make_app()
+        app.is_decoding = True
+
+        with mock.patch.object(self.module.messagebox, "askyesno") as askyesno:
+            app.clear_received_data()
+
+        askyesno.assert_not_called()
+        app.decoder_core.reset.assert_not_called()
 
     def test_uncertain_audio_is_not_marked_as_certain_after_user_selection(self):
         app = self.make_app()
