@@ -274,6 +274,10 @@ class SharedMorseModelTests(unittest.TestCase):
             self.model.encode_playback_sequence("A\nB"),
         )
 
+    def test_unknown_bracketed_control_token_is_rejected(self):
+        with self.assertRaises(self.model.UnsupportedMorseCharacter):
+            self.model.encode_playback_sequence("[UNKNOWN]")
+
     def test_encode_playback_sequence_rejects_unsupported_text(self):
         with self.assertRaises(self.model.UnsupportedMorseCharacter):
             self.model.encode_playback_sequence("SOS @")

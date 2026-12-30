@@ -155,7 +155,7 @@ def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'f:d:lm:')
     except getopt.error as err:
-        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ] [ -m international|amateur-joined ]\n')
+        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ] [ -m international|amateur-joined|wabun-abbreviated-numeric ]\n')
         sys.stderr.write(f'エラー: {err}\n')
         sys.exit(1)
 
