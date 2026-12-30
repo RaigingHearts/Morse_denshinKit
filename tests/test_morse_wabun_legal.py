@@ -91,7 +91,7 @@ class WabunLegalCatalogTests(unittest.TestCase):
             (".-.-.", ("+", "ン", "＋")),
             ("-.--.", ("(", "ル")),
             ("-.--.-", (")", "（")),
-            (".-..-.", ("）", "“”")),
+            # The quotation mark is independently present in both the receiver-only\n            # ITU source and the archival legal table; retain both source entries.\n            (".-..-.", ("“”", "）", "“”")),
             ("-..-.", ("/", "モ", "／")),
             ("-..-", ("X", "マ", "×")),
             ("--.", ("G", "リ")),
