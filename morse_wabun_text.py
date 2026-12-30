@@ -1,8 +1,8 @@
 """Conservative text normalization for the Japanese legal Wabun table.
 
-Only explicitly defined kana normalization is applied. This module does not
-use NFKC and does not invent code assignments for characters absent from the
-selected Wabun catalog.
+Only explicitly defined kana and fullwidth-digit normalization is applied.
+This module does not use NFKC and does not invent code assignments for
+characters absent from the selected Wabun catalog.
 """
 
 import unicodedata
