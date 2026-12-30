@@ -75,6 +75,7 @@ python -m unittest discover -s tests -v
 - `docs/morse-spec.md`: 共有モールス符号、送信タイミング、音声出力、受信解析コアの契約と未解決事項
 - `docs/tk-playback-verification.md`: 送信GUIの自動テストと実機確認の区分
 - `docs/audio-device-verification.md`: 現在のWindows 7環境でのデスクトップ音声→ステレオミキサー経由の送受信確認と、デバイス検証範囲
+- `docs/amateur-wabun-conventions.md`: アマチュア和文電信の[ホレ]・[ラタ]の運用慣例と、法令表から分離したプロファイル設計
 
 ## 制約・未完了事項
 
