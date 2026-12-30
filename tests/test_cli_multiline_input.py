@@ -80,23 +80,30 @@ class CliInputTests(unittest.TestCase):
         )
 
     def test_unsupported_character_error_ends_with_real_newline(self):
-        stdout = io.StringIO()
-        stderr = io.StringIO()
+        scenarios = (
+            (["main.py"], "🙂"),
+            (["main.py", "-m", "amateur-joined"], "漢"),
+        )
 
-        with mock.patch.object(cli.sys, "argv", ["main.py"]):
-            with mock.patch.object(cli.sys, "stdout", stdout):
-                with mock.patch.object(cli.sys, "stderr", stderr):
-                    with mock.patch.object(cli, "validate_audio_settings"):
-                        with mock.patch.object(
-                            cli,
-                            "interruptible_input",
-                            side_effect=["🙂", KeyboardInterrupt],
-                        ):
-                            cli.main()
+        for argv, unsupported in scenarios:
+            stdout = io.StringIO()
+            stderr = io.StringIO()
 
-        error_output = stderr.getvalue()
-        self.assertTrue(error_output.endswith("\n"))
-        self.assertFalse(error_output.endswith("\\n"))
+            with mock.patch.object(cli.sys, "argv", argv):
+                with mock.patch.object(cli.sys, "stdout", stdout):
+                    with mock.patch.object(cli.sys, "stderr", stderr):
+                        with mock.patch.object(cli, "validate_audio_settings"):
+                            with mock.patch.object(
+                                cli,
+                                "interruptible_input",
+                                side_effect=[unsupported, KeyboardInterrupt],
+                            ):
+                                cli.main()
+
+            error_output = stderr.getvalue()
+            self.assertIn(unsupported, error_output)
+            self.assertTrue(error_output.endswith("\n"))
+            self.assertFalse(error_output.endswith("\\n"))
 
 
 if __name__ == "__main__":
