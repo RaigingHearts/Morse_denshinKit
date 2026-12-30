@@ -23,6 +23,7 @@ from morse_catalog import (
     MorseCatalog,
 )
 from morse_wabun_amateur import AMATEUR_WABUN_CATALOG
+from morse_common import AA_PROSIGN, LINE_END_MARKER
 from morse_timing import LETTER_SEPARATOR
 
 
@@ -174,6 +175,16 @@ def normalize_wabun_text(
 
     while index < len(text):
         character = text[index]
+
+        if character in ("\\r", "\\n"):
+            end_index = index + 1
+            if character == "\\r" and end_index < len(text) and text[end_index] == "\\n":
+                end_index += 1
+            normalized_parts.append(text[index:end_index])
+            send_tokens.append(LINE_END_MARKER)
+            source_spans.append((index, end_index))
+            index = end_index
+            continue
 
         if active_profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC) and text.startswith("[ホレ]", index):
             token = "[ホレ]"
@@ -332,6 +343,9 @@ def encode_wabun_text(
 
     code_sequence = []
     for token, span in zip(normalized.send_tokens, normalized.source_spans):
+        if token == LINE_END_MARKER:
+            code_sequence.append(LINE_END_MARKER)
+            continue
         if token == " ":
             code_sequence.append(" ")
             continue
@@ -365,9 +379,9 @@ def encode_wabun_playback_sequence(
     """Return the encoded sequence accepted by the shared playback timing layer.
 
     Each Wabun code token is separated by the standard character separator.
-    A single space token becomes the standard word separator. Leading,
-    trailing, and repeated word spaces are omitted/collapsed like the
-    International sender.
+    A single space token becomes the standard word separator. LF, CRLF, and
+    CR are preserved as indivisible AA prosign tokens. Spaces adjacent to a
+    line ending do not create an additional word gap.
     """
     encoded = encode_wabun_text(
         text,
@@ -376,23 +390,31 @@ def encode_wabun_playback_sequence(
         active_state=active_state,
     )
     sequence = []
-    previous_was_code = False
+    previous_was_token = False
     pending_word_boundary = False
 
     for code in encoded.code_sequence:
+        if code == LINE_END_MARKER:
+            pending_word_boundary = False
+            if previous_was_token:
+                sequence.append(LETTER_SEPARATOR)
+            sequence.append(AA_PROSIGN)
+            previous_was_token = True
+            continue
+
         if code == " ":
-            if sequence:
+            if sequence and sequence[-1] != AA_PROSIGN:
                 pending_word_boundary = True
             continue
 
         if pending_word_boundary:
             sequence.append(" ")
             pending_word_boundary = False
-            previous_was_code = False
-        elif previous_was_code:
+            previous_was_token = False
+        elif previous_was_token:
             sequence.append(LETTER_SEPARATOR)
 
         sequence.append(code)
-        previous_was_code = True
+        previous_was_token = True
 
     return "".join(sequence)

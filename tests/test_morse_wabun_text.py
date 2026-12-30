@@ -1,7 +1,9 @@
 import unittest
 
 from morse_catalog import (
-    KIND_CHARACTER, NAMESPACE_WABUN, PROFILE_AMATEUR_WABUN, MorseCatalog, MorseEntry,
+    KIND_CHARACTER, NAMESPACE_WABUN, PROFILE_AMATEUR_WABUN,
+    PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+    MorseCatalog, MorseEntry,
 )
 from morse_wabun_amateur_table import AMATEUR_WABUN_ENTRIES
 from morse_wabun_text import (
@@ -11,6 +13,7 @@ from morse_wabun_text import (
     encode_wabun_text,
     normalize_wabun_text,
 )
+from morse_common import AA_PROSIGN, LINE_END_MARKER
 from morse_timing import LETTER_SEPARATOR, build_playback_events
 
 
@@ -176,6 +179,77 @@ class WabunTextNormalizationTests(unittest.TestCase):
         self.assertEqual(
             encode_wabun_playback_sequence("  カ  ハ  "),
             ".-.. -...",
+        )
+
+    def test_line_endings_become_indivisible_aa_tokens_in_both_wabun_profiles(self):
+        profiles = (
+            PROFILE_AMATEUR_JOINED,
+            PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+        expected_sequence = (
+            ".-.." + LETTER_SEPARATOR + AA_PROSIGN
+            + LETTER_SEPARATOR + "-..."
+        )
+
+        for profile in profiles:
+            for ending in ("\\n", "\\r\\n", "\\r"):
+                with self.subTest(profile=profile, ending=repr(ending)):
+                    text = "カ" + ending + "ハ"
+                    normalized = normalize_wabun_text(text, active_profile=profile)
+                    self.assertEqual(normalized.normalized_text, text)
+                    self.assertEqual(
+                        normalized.send_tokens,
+                        ("カ", LINE_END_MARKER, "ハ"),
+                    )
+                    self.assertEqual(
+                        normalized.source_spans,
+                        ((0, 1), (1, 1 + len(ending)), (1 + len(ending), 2 + len(ending))),
+                    )
+                    encoded = encode_wabun_text(text, active_profile=profile)
+                    self.assertEqual(
+                        encoded.code_sequence,
+                        (".-..", LINE_END_MARKER, "-..."),
+                    )
+                    sequence = encode_wabun_playback_sequence(
+                        text, active_profile=profile
+                    )
+                    self.assertEqual(sequence, expected_sequence)
+                    self.assertEqual(
+                        build_playback_events(sequence),
+                        build_playback_events(expected_sequence),
+                    )
+
+    def test_consecutive_line_endings_preserve_blank_lines(self):
+        expected = (
+            ".-.." + LETTER_SEPARATOR + AA_PROSIGN
+            + LETTER_SEPARATOR + AA_PROSIGN
+            + LETTER_SEPARATOR + "-..."
+        )
+        self.assertEqual(
+            encode_wabun_playback_sequence("カ\\n\\nハ"),
+            expected,
+        )
+        self.assertEqual(
+            encode_wabun_playback_sequence("カ\\r\\n\\rハ"),
+            expected,
+        )
+
+    def test_spaces_adjacent_to_line_endings_do_not_add_word_gaps(self):
+        expected = (
+            ".-.." + LETTER_SEPARATOR + AA_PROSIGN
+            + LETTER_SEPARATOR + "-..."
+        )
+        self.assertEqual(
+            encode_wabun_playback_sequence("  カ \\n \\t ハ  "),
+            expected,
+        )
+
+    def test_empty_and_trailing_line_endings_keep_their_boundary_semantics(self):
+        self.assertEqual(encode_wabun_playback_sequence(""), "")
+        self.assertEqual(encode_wabun_playback_sequence("\\n"), AA_PROSIGN)
+        self.assertEqual(
+            encode_wabun_playback_sequence("カ\\n"),
+            ".-.." + LETTER_SEPARATOR + AA_PROSIGN,
         )
 
     def test_non_string_input_is_rejected(self):
