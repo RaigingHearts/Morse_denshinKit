@@ -55,6 +55,33 @@ class AmateurWabunControlCatalogTests(unittest.TestCase):
             )
             self.assertEqual([entry.value for entry in result.filtered_candidates], [token])
 
+    def test_full_stop_is_a_profile_limited_reference_extension(self):
+        from morse_wabun_legal import WABUN_LEGAL_CATALOG
+
+        legal = WABUN_LEGAL_CATALOG.resolve(
+            ".-.-.-", active_namespaces=(NAMESPACE_WABUN,),
+            active_profile=PROFILE_JP_LEGAL,
+        )
+        self.assertEqual(
+            [entry.value for entry in legal.filtered_candidates],
+            ["、"],
+        )
+
+        extended = AMATEUR_WABUN_CATALOG.resolve(
+            ".-.-.-", active_namespaces=(NAMESPACE_WABUN,),
+            active_profile=PROFILE_AMATEUR_JOINED,
+        )
+        self.assertEqual(
+            [entry.value for entry in extended.filtered_candidates],
+            ["、", "。"],
+        )
+        encoded = encode_wabun_text(
+            "。", active_profile=PROFILE_AMATEUR_JOINED,
+        )
+        self.assertEqual(encoded.code_sequence, (".-.-.-",))
+        with self.assertRaises(UnsupportedWabunCharacter):
+            encode_wabun_text("。", active_profile=PROFILE_JP_LEGAL)
+
     def test_legal_profile_does_not_expose_amateur_control_candidates(self):
         for token, code in (("[ホレ]", "-..---"), ("[ラタ]", "...-.")):
             result = AMATEUR_WABUN_CATALOG.resolve(
@@ -120,6 +147,18 @@ class AmateurWabunReceiverCatalogTests(unittest.TestCase):
                 [(entry.value, entry.namespace) for entry in result.filtered_candidates],
                 [(token, NAMESPACE_APPLICATION_CONTROL)],
             )
+
+    def test_reference_full_stop_extension_is_an_additional_receive_candidate(self):
+        catalog = build_receiver_catalog()
+        result = catalog.resolve(
+            ".-.-.-",
+            active_namespaces=(NAMESPACE_WABUN,),
+            active_profile=PROFILE_AMATEUR_JOINED,
+        )
+        self.assertEqual(
+            [entry.value for entry in result.filtered_candidates],
+            ["、", "。"],
+        )
 
     def test_legal_profile_filters_amateur_controls_from_receiver(self):
         catalog = build_receiver_catalog()
