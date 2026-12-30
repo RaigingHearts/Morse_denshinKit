@@ -88,6 +88,17 @@ class FakeText:
     def insert(self, index, value):
         self.value += value
 
+    def get(self, start, end):
+        return self.value
+
+
+class FakeVariable:
+    def __init__(self, value):
+        self.value = value
+
+    def get(self):
+        return self.value
+
 
 class FakeButton:
     def config(self, **kwargs):
@@ -109,6 +120,10 @@ class CandidateSelectionUiTests(unittest.TestCase):
         app.candidate_listbox = FakeListbox()
         app.candidate_confirm_button = FakeButton()
         app.result_area = FakeText()
+        app.receive_mode_variable = FakeVariable("和文（アマチュア連接）")
+        app.clipboard_clear = mock.Mock()
+        app.clipboard_append = mock.Mock()
+        app.update = mock.Mock()
         return app
 
     def make_fragment(self):
@@ -164,6 +179,44 @@ class CandidateSelectionUiTests(unittest.TestCase):
             "利用者選択",
         )
         self.assertEqual(app.result_area.value, "ル")
+
+    def test_export_contains_physical_code_all_candidates_selection_and_result(self):
+        app = self.make_app()
+        fragment, latin, wabun = self.make_fragment()
+        app._render_candidate_fragment(fragment)
+        app.candidate_records["candidate-1"]["selected"] = wabun
+        app.result_area.value = "ル"
+
+        exported = app.build_received_data_export()
+
+        self.assertIn("受信モード: 和文（アマチュア連接）", exported)
+        self.assertIn("受信符号: -.--.", exported)
+        self.assertIn("境界: CHARACTER", exported)
+        self.assertIn("表示候補（モード等で絞り込んだ候補）", exported)
+        self.assertIn("全候補（絞り込み前）", exported)
+        self.assertIn("entry_id: receiver-only:left-parenthesis", exported)
+        self.assertIn("entry_id: wabun:ru", exported)
+        self.assertIn("namespace: RECEIVER_ONLY", exported)
+        self.assertIn("namespace: WABUN", exported)
+        self.assertIn("確定・選択結果: ル [WABUN]", exported)
+        self.assertIn("===== 解釈結果 =====\\nル", exported)
+
+    def test_copy_received_data_writes_complete_export_to_clipboard(self):
+        app = self.make_app()
+        fragment, latin, wabun = self.make_fragment()
+        app._render_candidate_fragment(fragment)
+        app.result_area.value = "〔未選択:-.--.〕"
+
+        with mock.patch.object(self.module.messagebox, "showinfo") as showinfo:
+            app.copy_received_data()
+
+        app.clipboard_clear.assert_called_once_with()
+        copied = app.clipboard_append.call_args[0][0]
+        self.assertIn("受信符号: -.--.", copied)
+        self.assertIn("entry_id: wabun:ru", copied)
+        self.assertIn("〔未選択:-.--.〕", copied)
+        app.update.assert_called_once_with()
+        showinfo.assert_called_once()
 
     def test_uncertain_audio_is_not_marked_as_certain_after_user_selection(self):
         app = self.make_app()
