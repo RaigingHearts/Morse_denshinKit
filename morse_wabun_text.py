@@ -258,7 +258,8 @@ def normalize_wabun_text(
             normalized_character, normalized_character
         )
 
-        if normalized_character == " ":
+        if normalized_character in (" ", "\t"):
+            # Treat horizontal tabs as word-boundary whitespace, just like spaces.
             tokens = (" ",)
         elif normalized_character in "0123456789０１２３４５６７８９":
             # Preserve the exact digit token. Its direct catalog entry is
