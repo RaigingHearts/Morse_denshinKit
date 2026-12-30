@@ -26,7 +26,7 @@ from morse_timing import LETTER_SEPARATOR
 
 UNSUPPORTED_HIRAGANA = frozenset(("ゔ", "ゕ", "ゖ"))
 
-FULLWIDTH_DIGIT_TO_KANJI = dict(zip("０１２３４５６７８９", "一二三四五六七八九〇"))
+FULLWIDTH_DIGIT_TO_KANJI = dict(zip("０１２３４５６７８９", "〇一二三四五六七八九"))
 
 SMALL_KANA_TO_LARGE = {
     "ァ": "ア",
