@@ -43,13 +43,13 @@ class WabunLegalCatalogTests(unittest.TestCase):
                 candidates = WABUN_LEGAL_CATALOG.candidates_for(code)
                 self.assertIn(value, [entry.value for entry in candidates])
 
-    def test_amateur_joined_profile_inherits_legal_wabun_entries(self):
+    def test_amateur_joined_profile_does_not_inherit_archival_legal_entries(self):
         result = WABUN_LEGAL_CATALOG.resolve(
             ".-", active_namespaces=("WABUN",),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
-        self.assertEqual(result.status, "CONFIRMED")
-        self.assertEqual([entry.value for entry in result.filtered_candidates], ["イ"])
+        self.assertEqual(result.status, "UNKNOWN")
+        self.assertEqual(result.filtered_candidates, ())
 
     def test_dakuten_and_handakuten_are_independent_physical_entries(self):
         dakuten = WABUN_LEGAL_CATALOG.candidates_for("..")
