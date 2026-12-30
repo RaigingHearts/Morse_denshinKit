@@ -46,17 +46,17 @@ class ReceiverCatalogTests(unittest.TestCase):
             {("（", NAMESPACE_WABUN), (")", NAMESPACE_RECEIVER_ONLY)},
         )
 
-    def test_closing_parenthesis_and_quote_candidates_are_both_visible(self):
+    def test_closing_parenthesis_is_available_without_archival_quote_candidate(self):
         result = self.catalog.resolve(
             ".-..-.",
             active_namespaces=(NAMESPACE_WABUN,),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
 
-        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        self.assertEqual(result.status, STATUS_CONFIRMED)
         self.assertEqual(
             {entry.value for entry in result.filtered_candidates},
-            {"）", "“”"},
+            {"）"},
         )
 
     def test_international_mode_filters_wabun_but_keeps_original_candidates(self):
