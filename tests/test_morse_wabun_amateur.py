@@ -5,6 +5,7 @@ from morse_catalog import (
     NAMESPACE_APPLICATION_CONTROL,
     NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
+    PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
     PROFILE_AMATEUR_WABUN,
 )
 from morse_decoder_catalog import build_receiver_catalog
@@ -29,7 +30,7 @@ class AmateurWabunControlCatalogTests(unittest.TestCase):
                 self.assertEqual(entry.kind, KIND_CONTROL)
                 self.assertEqual(
                     entry.profile_ids,
-                    (PROFILE_AMATEUR_JOINED, "AMATEUR_WABUN_ABBREVIATED_NUMERIC"),
+                    (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC),
                 )
                 self.assertEqual(len(entry.source_refs), 2)
                 self.assertTrue(all(
