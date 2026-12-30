@@ -83,6 +83,22 @@ class ReceiverCatalogTests(unittest.TestCase):
             ("(",),
         )
 
+    def test_international_mode_keeps_itu_quotation_marks(self):
+        result = self.catalog.resolve(
+            ".-..-.",
+            active_namespaces=(NAMESPACE_RECEIVER_ONLY,),
+        )
+
+        self.assertEqual(result.status, STATUS_CONFIRMED)
+        self.assertEqual(
+            {entry.value for entry in result.original_candidates},
+            {"）", "“”"},
+        )
+        self.assertEqual(
+            {entry.value for entry in result.filtered_candidates},
+            {"“”"},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
