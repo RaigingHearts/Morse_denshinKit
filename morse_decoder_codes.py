@@ -1,8 +1,8 @@
 """Receiver Morse mappings built on the shared character model.
 
 The common alphabet is defined only in morse_common.py. The receiver keeps
-explicit legacy extensions for symbols that are not currently enabled for
-sending; these are intentionally separate from the shared model.
+explicit extensions for symbols outside the ordinary shared character table.
+Some extensions may have dedicated explicit-token aliases on the sender.
 """
 
 from morse_catalog import SourceRef

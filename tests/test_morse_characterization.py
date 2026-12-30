@@ -244,6 +244,10 @@ class SharedMorseModelTests(unittest.TestCase):
     def test_equals_and_bt_token_share_one_physical_code(self):
         self.assertEqual(self.model.encode_character("="), "-...-")
         self.assertEqual(self.model.encode_text("[BT]"), ["-...-"])
+        self.assertEqual(
+            self.model.encode_playback_sequence("="),
+            self.model.encode_playback_sequence("[BT]"),
+        )
         self.assertEqual(self.model.encode_text("BT"), ["-...", "-"])
         self.assertNotEqual(
             self.model.encode_playback_sequence("[BT]"),
