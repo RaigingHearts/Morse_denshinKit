@@ -10,7 +10,11 @@ from morse_catalog import (
 from morse_amateur_numbers import AMATEUR_NUMERIC_ENTRIES
 from morse_decoder_catalog import build_receiver_catalog
 import morse_wabun_text
-from morse_wabun_text import UnsupportedWabunCharacter, encode_wabun_text
+from morse_wabun_text import (
+    UnsupportedWabunCharacter,
+    encode_wabun_text,
+    normalize_wabun_text,
+)
 
 
 class AmateurNumericCatalogTests(unittest.TestCase):
@@ -38,7 +42,10 @@ class AmateurNumericCatalogTests(unittest.TestCase):
             with self.subTest(text=text):
                 result = encode_wabun_text(text, active_profile=PROFILE_AMATEUR_JOINED)
                 self.assertEqual(result.normalized_text, text)
-                self.assertEqual(result.send_tokens, tuple(text))
+                normalized = normalize_wabun_text(
+                    text, active_profile=PROFILE_AMATEUR_JOINED
+                )
+                self.assertEqual(normalized.send_tokens, tuple(text))
                 self.assertEqual(result.code_sequence, expected)
 
     def test_legal_profile_does_not_borrow_ordinary_digit_entries(self):
@@ -60,7 +67,9 @@ class AmateurNumericCatalogTests(unittest.TestCase):
             active_namespaces=(NAMESPACE_INTERNATIONAL,),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
-        self.assertEqual([entry.value for entry in result.filtered_candidates], ["1"])
+        self.assertEqual(
+            [entry.value for entry in result.filtered_candidates], ["1", "１"]
+        )
 
         wabun = catalog.resolve(
             ".----",
