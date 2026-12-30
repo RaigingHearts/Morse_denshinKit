@@ -47,3 +47,4 @@
 - 和文と組み合わせる明示選択プロファイル: `AMATEUR_WABUN_ABBREVIATED_NUMERIC`
 - 半角・全角数字を別エントリーとして保持する。
 - `AMATEUR_JOINED` は従来どおり通常数字を使用し、略体数字を継承しない。
+- 送信 GUI／受信 GUI では「和文（数字略体）」を選択する。CLI 送信は `-m wabun-abbreviated-numeric` を指定する。

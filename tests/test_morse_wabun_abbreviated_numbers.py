@@ -13,6 +13,11 @@ from morse_decoder_catalog import (
 )
 from morse_wabun_abbreviated_numbers import WABUN_ABBREVIATED_NUMERIC_ENTRIES
 from morse_wabun_text import encode_wabun_text
+from morse_encoding import (
+    MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC,
+    encode_playback_sequence,
+)
+from morse_timing import LETTER_SEPARATOR
 
 
 class WabunAbbreviatedNumericTests(unittest.TestCase):
@@ -53,6 +58,21 @@ class WabunAbbreviatedNumericTests(unittest.TestCase):
     def test_default_joined_profile_keeps_ordinary_digits(self):
         result = encode_wabun_text("1", active_profile=PROFILE_AMATEUR_JOINED)
         self.assertEqual(result.code_sequence, (".----",))
+
+    def test_explicit_sender_mode_uses_abbreviated_numbers(self):
+        self.assertEqual(
+            encode_playback_sequence(
+                "カ1", mode=MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC
+            ),
+            ".-.." + LETTER_SEPARATOR + ".-",
+        )
+
+    def test_wabun_control_tokens_remain_available_in_abbreviated_mode(self):
+        result = encode_wabun_text(
+            "[ホレ]1[ラタ]",
+            active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+        self.assertEqual(result.code_sequence, ("-..---", ".-", "...-."))
 
     def test_abbreviated_receive_namespace_is_opt_in_and_separate(self):
         catalog = build_receiver_catalog()
