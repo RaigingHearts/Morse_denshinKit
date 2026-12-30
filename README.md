@@ -73,6 +73,7 @@ python morse_decoader\\main.py
 - `docs/v2-design.md`: 2.x基本設計
 - `docs/morse-spec.md`: 共有符号、送受信契約、受信候補と検証記録
 - `docs/amateur-wabun-conventions.md`: アマチュア和文符号・運用制御
+- `docs/eight-source-morse-crosscheck.md`: 8資料の和文48字・数字・記号・衝突照合
 - `docs/amateur-numeric-conventions.md`: 通常数字
 - `docs/amateur-wabun-abbreviated-numeric-conventions.md`: 和文数字略体
 - `docs/control-token-conventions.md`: 制御トークンとprosign
