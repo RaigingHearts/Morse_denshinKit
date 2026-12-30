@@ -96,41 +96,36 @@ def interruptible_input(prompt):
     while True:
         # キーボードイベントが利用可能かチェック
         if msvcrt.kbhit():
-            char_byte = msvcrt.getch() # キー入力を取得（エコーなし）
+            character = msvcrt.getwch() # Unicode文字を1文字取得（エコーなし）
             
-            # Ctrl+C (ASCII 0x03) を検出
-            if char_byte == b'\x03':
+            # Ctrl+C (U+0003) を検出
+            if character == '\x03':
                 raise KeyboardInterrupt # Ctrl+Cが押されたらKeyboardInterruptを発生させる
             
             # Enterキーは入力メッセージを確定する。
-            if char_byte == b'\r':
+            if character == '\r':
                 sys.stdout.write('\n')
                 sys.stdout.flush()
                 break
 
-            # Ctrl+J (ASCII LF) は入力中のメッセージへ改行を挿入する。
-            if char_byte == b'\n':
+            # Ctrl+J (LF) は入力中のメッセージへ改行を挿入する。
+            if character == '\n':
                 input_chars.append('\n')
                 sys.stdout.write('\n')
                 sys.stdout.flush()
                 continue
 
-            # Backspaceキーを検出 (ASCII 0x08)
-            if char_byte == b'\x08':
+            # Backspaceキーを検出 (U+0008)
+            if character == '\x08':
                 if input_chars:
                     input_chars.pop()
                     sys.stdout.write('\b \b') # カーソルを戻し、文字を消去
                     sys.stdout.flush()
             else:
-                # その他の文字を処理
-                try:
-                    char_decoded = char_byte.decode(sys.stdin.encoding)
-                    sys.stdout.write(char_decoded) # 文字をコンソールに表示（エコー）
-                    sys.stdout.flush()
-                    input_chars.append(char_decoded)
-                except UnicodeDecodeError:
-                    # デコードエラーが発生した場合はスキップ（非ASCII文字など）
-                    pass
+                # getwch() はUnicode文字を返すため、バイト単位の再デコードは行わない。
+                sys.stdout.write(character) # 文字をコンソールに表示（エコー）
+                sys.stdout.flush()
+                input_chars.append(character)
         
         # CPUの過負荷を防ぐために短い時間スリープ
         time.sleep(0.01) # 10ミリ秒スリープして、他の処理（シグナルハンドリングなど）に機会を与える
