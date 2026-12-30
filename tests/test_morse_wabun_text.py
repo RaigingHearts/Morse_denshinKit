@@ -86,7 +86,7 @@ class WabunTextNormalizationTests(unittest.TestCase):
         encoded = encode_wabun_text("0123456789", active_profile="AMATEUR_JOINED")
         self.assertEqual(encoded.code_sequence, encode_wabun_text("０１２３４５６７８９", active_profile="AMATEUR_JOINED").code_sequence)
 
-    def test_fullwidth_digits_inside_legal_parentheses_are_encodable(self):
+    def test_fullwidth_digits_inside_amateur_wabun_parentheses_are_encodable(self):
         encoded = encode_wabun_text("（１２３４５）６７８９０", active_profile="AMATEUR_JOINED")
         self.assertEqual(
             encoded.code_sequence,
