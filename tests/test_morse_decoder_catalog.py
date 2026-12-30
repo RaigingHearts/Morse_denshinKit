@@ -12,6 +12,7 @@ from morse_catalog import (
 )
 from morse_decoder_catalog import (
     INTERNATIONAL_RECEIVE_NAMESPACES,
+    AMATEUR_WABUN_RECEIVE_NAMESPACES,
     build_receiver_catalog,
 )
 
@@ -107,6 +108,7 @@ class ReceiverCatalogTests(unittest.TestCase):
 
     def test_k_signal_remains_ambiguous_with_letter_k(self):
         self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, AMATEUR_WABUN_RECEIVE_NAMESPACES)
         result = self.catalog.resolve(
             "-.-",
             active_namespaces=(NAMESPACE_INTERNATIONAL, NAMESPACE_PROCEDURAL_SIGNAL),
@@ -116,6 +118,11 @@ class ReceiverCatalogTests(unittest.TestCase):
             {entry.value for entry in result.filtered_candidates},
             {"K", "[K]（送信要求）"},
         )
+        signal = next(
+            entry for entry in result.filtered_candidates
+            if entry.namespace == NAMESPACE_PROCEDURAL_SIGNAL
+        )
+        self.assertEqual(len(signal.source_refs), 2)
 
     def test_ar_signal_remains_ambiguous_with_plus(self):
         result = self.catalog.resolve(
@@ -127,6 +134,8 @@ class ReceiverCatalogTests(unittest.TestCase):
             {entry.value for entry in result.filtered_candidates},
             {"+", "[AR]（メッセージ終了）"},
         )
+        ar = next(entry for entry in result.filtered_candidates if entry.value.startswith("[AR]"))
+        self.assertEqual(len(ar.source_refs), 2)
 
     def test_hh_is_an_eight_dit_receiver_control_candidate(self):
         result = self.catalog.resolve(
@@ -137,6 +146,7 @@ class ReceiverCatalogTests(unittest.TestCase):
             tuple(entry.value for entry in result.filtered_candidates),
             ("[HH]（訂正）",),
         )
+        self.assertEqual(len(result.filtered_candidates[0].source_refs), 2)
 
     def test_bt_is_received_as_equals_not_as_a_second_bt_candidate(self):
         result = self.catalog.resolve(
@@ -145,6 +155,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(
             {entry.value for entry in result.filtered_candidates}, {"="}
         )
+        self.assertEqual(len(result.filtered_candidates[0].source_refs), 2)
 
 
 if __name__ == "__main__":
