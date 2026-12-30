@@ -393,7 +393,9 @@ class MorseDecoderApp(tk.Tk):
             resolution = fragment.resolution
             selected = record["selected"]
             status = (
-                "受信不確実" if record["uncertain"]
+                "受信不確実（候補選択）" if record["uncertain"] and selected is not None
+                else "受信不確実" if record["uncertain"]
+                else "利用者選択" if selected is not None and len(resolution.filtered_candidates) > 1
                 else "複数候補" if resolution.status == STATUS_AMBIGUOUS
                 else "候補確定" if resolution.status == STATUS_CONFIRMED
                 else "未解読"
