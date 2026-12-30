@@ -46,18 +46,26 @@ class ReceiverCatalogTests(unittest.TestCase):
             {("（", NAMESPACE_WABUN), (")", NAMESPACE_RECEIVER_ONLY)},
         )
 
-    def test_closing_parenthesis_is_available_without_archival_quote_candidate(self):
+    def test_closing_parenthesis_collides_with_international_quotation_marks(self):
         result = self.catalog.resolve(
             ".-..-.",
-            active_namespaces=(NAMESPACE_WABUN,),
+            active_namespaces=(
+                NAMESPACE_WABUN,
+                NAMESPACE_RECEIVER_ONLY,
+            ),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
 
-        self.assertEqual(result.status, STATUS_CONFIRMED)
-        self.assertEqual(
-            {entry.value for entry in result.filtered_candidates},
-            {"）"},
-        )
+        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        candidates = {
+            entry.value: entry for entry in result.filtered_candidates
+        }
+        self.assertEqual(set(candidates), {"）", "“”"})
+        quote = candidates["“”"]
+        self.assertEqual(quote.namespace, NAMESPACE_RECEIVER_ONLY)
+        self.assertEqual(len(quote.source_refs), 1)
+        self.assertEqual(quote.source_refs[0].source_id, "ITU_R_M1677_1")
+        self.assertIn("1.1.3", quote.source_refs[0].table)
 
     def test_international_mode_filters_wabun_but_keeps_original_candidates(self):
         result = self.catalog.resolve(
