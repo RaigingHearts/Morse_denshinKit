@@ -27,6 +27,6 @@
 
 ## 出典
 
-- [IARU Region 1, Ethics and Operating Procedures for the Radio Amateur](https://www.iaru-r1.org/wp-content/uploads/2021/01/Eth-operating-IARU-ENGLISH-version3-2010-amended-2021.pdf)：AR と K の運用意味、BK は B と K の間に文字間隔を置くこと。
+- [IARU Region 1, Ethics and Operating Procedures for the Radio Amateur, 4th Edition](https://www.iaru-r1.org/on-the-air/eop/)：AR と K の運用意味を確認。第4版は BK について、標準化された2文字の略語であり、規格上の連続prosignではない一方、運用者によっては `<BK>` と連続符号として扱う例もあると説明する。本実装は標準化された2文字形を採用し、B と K の間に通常の文字間隔を置く。
 - [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1677-1-200910-I)：二重ハイフン `=`、交差符号 `+`、8短点のエラー信号、K の送信招待信号を規定。AR・HH はアマチュア運用上の呼称として扱う。
 - [AC6V, Morse Code Operating Aids](https://www.ac6v.com/morseaids.php)：AA（End Of Line）、AR、BT、HH（8 dits）、K の運用表記と用途。AA は本アプリの改行規約として採用する。

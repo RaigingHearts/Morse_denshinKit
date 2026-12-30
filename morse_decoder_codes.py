@@ -83,8 +83,8 @@ PROSIGN_SOURCE_REFS = {
     ),
     "AR": (
         SourceRef(
-            source_id="IARU_R1_ETHICS_OPERATING_PROCEDURES",
-            table="II.9.3 Prosigns / II.9.6 Carry on and wrap up the CW QSO",
+            source_id="IARU_R1_EOP_2026_4TH_EDITION",
+            table="13.2.4 CW procedural signals / Prosigns",
             locator="AR — end of message / end of transmission",
             verification_status="confirmed",
         ),
@@ -114,8 +114,8 @@ PROSIGN_SOURCE_REFS = {
 PROCEDURAL_SIGNAL_SOURCE_REFS = {
     "K": (
         SourceRef(
-            source_id="IARU_R1_ETHICS_OPERATING_PROCEDURES",
-            table="II.9.3 Prosigns / II.9.6 Carry on and wrap up the CW QSO",
+            source_id="IARU_R1_EOP_2026_4TH_EDITION",
+            table="13.2.4 CW procedural signals / Prosigns",
             locator="K — single-letter invitation to transmit; physical code -.-",
             verification_status="confirmed",
         ),
