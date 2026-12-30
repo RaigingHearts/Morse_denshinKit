@@ -27,6 +27,18 @@ AMATEUR_NUMERIC_SOURCE_REFS = (
         locator="数字1〜0の一覧表",
         verification_status="confirmed",
     ),
+    SourceRef(
+        source_id="WEANKI_MORSE_CODE_ARTICLE",
+        table="欧文のモールス信号一覧／数字0〜9",
+        locator="数字0〜9の表",
+        verification_status="confirmed",
+    ),
+    SourceRef(
+        source_id="MORSE_CODE_WORKS_NUMBERS",
+        table="Morse Code Numbers／Numbers 0 to 9",
+        locator="標準数字符号の一覧表",
+        verification_status="confirmed",
+    ),
 )
 
 

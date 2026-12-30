@@ -9,6 +9,7 @@ from morse_catalog import (
 )
 from morse_amateur_numbers import AMATEUR_NUMERIC_ENTRIES
 from morse_decoder_catalog import build_receiver_catalog
+import morse_wabun_text
 from morse_wabun_text import UnsupportedWabunCharacter, encode_wabun_text
 
 
@@ -23,9 +24,12 @@ class AmateurNumericCatalogTests(unittest.TestCase):
                 self.assertEqual(entry.kind, KIND_NUMBER)
                 self.assertEqual(entry.namespace, NAMESPACE_INTERNATIONAL)
                 self.assertEqual(entry.profile_ids, (PROFILE_AMATEUR_NUMERIC,))
-                self.assertEqual(len(entry.source_refs), 2)
+                self.assertEqual(len(entry.source_refs), 4)
                 self.assertTrue(all(ref.verification_status == "confirmed"
                                     for ref in entry.source_refs))
+
+    def test_encoder_has_no_arabic_to_kanji_alias_table(self):
+        self.assertFalse(hasattr(morse_wabun_text, "ARABIC_DIGIT_TO_NUMBER_ENTRY"))
 
     def test_ordinary_digits_encode_by_direct_token_lookup(self):
         expected = ("-----", ".----", "..---", "...--", "....-", ".....",
