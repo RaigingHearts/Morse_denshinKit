@@ -287,13 +287,18 @@ class TkinterPlaybackStartTests(unittest.TestCase):
 
         with mock.patch.object(
             self.module.threading, "Thread", return_value=thread
-        ):
+        ) as thread_factory:
             with mock.patch.object(self.module, "morse", return_value=".-"):
                 with mock.patch.object(self.module.tk, "Button", FakeWidget):
                     app.play_morse_message()
 
         self.assertEqual(app._playback_mode, self.module.MODE_WABUN_LEGAL)
-        self.assertEqual(thread.args, (".-",))
+        thread_factory.assert_called_once_with(
+            target=app._play_morse_in_thread,
+            args=(".-",),
+            name="morse-playback",
+        )
+        self.assertTrue(thread.started)
         self.assertEqual(
             app.morse_mode_combobox.config_calls,
             [{"state": self.module.tk.DISABLED}],
