@@ -88,6 +88,23 @@ def encode_text(text):
     index = 0
 
     while index < len(text):
+        matched_control = next(
+            (token for token in CONTROL_TOKEN_PATTERNS
+             if text.startswith(token, index)),
+            None,
+        )
+        if matched_control is not None:
+            if matched_control == "[AA]":
+                pending_word_boundary = False
+                result.append(LINE_END_MARKER)
+            else:
+                if pending_word_boundary:
+                    result.append(" ")
+                    pending_word_boundary = False
+                result.extend(CONTROL_TOKEN_PATTERNS[matched_control])
+            index += len(matched_control)
+            continue
+
         character = text[index]
 
         if character in ("\r", "\n"):

@@ -50,5 +50,54 @@ REVERSE_MORSE_CODE_DICT = {
 
 # Prosign patterns are decoded separately from ordinary characters.
 # AA is rendered as a line break, not as the two letters A and A.
-PROSIGN_CODE_DICT = {"AA": ".-.-"}
-PROSIGN_DECODE_DICT = {pattern: "\n" for pattern in PROSIGN_CODE_DICT.values()}
+PROSIGN_CODE_DICT = {
+    "AA": ".-.-",
+    "K": "-.-",
+    "AR": ".-.-.",
+    "HH": "........",
+}
+
+PROSIGN_DISPLAY_VALUES = {
+    "AA": "AA（改行）",
+    "K": "[K]（送信要求）",
+    "AR": "[AR]（メッセージ終了）",
+    "HH": "[HH]（訂正）",
+}
+
+PROSIGN_SOURCE_REFS = {
+    "AA": (
+        SourceRef(
+            source_id="AC6V_MORSE_OPERATING_AIDS",
+            table="Morse Code Operating Aids / Prosigns",
+            locator="AA — End Of Line",
+            verification_status="confirmed",
+        ),
+    ),
+    "K": (
+        SourceRef(
+            source_id="IARU_R1_ETHICS_OPERATING_PROCEDURES",
+            table="II.9.3 Prosigns / II.9.6 Carry on and wrap up the CW QSO",
+            locator="K — over / invitation to transmit; physical code -.-",
+            verification_status="confirmed",
+        ),
+    ),
+    "AR": (
+        SourceRef(
+            source_id="IARU_R1_ETHICS_OPERATING_PROCEDURES",
+            table="II.9.3 Prosigns / II.9.6 Carry on and wrap up the CW QSO",
+            locator="AR — end of message / end of transmission",
+            verification_status="confirmed",
+        ),
+    ),
+    "HH": (
+        SourceRef(
+            source_id="AC6V_MORSE_OPERATING_AIDS",
+            table="Morse Code Operating Aids / Prosigns",
+            locator="HH — Error in sending; eight dits",
+            verification_status="confirmed",
+        ),
+    ),
+}
+
+# Compatibility decoding remains intentionally limited to AA as line break.
+PROSIGN_DECODE_DICT = {".-.-": "\\n"}
