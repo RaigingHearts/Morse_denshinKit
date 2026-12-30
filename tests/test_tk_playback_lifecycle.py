@@ -293,7 +293,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
                     app.play_morse_message()
 
         self.assertEqual(app._playback_mode, self.module.MODE_WABUN_LEGAL)
-        self.assertEqual(thread.kwargs["args"], (".-",))
+        self.assertEqual(thread.args, (".-",))
         self.assertEqual(
             app.morse_mode_combobox.config_calls,
             [{"state": self.module.tk.DISABLED}],
