@@ -213,8 +213,9 @@ class CandidateSelectionUiTests(unittest.TestCase):
         self.assertIn("entry_id: wabun:ru", exported)
         self.assertIn("namespace: RECEIVER_ONLY", exported)
         self.assertIn("namespace: WABUN", exported)
-        self.assertIn("確定・選択結果: ル [WABUN]", exported)
-        self.assertIn("===== 解釈結果 =====\nル", exported)
+        self.assertIn("ル [WABUN]", exported)
+        self.assertIn("## 解釈結果", exported)
+        self.assertIn("| ル |", exported)
 
     def test_copy_received_data_writes_complete_export_to_clipboard(self):
         app = self.make_app()
