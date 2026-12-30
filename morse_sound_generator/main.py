@@ -16,6 +16,7 @@ from morse_wabun_text import AmbiguousWabunCharacter, UnsupportedWabunCharacter
 from morse_encoding import (
     MODE_INTERNATIONAL,
     MODE_WABUN_LEGAL,
+    MODE_WABUN_AMATEUR_JOINED,
     encode_playback_sequence,
 )
 from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
@@ -154,7 +155,7 @@ def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'f:d:lm:')
     except getopt.error as err:
-        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ] [ -m international|wabun ]\n')
+        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ] [ -m international|wabun|amateur-joined ]\n')
         sys.stderr.write(f'エラー: {err}\n')
         sys.exit(1)
 
@@ -185,9 +186,11 @@ def main():
                 mode = MODE_INTERNATIONAL
             elif mode_name in ("wabun", "wabun-legal"):
                 mode = MODE_WABUN_LEGAL
+            elif mode_name in ("amateur", "amateur-joined", "wabun-amateur"):
+                mode = MODE_WABUN_AMATEUR_JOINED
             else:
                 sys.stderr.write(
-                    "エラー: モードは international または wabun を指定してください: {}\n".format(argument)
+                    "エラー: モードは international、wabun、amateur-joined のいずれかを指定してください: {}\n".format(argument)
                 )
                 sys.exit(1)
 
