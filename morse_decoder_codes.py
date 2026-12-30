@@ -5,17 +5,30 @@ explicit legacy extensions for symbols that are not currently enabled for
 sending; these are intentionally separate from the shared model.
 """
 
+from morse_catalog import SourceRef
 from morse_common import MORSE_CODE
 
 
-# Receiver-only legacy symbols. Their standardization and sender support
-# remain undecided; retaining them avoids silently removing receive behavior.
+# Receiver-only symbols are kept out of the shared sender character model.
+# The quotation-mark mapping is sourced independently from ITU-R M.1677-1.
 RECEIVER_ONLY_MAPPINGS = {
     "(": "-.--.",
     ")": "-.--.-",
     "=": "-...-",
     "+": ".-.-.",
     "@": ".--.-.",
+    "“”": ".-..-.",
+}
+
+RECEIVER_ONLY_SOURCE_REFS = {
+    "“”": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
+            locator='Inverted commas (quotation marks) [“ ”] — .-..-.',
+            verification_status="confirmed",
+        ),
+    ),
 }
 
 MORSE_CODE_DICT = dict(MORSE_CODE)
