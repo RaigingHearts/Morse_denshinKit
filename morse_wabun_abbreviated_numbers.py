@@ -21,6 +21,12 @@ WABUN_ABBREVIATED_NUMERIC_SOURCE_REFS = (
         verification_status="confirmed",
     ),
     SourceRef(
+        source_id="JO1NDG_AMATEUR_RADIO_GLOSSARY",
+        table="数字（和文も同じ）・数字の略体",
+        locator="モールス・コード／数字（和文も同じ）・数字の略体の一覧表",
+        verification_status="confirmed",
+    ),
+    SourceRef(
         source_id="SUZUKI_AMATEUR_RADIO_REFERENCE",
         table="数字（和文も同じ）／数字の略体",
         locator="通常数字と略体数字を並べた一覧表",
