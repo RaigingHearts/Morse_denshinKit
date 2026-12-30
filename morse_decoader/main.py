@@ -179,9 +179,16 @@ class MorseDecoderApp(tk.Tk):
         )
         self.candidate_confirm_button.pack(side=tk.LEFT, padx=5)
 
-        tk.Label(self, text="解釈結果（未選択候補は明示）").pack(
-            anchor=tk.W, padx=12
+        result_heading = tk.Frame(self)
+        result_heading.pack(fill=tk.X, padx=12)
+        tk.Label(
+            result_heading, text="解釈結果（未選択候補は明示）"
+        ).pack(side=tk.LEFT, anchor=tk.W)
+        self.copy_received_data_button = tk.Button(
+            result_heading, text="受信データ一括コピー",
+            command=self.copy_received_data
         )
+        self.copy_received_data_button.pack(side=tk.RIGHT, padx=2)
         self.result_area = scrolledtext.ScrolledText(
             self, wrap=tk.WORD, height=4, width=90
         )
@@ -338,6 +345,111 @@ class MorseDecoderApp(tk.Tk):
         self.result_area.delete("1.0", tk.END)
         self.result_area.insert(tk.END, "".join(parts))
         self.result_area.config(state=tk.DISABLED)
+
+    def _format_export_entry(self, entry):
+        """Return every semantic field needed to identify a catalog candidate."""
+        lines = [
+            "  - entry_id: {}".format(entry.entry_id),
+            "    code: {}".format(entry.code),
+            "    value: {}".format(entry.value),
+            "    namespace: {}".format(entry.namespace),
+            "    kind: {}".format(entry.kind),
+            "    profile_ids: {}".format(", ".join(entry.profile_ids) or "(none)"),
+            "    state_constraints: {}".format(
+                ", ".join(entry.state_constraints) or "(none)"
+            ),
+        ]
+        if entry.source_refs:
+            lines.append("    source_refs:")
+            for source in entry.source_refs:
+                lines.extend((
+                    "      - source_id: {}".format(source.source_id),
+                    "        table: {}".format(source.table),
+                    "        locator: {}".format(source.locator),
+                    "        verification_status: {}".format(
+                        source.verification_status
+                    ),
+                ))
+        else:
+            lines.append("    source_refs: (none)")
+        return lines
+
+    def build_received_data_export(self):
+        """Build a plain-text snapshot of codes, candidates, and interpretation."""
+        mode = self.receive_mode_variable.get()
+        lines = [
+            "Morse_denshinKit - 受信データ一括コピー",
+            "受信モード: {}".format(mode),
+            "候補レコード数: {}".format(len(self.candidate_records)),
+            "",
+            "===== 受信符号・候補データ =====",
+        ]
+        for number, record in enumerate(self.candidate_records.values(), 1):
+            fragment = record["fragment"]
+            resolution = fragment.resolution
+            selected = record["selected"]
+            lines.extend((
+                "",
+                "[{}]".format(number),
+                "受信符号: {}".format(resolution.raw_code),
+                "境界: {}".format(fragment.boundary),
+                "判定: {}".format(
+                    "受信不確実" if record["uncertain"]
+                    else "複数候補" if resolution.status == STATUS_AMBIGUOUS
+                    else "候補確定" if resolution.status == STATUS_CONFIRMED
+                    else "未解読"
+                ),
+                "受信不確実フラグ: {}".format(
+                    "true" if record["uncertain"] else "false"
+                ),
+                "有効namespace: {}".format(
+                    ", ".join(resolution.active_namespaces or ()) or "(未指定)"
+                ),
+                "有効profile: {}".format(
+                    resolution.active_profile or "(未指定)"
+                ),
+                "有効state: {}".format(resolution.active_state or "(未指定)"),
+                "表示候補（モード等で絞り込んだ候補）:",
+            ))
+            if resolution.filtered_candidates:
+                for entry in resolution.filtered_candidates:
+                    lines.extend(self._format_export_entry(entry))
+            else:
+                lines.append("  (候補なし)")
+            lines.append("全候補（絞り込み前）:")
+            if resolution.original_candidates:
+                for entry in resolution.original_candidates:
+                    lines.extend(self._format_export_entry(entry))
+            else:
+                lines.append("  (候補なし)")
+            lines.append(
+                "確定・選択結果: {}".format(
+                    self._entry_label(selected) if selected is not None
+                    else "(未選択)"
+                )
+            )
+
+        interpreted = self.result_area.get("1.0", "end-1c")
+        lines.extend((
+            "",
+            "===== 解釈結果 =====",
+            interpreted if interpreted else "(解釈結果なし)",
+            "",
+        ))
+        return "\\n".join(lines)
+
+    def copy_received_data(self):
+        """Copy the complete receive snapshot to the system clipboard."""
+        payload = self.build_received_data_export()
+        self.clipboard_clear()
+        self.clipboard_append(payload)
+        # Process the clipboard ownership event so the text remains available
+        # to other Windows applications after this callback returns.
+        self.update()
+        messagebox.showinfo(
+            "コピー完了",
+            "受信符号・全候補データ・確定状態・解釈結果をコピーしました。",
+        )
 
     def on_candidate_row_selected(self, event=None):
         selection = self.candidate_tree.selection()
