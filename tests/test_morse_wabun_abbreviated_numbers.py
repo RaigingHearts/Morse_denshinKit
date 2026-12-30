@@ -36,7 +36,7 @@ class WabunAbbreviatedNumericTests(unittest.TestCase):
             entry.profile_ids == (PROFILE_WABUN_ABBREVIATED_NUMERIC,)
             for entry in WABUN_ABBREVIATED_NUMERIC_ENTRIES
         ))
-        self.assertTrue(all(len(entry.source_refs) == 3
+        self.assertTrue(all(len(entry.source_refs) == 2
                             for entry in WABUN_ABBREVIATED_NUMERIC_ENTRIES))
 
     def test_abbreviated_profile_encodes_digits_directly(self):

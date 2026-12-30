@@ -15,12 +15,6 @@ from morse_catalog import (
 
 WABUN_ABBREVIATED_NUMERIC_SOURCE_REFS = (
     SourceRef(
-        source_id="POTAMO_MORSE_REFERENCE",
-        table="和文の表／数字の略体",
-        locator="数字の略体 1〜0 の一覧と、通常数字との比較表",
-        verification_status="confirmed",
-    ),
-    SourceRef(
         source_id="JO1NDG_AMATEUR_RADIO_GLOSSARY",
         table="数字（和文も同じ）・数字の略体",
         locator="モールス・コード／数字（和文も同じ）・数字の略体の一覧表",
