@@ -24,6 +24,17 @@ MORSE_CODE = {
 AA_PROSIGN = "\002"
 LINE_END_MARKER = "  " + AA_PROSIGN
 
+# Explicit control-token spellings. BK expands to two ordinary characters
+# with the normal inter-character gap; it is not a continuous prosign.
+CONTROL_TOKEN_PATTERNS = {
+    "[K]": ("-.-",),
+    "[BT]": ("-...-",),
+    "[BK]": ("-...", "-.-"),
+    "[AR]": (".-.-.",),
+    "[HH]": ("........",),
+    "[AA]": (LINE_END_MARKER,),
+}
+
 
 class UnsupportedMorseCharacter(ValueError):
     """Raised when text contains a character outside the shared Morse model."""
@@ -45,6 +56,9 @@ def encode_character(character):
 
     if not character.isascii():
         raise UnsupportedMorseCharacter(character, 0)
+    if character == "=":
+        # The equals sign is the normalized textual form of the BT signal.
+        return "-...-"
 
     normalized = character.upper()
     try:

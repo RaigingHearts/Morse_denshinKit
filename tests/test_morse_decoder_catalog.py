@@ -2,12 +2,17 @@ import unittest
 
 from morse_catalog import (
     NAMESPACE_RECEIVER_ONLY,
+    NAMESPACE_PROSIGN,
+    NAMESPACE_INTERNATIONAL,
     NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
 )
-from morse_decoder_catalog import build_receiver_catalog
+from morse_decoder_catalog import (
+    INTERNATIONAL_RECEIVE_NAMESPACES,
+    build_receiver_catalog,
+)
 
 
 class ReceiverCatalogTests(unittest.TestCase):
@@ -97,6 +102,46 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(
             {entry.value for entry in result.filtered_candidates},
             {"“”"},
+        )
+
+    def test_k_signal_remains_ambiguous_with_letter_k(self):
+        result = self.catalog.resolve(
+            "-.-",
+            active_namespaces=(NAMESPACE_INTERNATIONAL, NAMESPACE_PROSIGN),
+        )
+        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        self.assertEqual(
+            {entry.value for entry in result.filtered_candidates},
+            {"K", "[K]（送信要求）"},
+        )
+
+    def test_ar_signal_remains_ambiguous_with_plus(self):
+        result = self.catalog.resolve(
+            ".-.-.",
+            active_namespaces=(NAMESPACE_RECEIVER_ONLY, NAMESPACE_PROSIGN),
+        )
+        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        self.assertEqual(
+            {entry.value for entry in result.filtered_candidates},
+            {"+", "[AR]（メッセージ終了）"},
+        )
+
+    def test_hh_is_an_eight_dit_receiver_control_candidate(self):
+        result = self.catalog.resolve(
+            "........", active_namespaces=(NAMESPACE_PROSIGN,)
+        )
+        self.assertEqual(result.status, STATUS_CONFIRMED)
+        self.assertEqual(
+            tuple(entry.value for entry in result.filtered_candidates),
+            ("[HH]（訂正）",),
+        )
+
+    def test_bt_is_received_as_equals_not_as_a_second_bt_candidate(self):
+        result = self.catalog.resolve(
+            "-...-", active_namespaces=(NAMESPACE_RECEIVER_ONLY, NAMESPACE_PROSIGN)
+        )
+        self.assertEqual(
+            {entry.value for entry in result.filtered_candidates}, {"="}
         )
 
 

@@ -241,6 +241,35 @@ class SharedMorseModelTests(unittest.TestCase):
             "...\001---\001... ....\001.\001.-..\001.--.",
         )
 
+    def test_equals_and_bt_token_share_one_physical_code(self):
+        self.assertEqual(self.model.encode_character("="), "-...-")
+        self.assertEqual(self.model.encode_text("[BT]"), ["-...-"])
+        self.assertEqual(self.model.encode_text("BT"), ["-...", "-"])
+        self.assertNotEqual(
+            self.model.encode_playback_sequence("[BT]"),
+            self.model.encode_playback_sequence("BT"),
+        )
+
+    def test_explicit_control_tokens_encode_with_their_boundaries(self):
+        self.assertEqual(self.model.encode_text("[K]"), ["-.-"])
+        self.assertEqual(self.model.encode_text("[AR]"), [".-.-."])
+        self.assertEqual(self.model.encode_text("[HH]"), ["........"])
+        self.assertEqual(self.model.encode_text("[BK]"), ["-...", "-.-"])
+        self.assertEqual(
+            self.model.encode_playback_sequence("[BK]"),
+            self.model.encode_playback_sequence("BK"),
+        )
+
+    def test_explicit_aa_token_matches_source_line_break(self):
+        self.assertEqual(
+            self.model.encode_text("A[AA]B"),
+            [".-", self.model.LINE_END_MARKER, "-..."],
+        )
+        self.assertEqual(
+            self.model.encode_playback_sequence("A[AA]B"),
+            self.model.encode_playback_sequence("A\\nB"),
+        )
+
     def test_encode_playback_sequence_rejects_unsupported_text(self):
         with self.assertRaises(self.model.UnsupportedMorseCharacter):
             self.model.encode_playback_sequence("SOS @")
@@ -253,7 +282,7 @@ class SharedMorseModelTests(unittest.TestCase):
         self.assertEqual(caught.exception.index, 4)
 
     def test_parentheses_and_sender_receiver_only_symbols_remain_unsupported(self):
-        for character in ("(", ")", ";", ":", "_", "=", "+", "@", "“", "”"):
+        for character in ("(", ")", ";", ":", "_", "+", "@", "“", "”"):
             with self.subTest(character=character):
                 with self.assertRaises(self.model.UnsupportedMorseCharacter):
                     self.model.encode_character(character)

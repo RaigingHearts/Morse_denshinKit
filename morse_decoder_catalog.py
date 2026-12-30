@@ -16,6 +16,8 @@ from morse_catalog import (
 from morse_common import MORSE_CODE
 from morse_decoder_codes import (
     PROSIGN_CODE_DICT,
+    PROSIGN_DISPLAY_VALUES,
+    PROSIGN_SOURCE_REFS,
     RECEIVER_ONLY_MAPPINGS,
     RECEIVER_ONLY_SOURCE_REFS,
 )
@@ -81,9 +83,10 @@ def build_receiver_catalog():
         MorseEntry(
             entry_id="prosign:{}".format(value),
             code=code,
-            value="{}（改行）".format(value),
+            value=PROSIGN_DISPLAY_VALUES.get(value, value),
             namespace=NAMESPACE_PROSIGN,
             kind=KIND_CONTROL,
+            source_refs=PROSIGN_SOURCE_REFS.get(value, ()),
         )
         for value, code in PROSIGN_CODE_DICT.items()
     )

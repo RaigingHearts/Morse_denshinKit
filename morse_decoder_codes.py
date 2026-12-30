@@ -21,6 +21,14 @@ RECEIVER_ONLY_MAPPINGS = {
 }
 
 RECEIVER_ONLY_SOURCE_REFS = {
+    "=": (
+        SourceRef(
+            source_id="AC6V_MORSE_OPERATING_AIDS",
+            table="Prosigns and other procedural signals",
+            locator="BT — Separation; same physical code as equals sign",
+            verification_status="confirmed",
+        ),
+    ),
     "“”": (
         SourceRef(
             source_id="ITU_R_M1677_1",
