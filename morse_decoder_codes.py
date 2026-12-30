@@ -28,6 +28,12 @@ RECEIVER_ONLY_SOURCE_REFS = {
             locator="BT — Separation; same physical code as equals sign",
             verification_status="confirmed",
         ),
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 and Part II / 3",
+            locator="Double hyphen [=] — -...-; separator in telegram structure",
+            verification_status="confirmed",
+        ),
     ),
     "“”": (
         SourceRef(
@@ -82,12 +88,24 @@ PROSIGN_SOURCE_REFS = {
             locator="AR — end of message / end of transmission",
             verification_status="confirmed",
         ),
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 and Part II / 5-6",
+            locator="Cross or addition sign (+) — .-.-.; telegram termination signal",
+            verification_status="confirmed",
+        ),
     ),
     "HH": (
         SourceRef(
             source_id="AC6V_MORSE_OPERATING_AIDS",
             table="Morse Code Operating Aids / Prosigns",
             locator="HH — Error in sending; eight dits",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3",
+            locator="Error (eight dots) — ........",
             verification_status="confirmed",
         ),
     ),
@@ -99,6 +117,12 @@ PROCEDURAL_SIGNAL_SOURCE_REFS = {
             source_id="IARU_R1_ETHICS_OPERATING_PROCEDURES",
             table="II.9.3 Prosigns / II.9.6 Carry on and wrap up the CW QSO",
             locator="K — single-letter invitation to transmit; physical code -.-",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part II / 6",
+            locator="Invitation to transmit signal K (−.−)",
             verification_status="confirmed",
         ),
     ),
