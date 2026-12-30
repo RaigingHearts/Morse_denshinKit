@@ -18,7 +18,7 @@
 | CQ73 | https://cq73.app/reference/japanese | 和文48字、濁点・半濁点・長音を掲載する和文チャート。今回確認できたページ範囲では、記号・数字の一覧は対象外。 |
 | MorseBeep | https://www.morsebeep.online/ja/wabun/ | 和文48字、濁点・半濁点・長音、記号、ホレ・ラタを掲載。小書き仮名は独立符号ではなく大書き仮名として扱う説明がある。 |
 | Potamo | https://potamo.net/morse | 和文48字、記号、通常数字、和文数字略体を掲載。和文表を無線局運用規則別表第一号として説明。 |
-| A1 CLUB Web 2024 | https://a1club.org/wabun/wabun.html ／ https://a1club.org/info/CWHANDBOOK2024.pdf | アマチュア無線クラブの和文表と、CW運用・略号・和文符号を扱うハンドブック。通常数字の追加照合にはA1 CLUB「Invitation to CW」(https://a1club.org/info/Invitation_to_CW.pdf)も参照。 |
+| A1 CLUB Web | https://a1club.org/wabun/wabun.html | アマチュア無線クラブが公開する和文表。通常数字の追加照合にはA1 CLUB「Invitation to CW」(https://a1club.org/info/Invitation_to_CW.pdf)も参照。 |
 | Morse Code Works | https://morsecodeworks.com/ja/ | 和文48字、記号、欧文・通常数字を掲載。現行ページは和文表の根拠として無線局運用規則を挙げる。小書き仮名は大書き仮名へ正規化する。 |
 
 ### 追加資料: A1 CLUB「CW HANDBOOK 2024」C3
