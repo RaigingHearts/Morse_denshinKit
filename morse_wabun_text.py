@@ -1,6 +1,6 @@
 """Conservative text normalization for the Japanese legal Wabun table.
 
-Only explicitly defined kana and fullwidth-digit normalization is applied.
+Only explicitly defined kana normalization is applied. Arabic digits remain digits.
 This module does not use NFKC and does not invent code assignments for
 characters absent from the selected Wabun catalog.
 """
@@ -26,7 +26,7 @@ from morse_timing import LETTER_SEPARATOR
 
 UNSUPPORTED_HIRAGANA = frozenset(("ゔ", "ゕ", "ゖ"))
 
-FULLWIDTH_DIGIT_TO_KANJI = dict(zip("０１２３４５６７８９", "〇一二三四五六七八九"))
+ARABIC_DIGIT_TO_NUMBER_ENTRY = dict(zip("0123456789０１２３４５６７８９", "〇一二三四五六七八九〇一二三四五六七八九"))
 
 SMALL_KANA_TO_LARGE = {
     "ァ": "ア",
@@ -242,15 +242,17 @@ def normalize_wabun_text(
             index += 2
             continue
 
-        normalized_character = FULLWIDTH_DIGIT_TO_KANJI.get(
-            character, _to_katakana(character)
-        )
+        normalized_character = _to_katakana(character)
         normalized_character = SMALL_KANA_TO_LARGE.get(
             normalized_character, normalized_character
         )
 
         if normalized_character == " ":
             tokens = (" ",)
+        elif normalized_character in "0123456789０１２３４５６７８９":
+            # Keep Arabic digits as entered. Encoding maps their numeric value
+            # to the corresponding KIND_NUMBER entry without rewriting text.
+            tokens = (normalized_character,)
         else:
             decomposed = unicodedata.normalize("NFD", normalized_character)
             if len(decomposed) == 2 and decomposed[1] in COMBINING_TO_SPACING_MARK:
@@ -328,7 +330,8 @@ def encode_wabun_text(
         if token == " ":
             code_sequence.append(" ")
             continue
-        candidates = by_value.get(token, ())
+        catalog_value = ARABIC_DIGIT_TO_NUMBER_ENTRY.get(token, token)
+        candidates = by_value.get(catalog_value, ())
         if not candidates:
             raise UnsupportedWabunCharacter(
                 token, span[0], span[1],
