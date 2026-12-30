@@ -38,6 +38,7 @@ python morse_sound_generator\main.py -f 882
 
 ```powershell
 python morse_sound_generator\main.py -m wabun
+python morse_sound_generator\main.py -m amateur-joined
 ```
 
 ### 送信GUI
