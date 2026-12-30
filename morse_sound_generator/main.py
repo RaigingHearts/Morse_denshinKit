@@ -236,7 +236,7 @@ def main():
                 AmbiguousWabunCharacter,
             ) as error:
                 sys.stderr.write(
-                    "未対応または曖昧な文字のため送信できません: {}\\n".format(error)
+                    "未対応または曖昧な文字のため送信できません: {}\n".format(error)
                 )
                 continue
 
