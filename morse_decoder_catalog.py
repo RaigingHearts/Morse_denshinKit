@@ -9,6 +9,7 @@ from morse_catalog import (
     NAMESPACE_PROSIGN,
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_WABUN,
+    NAMESPACE_WABUN_ABBREVIATED_NUMERIC,
     MorseCatalog,
     MorseEntry,
 )
@@ -22,6 +23,7 @@ from morse_wabun_amateur_table import AMATEUR_WABUN_ENTRIES
 from morse_wabun_extensions import WABUN_REFERENCE_EXTENSION_ENTRIES
 from morse_wabun_amateur import AMATEUR_WABUN_CONTROL_ENTRIES
 from morse_amateur_numbers import AMATEUR_NUMERIC_ENTRIES
+from morse_wabun_abbreviated_numbers import WABUN_ABBREVIATED_NUMERIC_ENTRIES
 
 
 # Shared receive-mode namespace sets keep the GUI and catalog tests aligned.
@@ -36,6 +38,14 @@ AMATEUR_WABUN_RECEIVE_NAMESPACES = (
     NAMESPACE_WABUN,
     NAMESPACE_APPLICATION_CONTROL,
     NAMESPACE_AMATEUR_NUMERIC,
+    NAMESPACE_PROSIGN,
+    NAMESPACE_RECEIVER_ONLY,
+)
+
+AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES = (
+    NAMESPACE_WABUN,
+    NAMESPACE_APPLICATION_CONTROL,
+    NAMESPACE_WABUN_ABBREVIATED_NUMERIC,
     NAMESPACE_PROSIGN,
     NAMESPACE_RECEIVER_ONLY,
 )
@@ -81,4 +91,5 @@ def build_receiver_catalog():
     entries.extend(WABUN_REFERENCE_EXTENSION_ENTRIES)
     entries.extend(AMATEUR_WABUN_CONTROL_ENTRIES)
     entries.extend(AMATEUR_NUMERIC_ENTRIES)
+    entries.extend(WABUN_ABBREVIATED_NUMERIC_ENTRIES)
     return MorseCatalog(entries)
