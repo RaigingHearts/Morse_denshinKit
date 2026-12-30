@@ -1,4 +1,4 @@
-"""Tests for multiline input in the Windows sender CLI."""
+"""Tests for Unicode and multiline input in the Windows sender CLI."""
 
 import io
 import sys
@@ -24,27 +24,47 @@ class FakeMsvcrt:
     def kbhit(self):
         return bool(self.keys)
 
-    def getch(self):
+    def getwch(self):
         return self.keys.pop(0)
 
 
-class FakeStdin:
-    encoding = "utf-8"
-
-
-class CliMultilineInputTests(unittest.TestCase):
-    def test_ctrl_j_inserts_line_break_and_enter_submits_message(self):
-        keyboard = FakeMsvcrt([b"A", b"\n", b"B", b"\r"])
+class CliInputTests(unittest.TestCase):
+    def read_keys(self, keys):
+        keyboard = FakeMsvcrt(keys)
         output = io.StringIO()
 
         with mock.patch.object(cli, "msvcrt", keyboard):
-            with mock.patch.object(cli.sys, "stdin", FakeStdin()):
-                with mock.patch.object(cli.sys, "stdout", output):
-                    with mock.patch.object(cli.time, "sleep"):
-                        message = cli.interruptible_input("")
+            with mock.patch.object(cli.sys, "stdout", output):
+                with mock.patch.object(cli.time, "sleep"):
+                    message = cli.interruptible_input("")
+
+        return message, output.getvalue()
+
+    def test_ctrl_j_inserts_line_break_and_enter_submits_message(self):
+        message, output = self.read_keys(["A", "\n", "B", "\r"])
 
         self.assertEqual(message, "A\nB")
-        self.assertEqual(output.getvalue(), "A\nB\n")
+        self.assertEqual(output, "A\nB\n")
+
+    def test_japanese_characters_are_preserved_as_unicode(self):
+        message, output = self.read_keys(["あ", "漢", "\r"])
+
+        self.assertEqual(message, "あ漢")
+        self.assertEqual(output, "あ漢\n")
+
+    def test_backspace_removes_one_unicode_character(self):
+        message, output = self.read_keys(["カ", "キ", "\x08", "1", "\r"])
+
+        self.assertEqual(message, "カ1")
+        self.assertEqual(output, "カキ\b \b1\n")
+
+    def test_ctrl_c_raises_keyboard_interrupt(self):
+        keyboard = FakeMsvcrt(["\x03"])
+
+        with mock.patch.object(cli, "msvcrt", keyboard):
+            with mock.patch.object(cli.sys, "stdout", io.StringIO()):
+                with self.assertRaises(KeyboardInterrupt):
+                    cli.interruptible_input("")
 
 
 if __name__ == "__main__":
