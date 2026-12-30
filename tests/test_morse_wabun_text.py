@@ -68,6 +68,31 @@ class WabunTextNormalizationTests(unittest.TestCase):
                 with self.assertRaises(UnsupportedWabunCharacter):
                     normalize_wabun_text(value)
 
+    def test_fullwidth_digits_normalize_to_legal_kanji_number_entries(self):
+        result = normalize_wabun_text("０１２３４５６７８９")
+        self.assertEqual(result.normalized_text, "〇一二三四五六七八九")
+        self.assertEqual(result.send_tokens, tuple("〇一二三四五六七八九"))
+        encoded = encode_wabun_text("０１２３４５６７８９")
+        self.assertEqual(
+            encoded.code_sequence,
+            ("-----", ".----", "..---", "...--", "....-", ".....",
+             "-....", "--...", "---..", "----."),
+        )
+
+    def test_fullwidth_digits_inside_legal_parentheses_are_encodable(self):
+        encoded = encode_wabun_text("（１２３４５）６７８９０")
+        self.assertEqual(
+            encoded.code_sequence,
+            ("-.--.-", ".----", "..---", "...--", "....-", ".....",
+             ".-..-.", "-....", "--...", "---..", "----.", "-----"),
+        )
+
+    def test_fullwidth_digits_do_not_make_unsupported_period_supported(self):
+        with self.assertRaises(UnsupportedWabunCharacter) as caught:
+            normalize_wabun_text("１２３。")
+        self.assertEqual(caught.exception.character, "。")
+        self.assertEqual(caught.exception.index, 3)
+
     def test_table_supported_punctuation_and_spacing_are_preserved(self):
         result = normalize_wabun_text("ー、」 （）")
         self.assertEqual(result.normalized_text, "ー、」 （）")
