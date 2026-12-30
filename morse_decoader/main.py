@@ -26,7 +26,11 @@ from morse_catalog import (
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
 )
-from morse_decoder_catalog import build_receiver_catalog
+from morse_decoder_catalog import (
+    AMATEUR_WABUN_RECEIVE_NAMESPACES,
+    INTERNATIONAL_RECEIVE_NAMESPACES,
+    build_receiver_catalog,
+)
 from morse_decoder_core import CandidateFragment, MorseDecoderCore
 from morse_signal import AdaptiveSignalDetector, DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 from morse_audio_devices import format_device_label, query_audio_devices
@@ -60,11 +64,7 @@ class MorseDecoderApp(tk.Tk):
         self.decoder_catalog = build_receiver_catalog()
         self.decoder_core = MorseDecoderCore(
             catalog=self.decoder_catalog,
-            active_namespaces=(
-                NAMESPACE_INTERNATIONAL,
-                NAMESPACE_PROSIGN,
-                NAMESPACE_RECEIVER_ONLY,
-            ),
+            active_namespaces=INTERNATIONAL_RECEIVE_NAMESPACES,
         )
         self.candidate_records = {}
         self._candidate_sequence = 0
@@ -205,20 +205,10 @@ class MorseDecoderApp(tk.Tk):
             return
         selected_mode = self.receive_mode_variable.get()
         if selected_mode == "和文（アマチュア連接）":
-            self.decoder_core.active_namespaces = (
-                NAMESPACE_WABUN,
-                NAMESPACE_APPLICATION_CONTROL,
-                NAMESPACE_AMATEUR_NUMERIC,
-                NAMESPACE_PROSIGN,
-                NAMESPACE_RECEIVER_ONLY,
-            )
+            self.decoder_core.active_namespaces = AMATEUR_WABUN_RECEIVE_NAMESPACES
             self.decoder_core.active_profile = PROFILE_AMATEUR_JOINED
         else:
-            self.decoder_core.active_namespaces = (
-                NAMESPACE_INTERNATIONAL,
-                NAMESPACE_PROSIGN,
-                NAMESPACE_RECEIVER_ONLY,
-            )
+            self.decoder_core.active_namespaces = INTERNATIONAL_RECEIVE_NAMESPACES
             self.decoder_core.active_profile = None
         self.decoder_core.reset()
         self._clear_candidate_view()
