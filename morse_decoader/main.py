@@ -232,6 +232,7 @@ class MorseDecoderApp(tk.Tk):
     def _clear_candidate_view(self):
         self.candidate_records.clear()
         self._candidate_sequence = 0
+        self.clear_received_data_button.config(state=tk.DISABLED)
         for item in self.candidate_tree.get_children():
             self.candidate_tree.delete(item)
         self.candidate_listbox.delete(0, tk.END)
@@ -319,6 +320,7 @@ class MorseDecoderApp(tk.Tk):
             "selected": selected,
             "uncertain": uncertain,
         }
+        self.clear_received_data_button.config(state=tk.NORMAL)
         self.candidate_tree.insert(
             "", tk.END,
             iid=iid,
@@ -525,6 +527,7 @@ class MorseDecoderApp(tk.Tk):
         self.text_area.config(state=tk.NORMAL) # テキストエリアを有効化
         self.text_area.insert(tk.END, "--- デコード開始 ---\n")
         self.text_area.config(state=tk.DISABLED) # 再度無効化
+        self.clear_received_data_button.config(state=tk.DISABLED)
         self.start_button.config(state=tk.DISABLED)
         self.stop_button.config(state=tk.NORMAL)
         if "input_device_combobox" in self.__dict__:
@@ -758,6 +761,9 @@ class MorseDecoderApp(tk.Tk):
             self.input_device_combobox.config(state="readonly")
             self.refresh_input_devices_button.config(state=tk.NORMAL)
         self.receive_mode_combobox.config(state="readonly")
+        self.clear_received_data_button.config(
+            state=tk.NORMAL if self.candidate_records or self.text_area.get("1.0", "end-1c") else tk.DISABLED
+        )
         self.update_status_label()
 
 
