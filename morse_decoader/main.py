@@ -351,96 +351,72 @@ class MorseDecoderApp(tk.Tk):
         self.result_area.insert(tk.END, "".join(parts))
         self.result_area.config(state=tk.DISABLED)
 
-    def _format_export_entry(self, entry):
-        """Return every semantic field needed to identify a catalog candidate."""
-        lines = [
-            "  - entry_id: {}".format(entry.entry_id),
-            "    code: {}".format(entry.code),
-            "    value: {}".format(entry.value),
-            "    namespace: {}".format(entry.namespace),
-            "    kind: {}".format(entry.kind),
-            "    profile_ids: {}".format(", ".join(entry.profile_ids) or "(none)"),
-            "    state_constraints: {}".format(
-                ", ".join(entry.state_constraints) or "(none)"
-            ),
-        ]
-        if entry.source_refs:
-            lines.append("    source_refs:")
-            for source in entry.source_refs:
-                lines.extend((
-                    "      - source_id: {}".format(source.source_id),
-                    "        table: {}".format(source.table),
-                    "        locator: {}".format(source.locator),
-                    "        verification_status: {}".format(
-                        source.verification_status
-                    ),
-                ))
-        else:
-            lines.append("    source_refs: (none)")
-        return lines
+    @staticmethod
+    def _markdown_cell(value):
+        if value is None or value == "":
+            return "(なし)"
+        return str(value).replace("|", "\\|").replace("\r\n", "<br>").replace("\n", "<br>").replace("\r", "<br>")
+
+    def _format_export_sources(self, entry):
+        if not entry.source_refs:
+            return "(なし)"
+        return "<br>".join(
+            "{} / {} / {} / {}".format(
+                source.source_id, source.table, source.locator,
+                source.verification_status,
+            )
+            for source in entry.source_refs
+        )
 
     def build_received_data_export(self):
-        """Build a plain-text snapshot of codes, candidates, and interpretation."""
-        mode = self.receive_mode_variable.get()
+        """Build a compact Markdown report of all receive and interpretation data."""
         lines = [
-            "Morse_denshinKit - 受信データ一括コピー",
-            "受信モード: {}".format(mode),
-            "候補レコード数: {}".format(len(self.candidate_records)),
+            "# Morse_denshinKit 受信データ",
             "",
-            "===== 受信符号・候補データ =====",
+            "| 項目 | 値 |",
+            "|---|---|",
+            "| 受信モード | {} |".format(self._markdown_cell(self.receive_mode_variable.get())),
+            "| 受信レコード数 | {} |".format(len(self.candidate_records)),
+            "",
+            "## 受信符号・境界・判定",
+            "",
+            "| No. | 受信符号 | 境界 | 判定 | 不確実 | 有効namespace | profile | state | 確定・選択結果 |",
+            "|---:|---|---|---|:---:|---|---|---|---|",
         ]
         for number, record in enumerate(self.candidate_records.values(), 1):
             fragment = record["fragment"]
             resolution = fragment.resolution
             selected = record["selected"]
-            lines.extend((
-                "",
-                "[{}]".format(number),
-                "受信符号: {}".format(resolution.raw_code),
-                "境界: {}".format(fragment.boundary),
-                "判定: {}".format(
-                    "受信不確実" if record["uncertain"]
-                    else "複数候補" if resolution.status == STATUS_AMBIGUOUS
-                    else "候補確定" if resolution.status == STATUS_CONFIRMED
-                    else "未解読"
-                ),
-                "受信不確実フラグ: {}".format(
-                    "true" if record["uncertain"] else "false"
-                ),
-                "有効namespace: {}".format(
-                    ", ".join(resolution.active_namespaces or ()) or "(未指定)"
-                ),
-                "有効profile: {}".format(
-                    resolution.active_profile or "(未指定)"
-                ),
-                "有効state: {}".format(resolution.active_state or "(未指定)"),
-                "表示候補（モード等で絞り込んだ候補）:",
-            ))
-            if resolution.filtered_candidates:
-                for entry in resolution.filtered_candidates:
-                    lines.extend(self._format_export_entry(entry))
-            else:
-                lines.append("  (候補なし)")
-            lines.append("全候補（絞り込み前）:")
-            if resolution.original_candidates:
-                for entry in resolution.original_candidates:
-                    lines.extend(self._format_export_entry(entry))
-            else:
-                lines.append("  (候補なし)")
+            status = (
+                "受信不確実" if record["uncertain"]
+                else "複数候補" if resolution.status == STATUS_AMBIGUOUS
+                else "候補確定" if resolution.status == STATUS_CONFIRMED
+                else "未解読"
+            )
             lines.append(
-                "確定・選択結果: {}".format(
-                    self._entry_label(selected) if selected is not None
-                    else "(未選択)"
+                "| {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+                    number, self._markdown_cell(resolution.raw_code),
+                    self._markdown_cell(fragment.boundary), status,
+                    "はい" if record["uncertain"] else "いいえ",
+                    self._markdown_cell(", ".join(resolution.active_namespaces or ())),
+                    self._markdown_cell(resolution.active_profile),
+                    self._markdown_cell(resolution.active_state),
+                    self._markdown_cell(self._entry_label(selected) if selected is not None else "(未選択)"),
                 )
             )
-
+        lines.extend(("", "## 候補データ", "",
+            "| No. | 候補集合 | 受信符号 | entry_id | code | value | namespace | kind | profile_ids | state_constraints | source_refs |",
+            "|---:|---|---|---|---|---|---|---|---|---|---|"))
+        for number, record in enumerate(self.candidate_records.values(), 1):
+            resolution = record["fragment"].resolution
+            for set_name, entries in (("表示候補", resolution.filtered_candidates), ("全候補", resolution.original_candidates)):
+                for entry in entries:
+                    values = (number, set_name, resolution.raw_code, entry.entry_id, entry.code, entry.value, entry.namespace, entry.kind, ", ".join(entry.profile_ids), ", ".join(entry.state_constraints), self._format_export_sources(entry))
+                    lines.append("| " + " | ".join(self._markdown_cell(value) for value in values) + " |")
+                if not entries:
+                    lines.append("| {} | {} | {} | (候補なし) | — | — | — | — | — | — | — |".format(number, set_name, self._markdown_cell(resolution.raw_code)))
         interpreted = self.result_area.get("1.0", "end-1c")
-        lines.extend((
-            "",
-            "===== 解釈結果 =====",
-            interpreted if interpreted else "(解釈結果なし)",
-            "",
-        ))
+        lines.extend(("", "## 解釈結果", "", "| 結果 |", "|---|", "| {} |".format(self._markdown_cell(interpreted) if interpreted else "(解釈結果なし)"), ""))
         return "\n".join(lines)
 
     def copy_received_data(self):
@@ -448,13 +424,22 @@ class MorseDecoderApp(tk.Tk):
         payload = self.build_received_data_export()
         self.clipboard_clear()
         self.clipboard_append(payload)
-        # Process the clipboard ownership event so the text remains available
-        # to other Windows applications after this callback returns.
         self.update()
-        messagebox.showinfo(
-            "コピー完了",
-            "受信符号・全候補データ・確定状態・解釈結果をコピーしました。",
-        )
+        messagebox.showinfo("コピー完了", "受信符号・候補データ・確定状態・解釈結果をMarkdown表形式でコピーしました。")
+
+    def clear_received_data(self):
+        """Clear the stopped receive session after explicit user confirmation."""
+        if self.is_decoding or self.audio_thread is not None:
+            return
+        if not messagebox.askyesno("受信データ消去の確認", "受信ログ・符号と候補・確定状態・解釈結果を消去します。\nコピー済みのクリップボード内容は消去されません。\n続行しますか？"):
+            return
+        self._clear_candidate_view()
+        self.text_area.config(state=tk.NORMAL)
+        self.text_area.delete("1.0", tk.END)
+        self.text_area.config(state=tk.DISABLED)
+        self.decoder_core.reset()
+        self.clear_received_data_button.config(state=tk.DISABLED)
+        self.status_label.config(text="受信データを消去しました。")
 
     def on_candidate_row_selected(self, event=None):
         selection = self.candidate_tree.selection()
