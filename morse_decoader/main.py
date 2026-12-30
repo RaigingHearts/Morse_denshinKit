@@ -436,7 +436,7 @@ class MorseDecoderApp(tk.Tk):
             interpreted if interpreted else "(解釈結果なし)",
             "",
         ))
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def copy_received_data(self):
         """Copy the complete receive snapshot to the system clipboard."""
