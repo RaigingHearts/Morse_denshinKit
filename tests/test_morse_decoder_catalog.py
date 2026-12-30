@@ -37,7 +37,7 @@ class ReceiverCatalogTests(unittest.TestCase):
                 NAMESPACE_WABUN,
                 NAMESPACE_RECEIVER_ONLY,
             ),
-            active_profile=PROFILE_JP_LEGAL,
+            active_profile=PROFILE_AMATEUR_JOINED,
         )
 
         self.assertEqual(result.status, STATUS_AMBIGUOUS)
@@ -50,7 +50,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         result = self.catalog.resolve(
             ".-..-.",
             active_namespaces=(NAMESPACE_WABUN,),
-            active_profile=PROFILE_JP_LEGAL,
+            active_profile=PROFILE_AMATEUR_JOINED,
         )
 
         self.assertEqual(result.status, STATUS_AMBIGUOUS)

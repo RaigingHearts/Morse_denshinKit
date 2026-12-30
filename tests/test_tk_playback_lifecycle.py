@@ -306,7 +306,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
 
     def test_invalid_wabun_input_is_rejected_before_worker_or_controls_change(self):
         app = self.make_app("１２３＠")
-        app.morse_mode_variable = FakeStringVar("和文（法令表）")
+        app.morse_mode_variable = FakeStringVar("和文（アマチュア連接）")
         with mock.patch.object(self.module.threading, "Thread") as thread:
             with mock.patch.object(self.module.messagebox, "showerror") as showerror:
                 app.play_morse_message()
