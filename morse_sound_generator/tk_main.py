@@ -19,7 +19,6 @@ if PROJECT_ROOT not in sys.path:
 from morse_sound_generator import appconfig
 from morse_encoding import (
     MODE_INTERNATIONAL,
-    MODE_WABUN_LEGAL,
     MODE_WABUN_AMATEUR_JOINED,
     encode_playback_sequence,
 )
@@ -97,7 +96,7 @@ class MorseTelegraphApp:
         self.morse_mode_combobox = ttk.Combobox(
             self.morse_mode_frame,
             textvariable=self.morse_mode_variable,
-            values=("欧文", "和文（法令表）", "和文（アマチュア連接）"),
+            values=("欧文", "和文（アマチュア連接）"),
             state="readonly",
             width=16,
         )
@@ -614,7 +613,6 @@ class MorseTelegraphApp:
         selected = self.morse_mode_variable.get()
         modes = {
             "欧文": MODE_INTERNATIONAL,
-            "和文（法令表）": MODE_WABUN_LEGAL,
             "和文（アマチュア連接）": MODE_WABUN_AMATEUR_JOINED,
         }
         if selected not in modes:

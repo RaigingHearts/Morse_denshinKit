@@ -281,7 +281,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
 
     def test_wabun_mode_is_captured_before_worker_start_and_selector_is_locked(self):
         app = self.make_app("ガ")
-        app.morse_mode_variable = FakeStringVar("和文（法令表）")
+        app.morse_mode_variable = FakeStringVar("和文（アマチュア連接）")
         app.morse_mode_combobox = FakeWidget()
         thread = FakeStartedThread(None, ())
 
@@ -292,7 +292,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
                 with mock.patch.object(self.module.tk, "Button", FakeWidget):
                     app.play_morse_message()
 
-        self.assertEqual(app._playback_mode, self.module.MODE_WABUN_LEGAL)
+        self.assertEqual(app._playback_mode, self.module.MODE_WABUN_AMATEUR_JOINED)
         thread_factory.assert_called_once_with(
             target=app._play_morse_in_thread,
             args=(".-",),
@@ -305,7 +305,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         )
 
     def test_invalid_wabun_input_is_rejected_before_worker_or_controls_change(self):
-        app = self.make_app("１２３。")
+        app = self.make_app("１２３＠")
         app.morse_mode_variable = FakeStringVar("和文（法令表）")
         with mock.patch.object(self.module.threading, "Thread") as thread:
             with mock.patch.object(self.module.messagebox, "showerror") as showerror:
@@ -314,7 +314,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         thread.assert_not_called()
         showerror.assert_called_once()
         self.assertEqual(showerror.call_args.args[0], "入力検証エラー")
-        self.assertIn("。", showerror.call_args.args[1])
+        self.assertIn("＠", showerror.call_args.args[1])
         self.assertEqual(app.text_area.config_calls, [])
         self.assertEqual(app.play_button.config_calls, [])
 

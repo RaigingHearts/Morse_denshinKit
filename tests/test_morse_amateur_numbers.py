@@ -10,7 +10,6 @@ from morse_catalog import (
     NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
     PROFILE_AMATEUR_NUMERIC,
-    PROFILE_JP_LEGAL,
 )
 from morse_amateur_numbers import AMATEUR_NUMERIC_ENTRIES
 from morse_decoder_catalog import build_receiver_catalog
@@ -53,19 +52,13 @@ class AmateurNumericCatalogTests(unittest.TestCase):
                 self.assertEqual(normalized.send_tokens, tuple(text))
                 self.assertEqual(result.code_sequence, expected)
 
-    def test_legal_profile_does_not_borrow_ordinary_digit_entries(self):
-        for text in ("1", "１"):
-            with self.subTest(text=text):
-                with self.assertRaises(UnsupportedWabunCharacter):
-                    encode_wabun_text(text, active_profile=PROFILE_JP_LEGAL)
-
     def test_numeric_only_profile_is_independent_from_legal_kanji_numbers(self):
         result = encode_wabun_text("123", active_profile=PROFILE_AMATEUR_NUMERIC)
         self.assertEqual(result.code_sequence, (".----", "..---", "...--"))
         with self.assertRaises(UnsupportedWabunCharacter):
             encode_wabun_text("一", active_profile=PROFILE_AMATEUR_NUMERIC)
 
-    def test_receiver_keeps_kanji_and_arabic_candidates_separate(self):
+    def test_receiver_uses_numeric_candidates_without_legal_kanji_aliases(self):
         catalog = build_receiver_catalog()
         # Match the GUI's actual amateur-joined receive namespace set.
         active_namespaces = (
@@ -82,11 +75,11 @@ class AmateurNumericCatalogTests(unittest.TestCase):
         )
         self.assertEqual(
             {entry.value for entry in result.filtered_candidates},
-            {"一", "1", "１"},
+            {"1", "１"},
         )
         self.assertEqual(
             {entry.namespace for entry in result.filtered_candidates},
-            {NAMESPACE_WABUN, NAMESPACE_AMATEUR_NUMERIC},
+            {NAMESPACE_AMATEUR_NUMERIC},
         )
         self.assertNotIn(NAMESPACE_INTERNATIONAL, active_namespaces)
 

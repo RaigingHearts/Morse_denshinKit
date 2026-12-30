@@ -5,13 +5,10 @@ from morse_catalog import (
     NAMESPACE_APPLICATION_CONTROL,
     NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
-    PROFILE_JP_LEGAL,
+    PROFILE_AMATEUR_WABUN,
 )
 from morse_decoder_catalog import build_receiver_catalog
-from morse_wabun_amateur import (
-    AMATEUR_WABUN_CONTROL_ENTRIES,
-    AMATEUR_WABUN_CATALOG,
-)
+from morse_wabun_amateur import AMATEUR_WABUN_CONTROL_ENTRIES, AMATEUR_WABUN_CATALOG
 from morse_wabun_text import (
     UnsupportedWabunCharacter,
     encode_wabun_text,
@@ -23,10 +20,7 @@ from morse_timing import LETTER_SEPARATOR
 
 class AmateurWabunControlCatalogTests(unittest.TestCase):
     def test_control_entries_have_exact_codes_and_amateur_only_provenance(self):
-        expected = {
-            "[ホレ]": "-..---",
-            "[ラタ]": "...-.",
-        }
+        expected = {"[ホレ]": "-..---", "[ラタ]": "...-."}
         self.assertEqual(len(AMATEUR_WABUN_CONTROL_ENTRIES), 2)
         for entry in AMATEUR_WABUN_CONTROL_ENTRIES:
             with self.subTest(value=entry.value):
@@ -40,33 +34,25 @@ class AmateurWabunControlCatalogTests(unittest.TestCase):
                     for source in entry.source_refs
                 ))
 
-    def test_amateur_profile_inherits_legal_entries_and_adds_controls(self):
-        legal = AMATEUR_WABUN_CATALOG.resolve(
+    def test_amateur_profile_uses_independent_wabun_entries_and_adds_controls(self):
+        result = AMATEUR_WABUN_CATALOG.resolve(
             ".-", active_namespaces=(NAMESPACE_WABUN,),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
-        self.assertEqual([entry.value for entry in legal.filtered_candidates], ["イ"])
+        self.assertEqual([entry.value for entry in result.filtered_candidates], ["イ"])
+        self.assertEqual(
+            result.filtered_candidates[0].source_refs[0].source_id,
+            "A1_CLUB_JAP_WABUN_TABLE",
+        )
 
         for token, code in (("[ホレ]", "-..---"), ("[ラタ]", "...-.")):
-            result = AMATEUR_WABUN_CATALOG.resolve(
-                code,
-                active_namespaces=(NAMESPACE_APPLICATION_CONTROL,),
+            control = AMATEUR_WABUN_CATALOG.resolve(
+                code, active_namespaces=(NAMESPACE_APPLICATION_CONTROL,),
                 active_profile=PROFILE_AMATEUR_JOINED,
             )
-            self.assertEqual([entry.value for entry in result.filtered_candidates], [token])
+            self.assertEqual([entry.value for entry in control.filtered_candidates], [token])
 
-    def test_full_stop_is_a_profile_limited_reference_extension(self):
-        from morse_wabun_legal import WABUN_LEGAL_CATALOG
-
-        legal = WABUN_LEGAL_CATALOG.resolve(
-            ".-.-.-", active_namespaces=(NAMESPACE_WABUN,),
-            active_profile=PROFILE_JP_LEGAL,
-        )
-        self.assertEqual(
-            [entry.value for entry in legal.filtered_candidates],
-            ["、"],
-        )
-
+    def test_full_stop_is_an_amateur_reference_extension(self):
         extended = AMATEUR_WABUN_CATALOG.resolve(
             ".-.-.-", active_namespaces=(NAMESPACE_WABUN,),
             active_profile=PROFILE_AMATEUR_JOINED,
@@ -75,26 +61,22 @@ class AmateurWabunControlCatalogTests(unittest.TestCase):
             [entry.value for entry in extended.filtered_candidates],
             ["、", "。"],
         )
-        encoded = encode_wabun_text(
-            "。", active_profile=PROFILE_AMATEUR_JOINED,
-        )
+        encoded = encode_wabun_text("。", active_profile=PROFILE_AMATEUR_JOINED)
         self.assertEqual(encoded.code_sequence, (".-.-.-",))
         with self.assertRaises(UnsupportedWabunCharacter):
-            encode_wabun_text("。", active_profile=PROFILE_JP_LEGAL)
+            encode_wabun_text("。", active_profile=PROFILE_AMATEUR_WABUN)
 
-    def test_legal_profile_does_not_expose_amateur_control_candidates(self):
+    def test_base_amateur_wabun_profile_does_not_expose_joined_controls(self):
         for token, code in (("[ホレ]", "-..---"), ("[ラタ]", "...-.")):
             result = AMATEUR_WABUN_CATALOG.resolve(
-                code,
-                active_namespaces=(NAMESPACE_APPLICATION_CONTROL,),
-                active_profile=PROFILE_JP_LEGAL,
+                code, active_namespaces=(NAMESPACE_APPLICATION_CONTROL,),
+                active_profile=PROFILE_AMATEUR_WABUN,
             )
             self.assertEqual(result.filtered_candidates, ())
 
     def test_bracketed_tokens_are_atomic_and_plain_kana_remain_text(self):
         result = normalize_wabun_text(
-            "[ホレ]ホレ[ラタ]ラタ",
-            active_profile=PROFILE_AMATEUR_JOINED,
+            "[ホレ]ホレ[ラタ]ラタ", active_profile=PROFILE_AMATEUR_JOINED,
         )
         self.assertEqual(
             result.send_tokens,
@@ -105,32 +87,26 @@ class AmateurWabunControlCatalogTests(unittest.TestCase):
             ((0, 4), (4, 5), (5, 6), (6, 10), (10, 11), (11, 12)),
         )
 
-    def test_legal_profile_rejects_amateur_control_token(self):
+    def test_base_amateur_wabun_profile_rejects_control_tokens(self):
         with self.assertRaises(UnsupportedWabunCharacter):
-            normalize_wabun_text("[ホレ]")
+            normalize_wabun_text("[ホレ]", active_profile=PROFILE_AMATEUR_WABUN)
 
     def test_amateur_encoder_uses_one_contiguous_code_per_control_token(self):
         encoded = encode_wabun_text(
-            "カ[ホレ]ラ[ラタ]タ",
-            active_profile=PROFILE_AMATEUR_JOINED,
+            "カ[ホレ]ラ[ラタ]タ", active_profile=PROFILE_AMATEUR_JOINED,
         )
         self.assertEqual(
-            encoded.code_sequence,
-            (".-..", "-..---", "...", "...-.", "-."),
+            encoded.code_sequence, (".-..", "-..---", "...", "...-.", "-."),
         )
         self.assertEqual(
             encode_wabun_playback_sequence(
-                "[ホレ][ラタ]",
-                active_profile=PROFILE_AMATEUR_JOINED,
+                "[ホレ][ラタ]", active_profile=PROFILE_AMATEUR_JOINED,
             ),
             "-..---" + LETTER_SEPARATOR + "...-.",
         )
 
     def test_bare_hore_and_rata_encode_as_ordinary_kana(self):
-        encoded = encode_wabun_text(
-            "ホレラタ",
-            active_profile=PROFILE_AMATEUR_JOINED,
-        )
+        encoded = encode_wabun_text("ホレラタ", active_profile=PROFILE_AMATEUR_JOINED)
         self.assertEqual(encoded.code_sequence, ("-..", "---", "...", "-."))
 
 
@@ -139,8 +115,7 @@ class AmateurWabunReceiverCatalogTests(unittest.TestCase):
         catalog = build_receiver_catalog()
         for code, token in (("-..---", "[ホレ]"), ("...-.", "[ラタ]")):
             result = catalog.resolve(
-                code,
-                active_namespaces=(NAMESPACE_APPLICATION_CONTROL,),
+                code, active_namespaces=(NAMESPACE_APPLICATION_CONTROL,),
                 active_profile=PROFILE_AMATEUR_JOINED,
             )
             self.assertEqual(
@@ -149,25 +124,21 @@ class AmateurWabunReceiverCatalogTests(unittest.TestCase):
             )
 
     def test_reference_full_stop_extension_is_an_additional_receive_candidate(self):
-        catalog = build_receiver_catalog()
-        result = catalog.resolve(
-            ".-.-.-",
-            active_namespaces=(NAMESPACE_WABUN,),
+        result = build_receiver_catalog().resolve(
+            ".-.-.-", active_namespaces=(NAMESPACE_WABUN,),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
         self.assertEqual(
-            [entry.value for entry in result.filtered_candidates],
-            ["、", "。"],
+            [entry.value for entry in result.filtered_candidates], ["、", "。"],
         )
 
-    def test_legal_profile_filters_amateur_controls_from_receiver(self):
+    def test_receiver_catalog_excludes_archival_legal_entries(self):
         catalog = build_receiver_catalog()
-        result = catalog.resolve(
-            "-..---",
-            active_namespaces=(NAMESPACE_APPLICATION_CONTROL,),
-            active_profile=PROFILE_JP_LEGAL,
-        )
-        self.assertEqual(result.filtered_candidates, ())
+        self.assertFalse(any(
+            entry.source_refs and
+            entry.source_refs[0].source_id == "JP_RADIO_OPERATION_RULES_325M50080000017"
+            for entry in catalog.entries
+        ))
 
 
 if __name__ == "__main__":

@@ -23,7 +23,6 @@ from morse_catalog import (
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
-    PROFILE_JP_LEGAL,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
 )
@@ -104,7 +103,7 @@ class MorseDecoderApp(tk.Tk):
         self.receive_mode_combobox = ttk.Combobox(
             mode_frame,
             textvariable=self.receive_mode_variable,
-            values=("欧文", "和文（法令表）", "和文（アマチュア連接）"),
+            values=("欧文", "和文（アマチュア連接）"),
             state="readonly",
             width=20,
         )
@@ -205,14 +204,7 @@ class MorseDecoderApp(tk.Tk):
         if self.is_decoding:
             return
         selected_mode = self.receive_mode_variable.get()
-        if selected_mode == "和文（法令表）":
-            self.decoder_core.active_namespaces = (
-                NAMESPACE_WABUN,
-                NAMESPACE_PROSIGN,
-                NAMESPACE_RECEIVER_ONLY,
-            )
-            self.decoder_core.active_profile = PROFILE_JP_LEGAL
-        elif selected_mode == "和文（アマチュア連接）":
+        if selected_mode == "和文（アマチュア連接）":
             self.decoder_core.active_namespaces = (
                 NAMESPACE_WABUN,
                 NAMESPACE_APPLICATION_CONTROL,

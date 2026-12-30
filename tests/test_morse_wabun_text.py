@@ -1,9 +1,9 @@
 import unittest
 
 from morse_catalog import (
-    KIND_CHARACTER, NAMESPACE_WABUN, PROFILE_JP_LEGAL, MorseCatalog, MorseEntry,
+    KIND_CHARACTER, NAMESPACE_WABUN, PROFILE_AMATEUR_WABUN, MorseCatalog, MorseEntry,
 )
-from morse_wabun_legal import WABUN_LEGAL_ENTRIES
+from morse_wabun_amateur_table import AMATEUR_WABUN_ENTRIES
 from morse_wabun_text import (
     AmbiguousWabunCharacter,
     UnsupportedWabunCharacter,
@@ -112,10 +112,10 @@ class WabunTextNormalizationTests(unittest.TestCase):
              "----.", "-----", " ", "...-."),
         )
 
-    def test_fullwidth_digits_do_not_make_unsupported_period_supported(self):
+    def test_fullwidth_digits_do_not_change_unsupported_symbol_handling(self):
         with self.assertRaises(UnsupportedWabunCharacter) as caught:
-            normalize_wabun_text("１２３。")
-        self.assertEqual(caught.exception.character, "。")
+            normalize_wabun_text("１２３＠")
+        self.assertEqual(caught.exception.character, "＠")
         self.assertEqual(caught.exception.index, 3)
 
     def test_table_supported_punctuation_and_spacing_are_preserved(self):
@@ -123,13 +123,13 @@ class WabunTextNormalizationTests(unittest.TestCase):
         self.assertEqual(result.normalized_text, "ー、」 （）")
         self.assertEqual(result.send_tokens, ("ー", "、", "」", " ", "（", "）"))
 
-    def test_legal_double_quote_symbol_is_one_token(self):
+    def test_double_quote_symbol_is_one_token(self):
         result = normalize_wabun_text("“”")
         self.assertEqual(result.send_tokens, ("“”",))
         self.assertEqual(result.source_spans, ((0, 2),))
 
     def test_unsupported_symbols_and_fullwidth_space_are_not_nfkc_converted(self):
-        for value in ("。", "Ａ", "　"):
+        for value in ("＠", "Ａ", "　"):
             with self.subTest(value=value):
                 with self.assertRaises(UnsupportedWabunCharacter):
                     normalize_wabun_text(value)
@@ -148,16 +148,16 @@ class WabunTextNormalizationTests(unittest.TestCase):
         result = encode_wabun_text("カ ハ")
         self.assertEqual(result.code_sequence, (".-..", " ", "-..."))
 
-    def test_amateur_joined_profile_uses_legal_wabun_baseline(self):
+    def test_amateur_joined_profile_uses_independent_wabun_baseline(self):
         result = encode_wabun_text("ヰヱ", active_profile="AMATEUR_JOINED")
         self.assertEqual(result.code_sequence, (".-..-", ".--.."))
 
     def test_ambiguous_text_mapping_is_not_resolved_by_candidate_order(self):
         duplicate = MorseEntry(
             "wabun:duplicate:ka", "...", "カ", NAMESPACE_WABUN,
-            KIND_CHARACTER, (PROFILE_JP_LEGAL,),
+            KIND_CHARACTER, (PROFILE_AMATEUR_WABUN,),
         )
-        catalog = MorseCatalog(WABUN_LEGAL_ENTRIES + (duplicate,))
+        catalog = MorseCatalog(AMATEUR_WABUN_ENTRIES + (duplicate,))
         with self.assertRaises(AmbiguousWabunCharacter) as caught:
             encode_wabun_text("カ", catalog=catalog)
         self.assertEqual(caught.exception.index, 0)

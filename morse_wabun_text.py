@@ -1,4 +1,4 @@
-"""Conservative text normalization for the Japanese legal Wabun table.
+"""Conservative text normalization for the independently sourced amateur Wabun table.
 
 Only explicitly defined kana normalization is applied. Arabic digits remain digits.
 This module does not use NFKC and does not invent code assignments for
@@ -18,10 +18,8 @@ from morse_catalog import (
     PROFILE_INHERITS,
     PROFILE_AMATEUR_JOINED,
     PROFILE_AMATEUR_NUMERIC,
-    PROFILE_JP_LEGAL,
     MorseCatalog,
 )
-from morse_wabun_legal import WABUN_LEGAL_CATALOG
 from morse_wabun_amateur import AMATEUR_WABUN_CATALOG
 from morse_timing import LETTER_SEPARATOR
 
@@ -148,13 +146,12 @@ def _catalog_for_profile(catalog, active_profile):
         if not isinstance(catalog, MorseCatalog):
             raise TypeError("catalog must be a MorseCatalog")
         return catalog
-    if active_profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_NUMERIC):
-        return AMATEUR_WABUN_CATALOG
-    return WABUN_LEGAL_CATALOG
+    # All runtime Wabun operation uses the independent amateur catalog.
+    return AMATEUR_WABUN_CATALOG
 
 
 def normalize_wabun_text(
-    text, catalog=None, active_profile=PROFILE_JP_LEGAL
+    text, catalog=None, active_profile=PROFILE_AMATEUR_JOINED
 ):
     """Normalize Japanese text and produce table-backed physical send tokens.
 

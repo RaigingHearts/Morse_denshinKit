@@ -1,7 +1,7 @@
-"""Amateur Wabun data families, kept separate from the legal character table.
+"""Amateur Wabun operating catalog and explicit control tokens.
 
 The control-token meanings and physical sequences are documented in
-docs/amateur-wabun-conventions.md. The joined catalog composes legal Wabun,
+docs/amateur-wabun-conventions.md. The joined catalog composes independently sourced amateur Wabun,
 ordinary numeric, reference-extension, and amateur control data.
 """
 
@@ -13,7 +13,7 @@ from morse_catalog import (
     MorseEntry,
     SourceRef,
 )
-from morse_wabun_legal import WABUN_LEGAL_ENTRIES
+from morse_wabun_amateur_table import AMATEUR_WABUN_ENTRIES
 from morse_wabun_extensions import WABUN_REFERENCE_EXTENSION_ENTRIES
 from morse_amateur_numbers import AMATEUR_NUMERIC_ENTRIES
 
@@ -69,7 +69,7 @@ AMATEUR_WABUN_CONTROL_ENTRIES = (
 )
 
 AMATEUR_WABUN_CATALOG = MorseCatalog(
-    WABUN_LEGAL_ENTRIES + WABUN_REFERENCE_EXTENSION_ENTRIES
+    AMATEUR_WABUN_ENTRIES + WABUN_REFERENCE_EXTENSION_ENTRIES
     + AMATEUR_WABUN_CONTROL_ENTRIES
     + AMATEUR_NUMERIC_ENTRIES
 )

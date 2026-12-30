@@ -23,15 +23,16 @@ KIND_DAKUTEN = "DAKUTEN"
 KIND_HANDAKUTEN = "HANDAKUTEN"
 KIND_CONTROL = "CONTROL"
 
-PROFILE_JP_LEGAL = "JP_LEGAL"
+PROFILE_JP_LEGAL = "JP_LEGAL"  # archival reference only; never an operating profile
+PROFILE_AMATEUR_WABUN = "AMATEUR_WABUN"
 PROFILE_AMATEUR_NUMERIC = "AMATEUR_NUMERIC"
 PROFILE_AMATEUR_JOINED = "AMATEUR_JOINED"
 
-# The joined operating profile composes two independent data families:
-# the legal Wabun table and the commonly published ordinary numeral table.
+# Operating data is independent of the statutory transcription.
 PROFILE_INHERITS = {
+    PROFILE_AMATEUR_WABUN: (),
     PROFILE_AMATEUR_NUMERIC: (),
-    PROFILE_AMATEUR_JOINED: (PROFILE_JP_LEGAL, PROFILE_AMATEUR_NUMERIC),
+    PROFILE_AMATEUR_JOINED: (PROFILE_AMATEUR_WABUN, PROFILE_AMATEUR_NUMERIC),
 }
 
 STATUS_CONFIRMED = "CONFIRMED"

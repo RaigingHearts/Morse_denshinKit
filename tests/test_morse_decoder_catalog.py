@@ -3,7 +3,7 @@ import unittest
 from morse_catalog import (
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_WABUN,
-    PROFILE_JP_LEGAL,
+    PROFILE_AMATEUR_JOINED,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
 )
@@ -14,14 +14,14 @@ class ReceiverCatalogTests(unittest.TestCase):
     def setUp(self):
         self.catalog = build_receiver_catalog()
 
-    def test_legal_wabun_and_legacy_parenthesis_are_both_visible(self):
+    def test_amateur_wabun_and_legacy_parenthesis_are_both_visible(self):
         result = self.catalog.resolve(
             "-.--.",
             active_namespaces=(
                 NAMESPACE_WABUN,
                 NAMESPACE_RECEIVER_ONLY,
             ),
-            active_profile=PROFILE_JP_LEGAL,
+            active_profile=PROFILE_AMATEUR_JOINED,
         )
 
         self.assertEqual(result.status, STATUS_AMBIGUOUS)
