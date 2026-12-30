@@ -12,7 +12,10 @@ from morse_catalog import (
     PROFILE_AMATEUR_NUMERIC,
 )
 from morse_amateur_numbers import AMATEUR_NUMERIC_ENTRIES
-from morse_decoder_catalog import build_receiver_catalog
+from morse_decoder_catalog import (
+    INTERNATIONAL_RECEIVE_NAMESPACES,
+    build_receiver_catalog,
+)
 import morse_wabun_text
 from morse_wabun_text import (
     UnsupportedWabunCharacter,
@@ -57,6 +60,33 @@ class AmateurNumericCatalogTests(unittest.TestCase):
         self.assertEqual(result.code_sequence, (".----", "..---", "...--"))
         with self.assertRaises(UnsupportedWabunCharacter):
             encode_wabun_text("一", active_profile=PROFILE_AMATEUR_NUMERIC)
+
+    def test_international_receive_namespace_set_includes_all_ordinary_digits(self):
+        catalog = build_receiver_catalog()
+        self.assertIn(NAMESPACE_INTERNATIONAL, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertIn(NAMESPACE_AMATEUR_NUMERIC, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertNotIn(NAMESPACE_WABUN, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertNotIn(NAMESPACE_APPLICATION_CONTROL, INTERNATIONAL_RECEIVE_NAMESPACES)
+
+        expected_codes = (
+            "-----", ".----", "..---", "...--", "....-",
+            ".....", "-....", "--...", "---..", "----.",
+        )
+        for digit, fullwidth, code in zip(
+            "0123456789", "０１２３４５６７８９", expected_codes
+        ):
+            with self.subTest(digit=digit):
+                result = catalog.resolve(
+                    code, active_namespaces=INTERNATIONAL_RECEIVE_NAMESPACES
+                )
+                self.assertEqual(
+                    {entry.value for entry in result.filtered_candidates},
+                    {digit, fullwidth},
+                )
+                self.assertEqual(
+                    {entry.namespace for entry in result.filtered_candidates},
+                    {NAMESPACE_AMATEUR_NUMERIC},
+                )
 
     def test_receiver_uses_numeric_candidates_without_legal_kanji_aliases(self):
         catalog = build_receiver_catalog()
