@@ -8,6 +8,7 @@ from morse_catalog import (
     NAMESPACE_INTERNATIONAL,
     NAMESPACE_PROSIGN,
     NAMESPACE_RECEIVER_ONLY,
+    NAMESPACE_WABUN,
     MorseCatalog,
     MorseEntry,
 )
