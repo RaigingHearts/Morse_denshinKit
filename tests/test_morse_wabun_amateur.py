@@ -27,7 +27,10 @@ class AmateurWabunControlCatalogTests(unittest.TestCase):
                 self.assertEqual(entry.code, expected[entry.value])
                 self.assertEqual(entry.namespace, NAMESPACE_APPLICATION_CONTROL)
                 self.assertEqual(entry.kind, KIND_CONTROL)
-                self.assertEqual(entry.profile_ids, (PROFILE_AMATEUR_JOINED,))
+                self.assertEqual(
+                    entry.profile_ids,
+                    (PROFILE_AMATEUR_JOINED, "AMATEUR_WABUN_ABBREVIATED_NUMERIC"),
+                )
                 self.assertEqual(len(entry.source_refs), 2)
                 self.assertTrue(all(
                     source.verification_status == "confirmed"
