@@ -89,7 +89,7 @@ class ExistingMorseTablesTests(unittest.TestCase):
 
     def test_decoder_only_punctuation_is_recorded(self):
         decoder_only = set(self.decoder) - set(self.cli)
-        self.assertEqual(decoder_only, set("=+@"))
+        self.assertEqual(decoder_only, {"=", "+", "@", "“”"})
 
     def test_parenthesis_mapping_disagreement_is_recorded(self):
         self.assertEqual(self.cli["("], "-.--.-")
@@ -148,6 +148,7 @@ class SharedMorseModelTests(unittest.TestCase):
                 "=": "-...-",
                 "+": ".-.-.",
                 "@": ".--.-.",
+                "“”": ".-..-.",
             },
         )
         self.assertEqual(set(self.decoder), set(shared) | set(extensions))
