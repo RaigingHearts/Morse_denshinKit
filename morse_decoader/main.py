@@ -228,6 +228,9 @@ class MorseDecoderApp(tk.Tk):
             self.decoder_core.active_profile = None
         self.decoder_core.reset()
         self._clear_candidate_view()
+        self.clear_received_data_button.config(
+            state=tk.NORMAL if self.text_area.get("1.0", "end-1c") else tk.DISABLED
+        )
 
     def _clear_candidate_view(self):
         self.candidate_records.clear()
@@ -558,6 +561,9 @@ class MorseDecoderApp(tk.Tk):
                 self.input_device_combobox.config(state="readonly")
                 self.refresh_input_devices_button.config(state=tk.NORMAL)
             self.receive_mode_combobox.config(state="readonly")
+            self.clear_received_data_button.config(
+                state=tk.NORMAL if self.text_area.get("1.0", "end-1c") else tk.DISABLED
+            )
             self.update_status_label()
             messagebox.showerror("エラー", "音声処理スレッドを開始できませんでした。\n{}".format(error))
             return
