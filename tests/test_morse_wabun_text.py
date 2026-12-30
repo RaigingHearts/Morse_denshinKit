@@ -87,6 +87,24 @@ class WabunTextNormalizationTests(unittest.TestCase):
              ".-..-.", "-....", "--...", "---..", "----.", "-----"),
         )
 
+    def test_amateur_joined_message_encodes_controls_and_fullwidth_digits_together(self):
+        from morse_catalog import PROFILE_AMATEUR_JOINED
+
+        result = encode_wabun_text(
+            "[ホレ] （１２３４５）６７８９０ [ラタ]",
+            active_profile=PROFILE_AMATEUR_JOINED,
+        )
+        self.assertEqual(
+            result.normalized_text,
+            "[ホレ] （一二三四五）六七八九〇 [ラタ]",
+        )
+        self.assertEqual(
+            result.code_sequence,
+            ("-..---", " ", "-.--.-", ".----", "..---", "...--",
+             "....-", ".....", ".-..-.", "-....", "--...", "---..",
+             "----.", "-----", " ", "...-."),
+        )
+
     def test_fullwidth_digits_do_not_make_unsupported_period_supported(self):
         with self.assertRaises(UnsupportedWabunCharacter) as caught:
             normalize_wabun_text("１２３。")
