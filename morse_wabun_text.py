@@ -26,6 +26,8 @@ from morse_timing import LETTER_SEPARATOR
 
 UNSUPPORTED_HIRAGANA = frozenset(("ゔ", "ゕ", "ゖ"))
 
+FULLWIDTH_DIGIT_TO_KANJI = dict(zip("０１２３４５６７８９", "一二三四五六七八九〇"))
+
 SMALL_KANA_TO_LARGE = {
     "ァ": "ア",
     "ィ": "イ",
@@ -240,7 +242,9 @@ def normalize_wabun_text(
             index += 2
             continue
 
-        normalized_character = _to_katakana(character)
+        normalized_character = FULLWIDTH_DIGIT_TO_KANJI.get(
+            character, _to_katakana(character)
+        )
         normalized_character = SMALL_KANA_TO_LARGE.get(
             normalized_character, normalized_character
         )
