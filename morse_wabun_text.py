@@ -12,9 +12,8 @@ from typing import Tuple
 from morse_catalog import (
     KIND_DAKUTEN,
     KIND_HANDAKUTEN,
-    KIND_NUMBER,
     NAMESPACE_APPLICATION_CONTROL,
-    NAMESPACE_INTERNATIONAL,
+    NAMESPACE_AMATEUR_NUMERIC,
     NAMESPACE_WABUN,
     PROFILE_INHERITS,
     PROFILE_AMATEUR_JOINED,
@@ -311,9 +310,12 @@ def encode_wabun_text(
 
     by_value = {}
     for entry in catalog.entries:
-        if entry.namespace not in (NAMESPACE_WABUN, NAMESPACE_APPLICATION_CONTROL):
-            if not (entry.namespace == NAMESPACE_INTERNATIONAL and entry.kind == KIND_NUMBER):
-                continue
+        if entry.namespace not in (
+            NAMESPACE_WABUN,
+            NAMESPACE_APPLICATION_CONTROL,
+            NAMESPACE_AMATEUR_NUMERIC,
+        ):
+            continue
         if (
             applicable_profiles is not None
             and entry.profile_ids
