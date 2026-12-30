@@ -32,6 +32,12 @@ def _control_entry(entry_id, value, code, locator, source_id, table):
         profile_ids=(PROFILE_AMATEUR_JOINED,),
         source_refs=(
             SourceRef(
+                source_id=AMATEUR_WABUN_SOURCE_ID,
+                table="A1 CLUB 和文符号練習",
+                locator="「ホレとラタ」／{}".format(value),
+                verification_status="confirmed",
+            ),
+            SourceRef(
                 source_id=source_id,
                 table=table,
                 locator=locator,
