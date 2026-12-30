@@ -39,7 +39,7 @@ class MorseCatalogTests(unittest.TestCase):
     def test_profile_and_state_filters_are_separate_from_original_candidates(self):
         result = self.catalog.resolve(
             ".-", active_namespaces=(NAMESPACE_WABUN,),
-            active_profile=PROFILE_JP_LEGAL, active_state="NIIGATA",
+            active_profile=PROFILE_AMATEUR_JOINED, active_state="HOKKAIDO",
         )
         self.assertEqual(len(result.original_candidates), 3)
         self.assertEqual([item.entry_id for item in result.filtered_candidates], ["wabun-ka"])
