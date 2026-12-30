@@ -17,6 +17,7 @@ from tkinter import messagebox
 
 from morse_catalog import (
     NAMESPACE_APPLICATION_CONTROL,
+    NAMESPACE_AMATEUR_NUMERIC,
     NAMESPACE_INTERNATIONAL,
     NAMESPACE_PROSIGN,
     NAMESPACE_RECEIVER_ONLY,
@@ -215,6 +216,7 @@ class MorseDecoderApp(tk.Tk):
             self.decoder_core.active_namespaces = (
                 NAMESPACE_WABUN,
                 NAMESPACE_APPLICATION_CONTROL,
+                NAMESPACE_AMATEUR_NUMERIC,
                 NAMESPACE_PROSIGN,
                 NAMESPACE_RECEIVER_ONLY,
             )
