@@ -1,7 +1,7 @@
 import unittest
 
 from morse_catalog import (
-    KIND_CHARACTER, NAMESPACE_WABUN, PROFILE_AMATEUR_WABUN,
+    KIND_CHARACTER, NAMESPACE_INTERNATIONAL, NAMESPACE_WABUN, PROFILE_AMATEUR_WABUN,
     PROFILE_JP_LEGAL, STATUS_AMBIGUOUS, STATUS_UNKNOWN, MorseCatalog, MorseEntry,
 )
 from morse_decoder_catalog import build_receiver_catalog
@@ -13,7 +13,7 @@ class MorseCandidateDecoderCoreTests(unittest.TestCase):
     def setUp(self):
         # Synthetic amateur-profile fixtures exercise candidate collisions.
         self.catalog = MorseCatalog((
-            MorseEntry("latin-a", ".-", "A", "INTERNATIONAL", KIND_CHARACTER),
+            MorseEntry("latin-a", ".-", "A", NAMESPACE_INTERNATIONAL, KIND_CHARACTER),
             MorseEntry("wabun-ka", ".-", "カ", NAMESPACE_WABUN, KIND_CHARACTER,
                        (PROFILE_AMATEUR_WABUN,)),
             MorseEntry("wabun-ka-alt", ".-", "カ（別候補）", NAMESPACE_WABUN,
