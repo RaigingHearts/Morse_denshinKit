@@ -29,6 +29,38 @@ The intended workstation workflow is:
 
 A Windows 7 hardware session previously showed the decoder diagnostic `device=2` and successfully decoded `CQ CQ CQ` from desktop audio. This validates the current desktop-output-to-Stereo-Mixer receive path. It does not demonstrate switching among multiple physical output devices.
 
+## Amateur Wabun live loopback verification
+
+The existing hardware evidence above covers an International Morse message only. It must not be used as evidence that either Japanese Wabun profile has passed a real audio send/receive test.
+
+The next hardware check uses the already confirmed desktop-output-to-Stereo-Mixer route; it does not require a microphone or a second physical output device.
+
+### Test setup
+
+1. Start the receiver with `python morse_decoader\\main.py`.
+2. Select the Stereo Mixer input (currently PortAudio index `2`; select by the displayed device label rather than assuming the index can never change).
+3. Set the receive mode to **和文（アマチュア連接）**, then start decoding.
+4. Start the sender with `python morse_sound_generator\\tk_main.py`.
+5. Set the output device to `Speakers (Realtek High Definition Audio)` (currently PortAudio index `4`).
+6. Set the send mode to **和文（アマチュア連接）**.
+7. Send this short test message exactly as written: `[ホレ]ア[ラタ]`.
+
+### Expected observations
+
+- The receiver should detect the physical code `-..---` and show `[ホレ]` as an application-control candidate.
+- It should detect the physical code `...-.` and show `[ラタ]` as an application-control candidate.
+- The intervening kana should be decoded using the inherited Japanese legal table.
+- If a physical code has multiple candidates, the receiver must keep them visible and must not silently choose one.
+- Receiving `[ラタ]` must not automatically stop reception, switch to International mode, or execute a correction.
+
+### Evidence status
+
+- Automated tests: **275 passed** on Windows 7 / Python 3.8.10 at work-branch commit `b7429ca` (user-provided `pytest -v` log, 10.46 seconds).
+- Synthetic PCM integration: covers Wabun sender timing, voiced-kana component tokens, and the parenthesis collision; this is not a hardware test.
+- Real Stereo Mixer loopback for `AMATEUR_JOINED`: **pending**. No result is claimed until the above message is sent through the actual sender and received by the GUI.
+
+Record the observed device labels, the two control-code rows and candidate labels, any uncertainty/overflow status, and whether the kana was decoded. A screenshot of the receiver candidate table is sufficient evidence; do not include personal station configuration.
+
 ## Scope decisions
 
 | Item | Status | Evidence / limitation |
