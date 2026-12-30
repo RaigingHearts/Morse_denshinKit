@@ -14,12 +14,29 @@ from morse_decoder_catalog import (
     INTERNATIONAL_RECEIVE_NAMESPACES,
     AMATEUR_WABUN_RECEIVE_NAMESPACES,
     build_receiver_catalog,
+    RECEIVER_ONLY_MAPPINGS,
 )
 
 
 class ReceiverCatalogTests(unittest.TestCase):
     def setUp(self):
         self.catalog = build_receiver_catalog()
+
+    def test_receiver_only_punctuation_has_itu_source_provenance(self):
+        for value, code in RECEIVER_ONLY_MAPPINGS.items():
+            with self.subTest(value=value):
+                candidates = self.catalog.resolve(code).original_candidates
+                entry = next(
+                    item for item in candidates
+                    if item.namespace == NAMESPACE_RECEIVER_ONLY
+                    and item.value == value
+                )
+                self.assertTrue(entry.source_refs)
+                self.assertTrue(any(
+                    ref.source_id == "ITU_R_M1677_1"
+                    and ref.verification_status == "confirmed"
+                    for ref in entry.source_refs
+                ))
 
     def test_amateur_wabun_and_legacy_parenthesis_are_both_visible(self):
         result = self.catalog.resolve(
