@@ -42,6 +42,7 @@
 
 - データ: morse_amateur_numbers.py
 - プロファイル: AMATEUR_NUMERIC
+- 受信namespace: AMATEUR_NUMERIC（欧文アルファベットの INTERNATIONAL namespace とは分離）
 - 統合プロファイル: AMATEUR_JOINED
 - 送信時は入力トークンを直接カタログ検索する。漢数字への置換・別名検索は行わない。
 - 半角・全角の入力幅は保持し、幅の正規化を符号割当てから独立させる。
