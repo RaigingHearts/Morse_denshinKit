@@ -34,10 +34,11 @@ class AmateurWabunControlCatalogTests(unittest.TestCase):
                 self.assertEqual(entry.namespace, NAMESPACE_APPLICATION_CONTROL)
                 self.assertEqual(entry.kind, KIND_CONTROL)
                 self.assertEqual(entry.profile_ids, (PROFILE_AMATEUR_JOINED,))
-                self.assertEqual(len(entry.source_refs), 1)
-                self.assertEqual(
-                    entry.source_refs[0].verification_status, "confirmed"
-                )
+                self.assertEqual(len(entry.source_refs), 2)
+                self.assertTrue(all(
+                    source.verification_status == "confirmed"
+                    for source in entry.source_refs
+                ))
 
     def test_amateur_profile_inherits_legal_entries_and_adds_controls(self):
         legal = AMATEUR_WABUN_CATALOG.resolve(
