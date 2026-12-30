@@ -1,8 +1,8 @@
 """Amateur Wabun data families, kept separate from the legal character table.
 
-The token meanings and physical sequences are documented in
-docs/amateur-wabun-conventions.md. These entries are available only in the
-AMATEUR_JOINED profile and are not legal-table character mappings.
+The control-token meanings and physical sequences are documented in
+docs/amateur-wabun-conventions.md. The joined catalog composes legal Wabun,
+ordinary numeric, reference-extension, and amateur control data.
 """
 
 from morse_catalog import (

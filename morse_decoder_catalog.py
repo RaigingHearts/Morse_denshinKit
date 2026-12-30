@@ -31,6 +31,7 @@ def build_receiver_catalog():
             kind=KIND_CHARACTER,
         )
         for value, code in MORSE_CODE.items()
+        if value not in "0123456789"
     )
     entries.extend(
         MorseEntry(
