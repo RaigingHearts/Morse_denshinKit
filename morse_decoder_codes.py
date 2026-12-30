@@ -21,6 +21,38 @@ RECEIVER_ONLY_MAPPINGS = {
 }
 
 RECEIVER_ONLY_SOURCE_REFS = {
+    "(": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
+            locator="Left-hand bracket (parenthesis) [(] — -.--.",
+            verification_status="confirmed",
+        ),
+    ),
+    ")": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
+            locator="Right-hand bracket (parenthesis) [)] — -.--.-",
+            verification_status="confirmed",
+        ),
+    ),
+    "+": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
+            locator="Cross or addition sign [+] — .-.-.",
+            verification_status="confirmed",
+        ),
+    ),
+    "@": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
+            locator="Commercial at [@] — .--.-.",
+            verification_status="confirmed",
+        ),
+    ),
     "=": (
         SourceRef(
             source_id="AC6V_MORSE_OPERATING_AIDS",
