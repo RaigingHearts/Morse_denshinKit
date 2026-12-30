@@ -253,7 +253,7 @@ class SharedMorseModelTests(unittest.TestCase):
         self.assertEqual(caught.exception.index, 4)
 
     def test_parentheses_and_sender_receiver_only_symbols_remain_unsupported(self):
-        for character in ("(", ")", ";", ":", "_", "=", "+", "@", "“”"):
+        for character in ("(", ")", ";", ":", "_", "=", "+", "@", "“", "”"):
             with self.subTest(character=character):
                 with self.assertRaises(self.model.UnsupportedMorseCharacter):
                     self.model.encode_character(character)
