@@ -256,7 +256,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
 
         self.assertEqual(
             thread_factory.call_args.kwargs["args"],
-            ("CQ\nTEST\n",),
+            (self.module.morse("CQ\nTEST\n", self.module.MODE_INTERNATIONAL),),
         )
 
     def test_message_extraction_preserves_user_line_endings(self):
@@ -280,7 +280,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         self.assertEqual(app.text_area.config_calls, [])
 
     def test_wabun_mode_is_captured_before_worker_start_and_selector_is_locked(self):
-        app = self.make_app()
+        app = self.make_app("ガ")
         app.morse_mode_variable = FakeStringVar("和文（法令表）")
         app.morse_mode_combobox = FakeWidget()
         thread = FakeStartedThread(None, ())
@@ -288,14 +288,30 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         with mock.patch.object(
             self.module.threading, "Thread", return_value=thread
         ):
-            with mock.patch.object(self.module.tk, "Button", FakeWidget):
-                app.play_morse_message()
+            with mock.patch.object(self.module, "morse", return_value=".-"):
+                with mock.patch.object(self.module.tk, "Button", FakeWidget):
+                    app.play_morse_message()
 
         self.assertEqual(app._playback_mode, self.module.MODE_WABUN_LEGAL)
+        self.assertEqual(thread.args, (".-",))
         self.assertEqual(
             app.morse_mode_combobox.config_calls,
             [{"state": self.module.tk.DISABLED}],
         )
+
+    def test_invalid_wabun_input_is_rejected_before_worker_or_controls_change(self):
+        app = self.make_app("１２３。")
+        app.morse_mode_variable = FakeStringVar("和文（法令表）")
+        with mock.patch.object(self.module.threading, "Thread") as thread:
+            with mock.patch.object(self.module.messagebox, "showerror") as showerror:
+                app.play_morse_message()
+
+        thread.assert_not_called()
+        showerror.assert_called_once()
+        self.assertEqual(showerror.call_args.args[0], "入力検証エラー")
+        self.assertIn("。", showerror.call_args.args[1])
+        self.assertEqual(app.text_area.config_calls, [])
+        self.assertEqual(app.play_button.config_calls, [])
 
     def test_start_disables_all_playback_related_controls(self):
         app = self.make_app()
@@ -311,7 +327,8 @@ class TkinterPlaybackStartTests(unittest.TestCase):
             thread_factory.call_args.kwargs["name"], "morse-playback"
         )
         self.assertEqual(
-            thread_factory.call_args.kwargs["args"], ("CQ TEST",)
+            thread_factory.call_args.kwargs["args"],
+            (self.module.morse("CQ TEST", self.module.MODE_INTERNATIONAL),)
         )
         self.assertEqual(
             thread_factory.call_args.kwargs["target"], app._play_morse_in_thread
@@ -381,16 +398,18 @@ class TkinterPlaybackWorkerTests(unittest.TestCase):
         app._playback_results = queue.Queue()
         return app
 
-    def test_worker_uses_mode_captured_by_gui_thread(self):
+    def test_worker_uses_prevalidated_sequence_without_encoding_again(self):
         app = self.make_app()
-        app._playback_mode = self.module.MODE_WABUN_LEGAL
         player = mock.Mock()
-        with mock.patch.object(self.module, "morse", return_value=".-") as encoder:
+        with mock.patch.object(
+            self.module, "morse", side_effect=AssertionError("worker must not encode")
+        ) as encoder:
             with mock.patch.object(self.module, "MorsePlayer", return_value=player):
-                with mock.patch.object(self.module, "play_morse_sequence"):
-                    app._play_morse_in_thread("ガ")
+                with mock.patch.object(self.module, "play_morse_sequence") as play:
+                    app._play_morse_in_thread(".-")
 
-        encoder.assert_called_once_with("ガ", self.module.MODE_WABUN_LEGAL)
+        encoder.assert_not_called()
+        play.assert_called_once_with(".-", player)
         player.close.assert_called_once_with()
 
     def test_worker_closes_player_and_reports_success(self):
@@ -399,7 +418,7 @@ class TkinterPlaybackWorkerTests(unittest.TestCase):
         with mock.patch.object(self.module, "morse", return_value=".-"):
             with mock.patch.object(self.module, "MorsePlayer", return_value=player):
                 with mock.patch.object(self.module, "play_morse_sequence") as play:
-                    app._play_morse_in_thread("A")
+                    app._play_morse_in_thread(".-")
 
         play.assert_called_once_with(".-", player)
         player.close.assert_called_once_with()
@@ -452,20 +471,19 @@ class TkinterPlaybackWorkerTests(unittest.TestCase):
             (False, "no output device"),
         )
 
-    def test_worker_reports_encoding_error_without_creating_player(self):
+    def test_worker_does_not_repeat_input_validation(self):
         app = self.make_app()
+        player = mock.Mock()
         with mock.patch.object(
-            self.module, "morse",
-            side_effect=ValueError("unsupported character"),
-        ):
-            with mock.patch.object(self.module, "MorsePlayer") as player_factory:
-                app._play_morse_in_thread("あ")
+            self.module, "morse", side_effect=ValueError("must not run in worker")
+        ) as encoder:
+            with mock.patch.object(self.module, "MorsePlayer", return_value=player):
+                with mock.patch.object(self.module, "play_morse_sequence"):
+                    app._play_morse_in_thread(".-")
 
-        player_factory.assert_not_called()
-        self.assertEqual(
-            app._playback_results.get_nowait(),
-            (False, "unsupported character"),
-        )
+        encoder.assert_not_called()
+        player.close.assert_called_once_with()
+        self.assertEqual(app._playback_results.get_nowait(), (True, None))
 
     def test_close_error_is_reported_when_playback_succeeded(self):
         app = self.make_app()
