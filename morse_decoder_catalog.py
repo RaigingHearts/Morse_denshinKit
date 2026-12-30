@@ -3,6 +3,7 @@
 from morse_catalog import (
     KIND_CHARACTER,
     KIND_CONTROL,
+    NAMESPACE_APPLICATION_CONTROL,
     NAMESPACE_INTERNATIONAL,
     NAMESPACE_PROSIGN,
     NAMESPACE_RECEIVER_ONLY,
@@ -12,6 +13,7 @@ from morse_catalog import (
 from morse_common import MORSE_CODE
 from morse_decoder_codes import PROSIGN_CODE_DICT, RECEIVER_ONLY_MAPPINGS
 from morse_wabun_legal import WABUN_LEGAL_ENTRIES
+from morse_wabun_amateur import AMATEUR_WABUN_CONTROL_ENTRIES
 
 
 def build_receiver_catalog():
@@ -49,4 +51,5 @@ def build_receiver_catalog():
         for value, code in PROSIGN_CODE_DICT.items()
     )
     entries.extend(WABUN_LEGAL_ENTRIES)
+    entries.extend(AMATEUR_WABUN_CONTROL_ENTRIES)
     return MorseCatalog(entries)
