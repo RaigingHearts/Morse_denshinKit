@@ -58,7 +58,7 @@ _DIGITS = (
 
 def _entry(value, code):
     return MorseEntry(
-        entry_id="international:amateur-numeric:{}".format(value),
+        entry_id="amateur-numeric:{}".format(value),
         code=code,
         value=value,
         namespace=NAMESPACE_AMATEUR_NUMERIC,
