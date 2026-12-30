@@ -18,7 +18,7 @@
 | CQ73 | https://cq73.app/reference/japanese | 和文48字、濁点・半濁点・長音を掲載する和文チャート。今回確認できたページ範囲では、記号・数字の一覧は対象外。 |
 | MorseBeep | https://www.morsebeep.online/ja/wabun/ | 和文48字、濁点・半濁点・長音、記号、ホレ・ラタを掲載。小書き仮名は独立符号ではなく大書き仮名として扱う説明がある。 |
 | Potamo | https://potamo.net/morse | 和文48字、記号、通常数字、和文数字略体を掲載。和文表を無線局運用規則別表第一号として説明。 |
-| A1 CLUB / CW HANDBOOK 2024 | https://a1club.org/wabun/wabun.html ／ https://a1club.org/info/CWHANDBOOK2024.pdf | アマチュア無線クラブの和文表と、CW運用・略号・和文符号を扱うハンドブック。今回の実装用和文表を選ぶ独立したアマチュア資料。 |
+| A1 CLUB / CW HANDBOOK 2024 | https://a1club.org/wabun/wabun.html ／ https://a1club.org/info/CWHANDBOOK2024.pdf | アマチュア無線クラブの和文表と、CW運用・略号・和文符号を扱うハンドブック。通常数字の追加照合にはA1 CLUB「Invitation to CW」(https://a1club.org/info/Invitation_to_CW.pdf)も参照。 |
 | Morse Code Works | https://morsecodeworks.com/ja/ | 和文48字、記号、欧文・通常数字を掲載。現行ページは和文表の根拠として無線局運用規則を挙げる。小書き仮名は大書き仮名へ正規化する。 |
 
 ## 和文基本48字の全行照合
@@ -82,7 +82,7 @@
 
 ### 通常アラビア数字
 
-通常数字は国際モールスの5要素数字として扱う。ROBERIN、WeAnki、Potamo、A1 CLUB資料、Morse Code Worksに掲載がある。TaiLexiの法令表にある和文数字は漢数字の別体系であり、ASCII/全角アラビア数字の直接割当てと混同しない。CQ73とMorseBeepの今回確認した和文チャートは、通常数字表の比較対象ではない。
+通常数字は国際モールスの5要素数字として扱う。ROBERIN、WeAnki、Potamo、A1 CLUB「Invitation to CW」、Morse Code Worksに掲載がある。TaiLexiの法令表にある和文数字は漢数字の別体系であり、ASCII/全角アラビア数字の直接割当てと混同しない。CQ73とMorseBeepの今回確認した和文チャートは、通常数字表の比較対象ではない。
 
 | 数字 | 通常数字符号 |
 |---:|:---:|
@@ -97,7 +97,7 @@
 | 8 | `---..` |
 | 9 | `----.` |
 
-通常数字の実装データは `AMATEUR_NUMERIC` namespace に直接登録し、法令表の漢数字へ置換しない。
+通常数字の実装データは `AMATEUR_NUMERIC` namespace に直接登録し、法令表の漢数字へ置換しない。実装の `AMATEUR_NUMERIC_SOURCE_REFS` はA1 CLUB、ROBERIN、WeAnki、Morse Code Worksの4資料を採用し、Potamoの記述は8資料比較上の一致確認として記録するが、独立した実装根拠には数えない。
 
 ### 和文数字略体
 
