@@ -66,7 +66,7 @@ Morse_denshinKit 2.x は、欧文モールスと和文モールスの送受信�
 - 半角数字と全角数字は入力表記を保持したまま扱い、各幅のエントリーを明示する。幅の正規化を行う場合は、符号割当てとは別の変更として扱う。
 - `AMATEUR_JOINED` は独立した `AMATEUR_WABUN` と `AMATEUR_NUMERIC` を組み合わせる。法令表由来の漢数字候補は実行時カタログへ登録しない。
 - 法令表の転記は資料専用モジュールに保存し、実行時プロファイルから参照しない。
-- 和文数字の略体符号は `WABUN_ABBREVIATED_NUMERIC` namespace と `WABUN_ABBREVIATED_NUMERIC` データプロファイルに分離する。和文文字と組み合わせる場合は `AMATEUR_WABUN_ABBREVIATED_NUMERIC` を明示選択し、通常の `AMATEUR_JOINED` には含めない。
+- 和文数字の略体符号は `WABUN_ABBREVIATED_NUMERIC` namespace と `WABUN_ABBREVIATED_NUMERIC` データプロファイルに分離する。和文文字と組み合わせる場合は `AMATEUR_WABUN_ABBREVIATED_NUMERIC` を明示選択し、通常の `AMATEUR_JOINED` には含めない。送受信 GUI には「和文（数字略体）」を追加し、CLI 送信では `-m wabun-abbreviated-numeric` を指定する。
 
 ### 4.4 制御トークン
 

@@ -9,6 +9,7 @@ from morse_catalog import (
 )
 from morse_decoder_catalog import (
     AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+    AMATEUR_WABUN_RECEIVE_NAMESPACES,
     build_receiver_catalog,
 )
 from morse_wabun_abbreviated_numbers import WABUN_ABBREVIATED_NUMERIC_ENTRIES
@@ -35,7 +36,7 @@ class WabunAbbreviatedNumericTests(unittest.TestCase):
             entry.profile_ids == (PROFILE_WABUN_ABBREVIATED_NUMERIC,)
             for entry in WABUN_ABBREVIATED_NUMERIC_ENTRIES
         ))
-        self.assertTrue(all(len(entry.source_refs) == 2
+        self.assertTrue(all(len(entry.source_refs) == 3
                             for entry in WABUN_ABBREVIATED_NUMERIC_ENTRIES))
 
     def test_abbreviated_profile_encodes_digits_directly(self):
@@ -83,6 +84,10 @@ class WabunAbbreviatedNumericTests(unittest.TestCase):
         self.assertNotIn(
             NAMESPACE_AMATEUR_NUMERIC,
             AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+        )
+        self.assertNotIn(
+            NAMESPACE_WABUN_ABBREVIATED_NUMERIC,
+            AMATEUR_WABUN_RECEIVE_NAMESPACES,
         )
         result = catalog.resolve(
             ".-",
