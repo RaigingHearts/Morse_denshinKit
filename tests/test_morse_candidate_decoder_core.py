@@ -1,25 +1,23 @@
 import unittest
 
 from morse_catalog import (
-    KIND_CHARACTER, NAMESPACE_INTERNATIONAL, NAMESPACE_RECEIVER_ONLY,
-    NAMESPACE_WABUN, PROFILE_AMATEUR_WABUN, STATUS_AMBIGUOUS, STATUS_CONFIRMED,
-    STATUS_UNKNOWN, MorseCatalog, MorseEntry,
+    KIND_CHARACTER, NAMESPACE_WABUN, PROFILE_AMATEUR_WABUN,
+    PROFILE_JP_LEGAL, STATUS_AMBIGUOUS, STATUS_UNKNOWN, MorseCatalog, MorseEntry,
 )
-from morse_common import MORSE_CODE
-from morse_decoder_codes import RECEIVER_ONLY_MAPPINGS
+from morse_decoder_catalog import build_receiver_catalog
 from morse_wabun_legal import WABUN_LEGAL_ENTRIES
 from morse_decoder_core import CandidateFragment, MorseDecoderCore
 
 
 class MorseCandidateDecoderCoreTests(unittest.TestCase):
     def setUp(self):
-        # Synthetic fixtures exercise collisions; these are not production code assignments.
+        # Synthetic amateur-profile fixtures exercise candidate collisions.
         self.catalog = MorseCatalog((
-            MorseEntry("latin-a", ".-", "A", NAMESPACE_INTERNATIONAL, KIND_CHARACTER),
+            MorseEntry("latin-a", ".-", "A", "INTERNATIONAL", KIND_CHARACTER),
             MorseEntry("wabun-ka", ".-", "カ", NAMESPACE_WABUN, KIND_CHARACTER,
-                       (PROFILE_JP_LEGAL,)),
+                       (PROFILE_AMATEUR_WABUN,)),
             MorseEntry("wabun-ka-alt", ".-", "カ（別候補）", NAMESPACE_WABUN,
-                       KIND_CHARACTER, (PROFILE_JP_LEGAL,)),
+                       KIND_CHARACTER, (PROFILE_AMATEUR_WABUN,)),
         ))
 
     def feed_dot_dash(self, decoder):
@@ -30,7 +28,7 @@ class MorseCandidateDecoderCoreTests(unittest.TestCase):
         decoder = MorseDecoderCore(
             catalog=self.catalog,
             active_namespaces=(NAMESPACE_WABUN,),
-            active_profile=PROFILE_JP_LEGAL,
+            active_profile=PROFILE_AMATEUR_WABUN,
         )
         self.feed_dot_dash(decoder)
         fragment, timing_changed = decoder.process_silence_gap_candidates(0.16)
@@ -70,58 +68,26 @@ class MorseCandidateDecoderCoreTests(unittest.TestCase):
         self.assertEqual(fragment.resolution.status, STATUS_UNKNOWN)
         self.assertEqual(fragment.resolution.original_candidates, ())
 
-    def test_legal_wabun_table_flows_through_timing_core_and_keeps_latin_candidate(self):
-        international = tuple(
-            MorseEntry("int:{}".format(value), code, value,
-                       NAMESPACE_INTERNATIONAL, KIND_CHARACTER)
-            for value, code in MORSE_CODE.items()
-        )
-        receiver_only = tuple(
-            MorseEntry("rx:{}".format(value), code, value,
-                       NAMESPACE_RECEIVER_ONLY, KIND_CHARACTER)
-            for value, code in RECEIVER_ONLY_MAPPINGS.items()
-        )
-        catalog = MorseCatalog(international + receiver_only + WABUN_LEGAL_ENTRIES)
-        decoder = MorseDecoderCore(
-            catalog=catalog,
-            active_namespaces=(NAMESPACE_WABUN,),
-            active_profile=PROFILE_JP_LEGAL,
-        )
-        self.feed_dot_dash(decoder)
-        fragment, _ = decoder.process_silence_gap_candidates(0.16)
+    def test_runtime_receiver_catalog_excludes_archival_legal_entries(self):
+        catalog = build_receiver_catalog()
 
-        self.assertEqual(fragment.resolution.status, STATUS_CONFIRMED)
-        self.assertEqual(
-            tuple(item.value for item in fragment.resolution.original_candidates),
-            ("A", "イ"),
-        )
-        self.assertEqual(
-            tuple(item.value for item in fragment.resolution.filtered_candidates),
-            ("イ",),
-        )
+        self.assertTrue(WABUN_LEGAL_ENTRIES)
+        self.assertFalse(any(
+            PROFILE_JP_LEGAL in entry.profile_ids
+            for entry in catalog.entries
+        ))
+        self.assertFalse(any(
+            entry.entry_id.startswith("wabun:jp-legal:")
+            for entry in catalog.entries
+        ))
 
-    def test_legal_wabun_and_receiver_symbol_collision_stays_ambiguous(self):
-        international = tuple(
-            MorseEntry("int:{}".format(value), code, value,
-                       NAMESPACE_INTERNATIONAL, KIND_CHARACTER)
-            for value, code in MORSE_CODE.items()
-        )
-        receiver_only = tuple(
-            MorseEntry("rx:{}".format(value), code, value,
-                       NAMESPACE_RECEIVER_ONLY, KIND_CHARACTER)
-            for value, code in RECEIVER_ONLY_MAPPINGS.items()
-        )
-        catalog = MorseCatalog(international + receiver_only + WABUN_LEGAL_ENTRIES)
-        decoder = MorseDecoderCore(catalog=catalog)
-        for duration in (0.17, 0.08, 0.08, 0.08, 0.17):
-            decoder.process_sound_element(duration)
-        fragment, _ = decoder.process_silence_gap_candidates(0.16)
-
-        self.assertEqual(fragment.resolution.status, STATUS_AMBIGUOUS)
-        self.assertEqual(
-            tuple(item.value for item in fragment.resolution.filtered_candidates),
-            ("=", "メ", "＝"),
-        )
+    def test_archival_legal_entries_remain_separately_identifiable(self):
+        self.assertTrue(WABUN_LEGAL_ENTRIES)
+        self.assertTrue(all(
+            PROFILE_JP_LEGAL in entry.profile_ids
+            for entry in WABUN_LEGAL_ENTRIES
+        ))
+        self.assertTrue(all(entry.source_refs for entry in WABUN_LEGAL_ENTRIES))
 
     def test_candidate_methods_require_catalog(self):
         decoder = MorseDecoderCore({"E": "."})
