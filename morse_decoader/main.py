@@ -184,6 +184,11 @@ class MorseDecoderApp(tk.Tk):
         tk.Label(
             result_heading, text="解釈結果（未選択候補は明示）"
         ).pack(side=tk.LEFT, anchor=tk.W)
+        self.clear_received_data_button = tk.Button(
+            result_heading, text="受信データ消去",
+            command=self.clear_received_data, state=tk.DISABLED
+        )
+        self.clear_received_data_button.pack(side=tk.RIGHT, padx=2)
         self.copy_received_data_button = tk.Button(
             result_heading, text="受信データ一括コピー",
             command=self.copy_received_data
