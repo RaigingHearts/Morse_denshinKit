@@ -284,7 +284,7 @@ def normalize_wabun_text(
 def encode_wabun_text(
     text,
     catalog=None,
-    active_profile=PROFILE_JP_LEGAL,
+    active_profile=PROFILE_AMATEUR_JOINED,
     active_state=None,
 ):
     """Encode normalized Wabun tokens without guessing between assignments."""
@@ -356,7 +356,7 @@ def encode_wabun_text(
 def encode_wabun_playback_sequence(
     text,
     catalog=None,
-    active_profile=PROFILE_JP_LEGAL,
+    active_profile=PROFILE_AMATEUR_JOINED,
     active_state=None,
 ):
     """Return the encoded sequence accepted by the shared playback timing layer.
