@@ -22,10 +22,12 @@ from morse_catalog import (
 )
 from morse_decoder_catalog import (
     AMATEUR_WABUN_RECEIVE_NAMESPACES,
+    AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
     INTERNATIONAL_RECEIVE_NAMESPACES,
     build_receiver_catalog,
 )
 from morse_decoder_core import CandidateFragment, MorseDecoderCore
+from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
 from morse_signal import AdaptiveSignalDetector, DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 from morse_audio_devices import format_device_label, query_audio_devices
 
@@ -97,7 +99,7 @@ class MorseDecoderApp(tk.Tk):
         self.receive_mode_combobox = ttk.Combobox(
             mode_frame,
             textvariable=self.receive_mode_variable,
-            values=("欧文", "和文（アマチュア連接）"),
+            values=("欧文", "和文（アマチュア連接）", "和文（数字略体）"),
             state="readonly",
             width=20,
         )
@@ -201,6 +203,9 @@ class MorseDecoderApp(tk.Tk):
         if selected_mode == "和文（アマチュア連接）":
             self.decoder_core.active_namespaces = AMATEUR_WABUN_RECEIVE_NAMESPACES
             self.decoder_core.active_profile = PROFILE_AMATEUR_JOINED
+        elif selected_mode == "和文（数字略体）":
+            self.decoder_core.active_namespaces = AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES
+            self.decoder_core.active_profile = PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
         else:
             self.decoder_core.active_namespaces = INTERNATIONAL_RECEIVE_NAMESPACES
             self.decoder_core.active_profile = None

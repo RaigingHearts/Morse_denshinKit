@@ -9,6 +9,7 @@ from morse_catalog import (
     KIND_CONTROL,
     NAMESPACE_APPLICATION_CONTROL,
     PROFILE_AMATEUR_JOINED,
+    PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
     MorseCatalog,
     MorseEntry,
     SourceRef,
@@ -32,7 +33,7 @@ def _control_entry(entry_id, value, code, locator, source_id, table):
         value=value,
         namespace=NAMESPACE_APPLICATION_CONTROL,
         kind=KIND_CONTROL,
-        profile_ids=(PROFILE_AMATEUR_JOINED,),
+        profile_ids=(PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC),
         source_refs=(
             SourceRef(
                 source_id=AMATEUR_WABUN_SOURCE_ID,
