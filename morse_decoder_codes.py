@@ -105,4 +105,4 @@ PROCEDURAL_SIGNAL_SOURCE_REFS = {
 }
 
 # Compatibility decoding remains intentionally limited to AA as line break.
-PROSIGN_DECODE_DICT = {".-.-": "\\n"}
+PROSIGN_DECODE_DICT = {".-.-": "\n"}

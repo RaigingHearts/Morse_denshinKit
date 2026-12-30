@@ -106,6 +106,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         )
 
     def test_k_signal_remains_ambiguous_with_letter_k(self):
+        self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
         result = self.catalog.resolve(
             "-.-",
             active_namespaces=(NAMESPACE_INTERNATIONAL, NAMESPACE_PROCEDURAL_SIGNAL),
