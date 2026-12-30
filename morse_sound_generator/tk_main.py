@@ -640,6 +640,18 @@ class MorseTelegraphApp:
             messagebox.showerror("モード選択エラー", str(error))
             return
 
+        # Validate and encode on the GUI thread before changing any widget state
+        # or starting the playback worker. The worker receives only a ready
+        # sequence and is responsible solely for audio playback.
+        try:
+            morse_line = morse(message, self._playback_mode)
+        except ValueError as error:
+            messagebox.showerror(
+                "入力検証エラー",
+                "送信できない入力があります: {}".format(error),
+            )
+            return
+
         # 選択デバイスを再生開始時に固定し、再生中の変更を防ぐ
         if hasattr(self, "output_device_variable"):
             try:
@@ -684,7 +696,7 @@ class MorseTelegraphApp:
         # 別スレッドは音声処理だけを担当し、結果をQueue経由でGUIスレッドへ返す
         self._playback_thread = threading.Thread(
             target=self._play_morse_in_thread,
-            args=(message,),
+            args=(morse_line,),
             name="morse-playback",
         )
         try:
@@ -695,13 +707,11 @@ class MorseTelegraphApp:
             self.text_area.config(state=tk.NORMAL)
             messagebox.showerror("再生エラー", "再生スレッドを開始できませんでした: {}".format(error))
 
-    def _play_morse_in_thread(self, message):
-        """音声処理だけを行い、結果をスレッドセーフなQueueへ通知する。"""
+    def _play_morse_in_thread(self, morse_line):
+        """Play a prevalidated sequence and report its result through the Queue."""
         player = None
         error_message = None
         try:
-            mode = getattr(self, "_playback_mode", MODE_INTERNATIONAL)
-            morse_line = morse(message, mode)
             selected_device = getattr(self, "output_device_index", None)
             if selected_device is None:
                 player = MorsePlayer(SAMPLERATE, FREQUENCY)
