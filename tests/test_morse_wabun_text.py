@@ -68,16 +68,23 @@ class WabunTextNormalizationTests(unittest.TestCase):
                 with self.assertRaises(UnsupportedWabunCharacter):
                     normalize_wabun_text(value)
 
-    def test_fullwidth_digits_normalize_to_legal_kanji_number_entries(self):
+    def test_fullwidth_digits_remain_digits_and_encode_through_number_entries(self):
         result = normalize_wabun_text("０１２３４５６７８９")
-        self.assertEqual(result.normalized_text, "〇一二三四五六七八九")
-        self.assertEqual(result.send_tokens, tuple("〇一二三四五六七八九"))
+        self.assertEqual(result.normalized_text, "０１２３４５６７８９")
+        self.assertEqual(result.send_tokens, tuple("０１２３４５６７８９"))
         encoded = encode_wabun_text("０１２３４５６７８９")
         self.assertEqual(
             encoded.code_sequence,
             ("-----", ".----", "..---", "...--", "....-", ".....",
              "-....", "--...", "---..", "----."),
         )
+
+    def test_ascii_digits_remain_digits_and_use_the_same_number_codes(self):
+        result = normalize_wabun_text("0123456789")
+        self.assertEqual(result.normalized_text, "0123456789")
+        self.assertEqual(result.send_tokens, tuple("0123456789"))
+        encoded = encode_wabun_text("0123456789")
+        self.assertEqual(encoded.code_sequence, encode_wabun_text("０１２３４５６７８９").code_sequence)
 
     def test_fullwidth_digits_inside_legal_parentheses_are_encodable(self):
         encoded = encode_wabun_text("（１２３４５）６７８９０")
@@ -96,7 +103,7 @@ class WabunTextNormalizationTests(unittest.TestCase):
         )
         self.assertEqual(
             result.normalized_text,
-            "[ホレ] （一二三四五）六七八九〇 [ラタ]",
+            "[ホレ] （１２３４５）６７８９０ [ラタ]",
         )
         self.assertEqual(
             result.code_sequence,
