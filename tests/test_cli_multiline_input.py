@@ -67,5 +67,36 @@ class CliInputTests(unittest.TestCase):
                     cli.interruptible_input("")
 
 
+    def test_japanese_wabun_text_uses_shared_encoder_from_cli_wrapper(self):
+        self.assertEqual(
+            cli.morse("テスト", cli.MODE_WABUN_AMATEUR_JOINED),
+            ".-.--\\001---.-\\001..-..",
+        )
+
+    def test_abbreviated_numeric_mode_encodes_japanese_and_digit(self):
+        self.assertEqual(
+            cli.morse("カ1", cli.MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC),
+            ".-..\\001.-",
+        )
+
+    def test_unsupported_character_error_ends_with_real_newline(self):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+
+        with mock.patch.object(cli.sys, "argv", ["main.py"]):
+            with mock.patch.object(cli.sys, "stdout", stdout):
+                with mock.patch.object(cli.sys, "stderr", stderr):
+                    with mock.patch.object(
+                        cli,
+                        "interruptible_input",
+                        side_effect=["🙂", KeyboardInterrupt],
+                    ):
+                        cli.main()
+
+        error_output = stderr.getvalue()
+        self.assertTrue(error_output.endswith("\\n"))
+        self.assertFalse(error_output.endswith("\\\\n"))
+
+
 if __name__ == "__main__":
     unittest.main()
