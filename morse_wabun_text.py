@@ -12,12 +12,15 @@ from typing import Tuple
 from morse_catalog import (
     KIND_DAKUTEN,
     KIND_HANDAKUTEN,
+    NAMESPACE_APPLICATION_CONTROL,
     NAMESPACE_WABUN,
     PROFILE_INHERITS,
+    PROFILE_AMATEUR_JOINED,
     PROFILE_JP_LEGAL,
     MorseCatalog,
 )
 from morse_wabun_legal import WABUN_LEGAL_CATALOG
+from morse_wabun_amateur import AMATEUR_WABUN_CATALOG
 from morse_timing import LETTER_SEPARATOR
 
 
@@ -137,7 +140,19 @@ def _normalize_voiced_kana(character, start, end, supported):
     return (base, spacing_mark)
 
 
-def normalize_wabun_text(text, catalog=WABUN_LEGAL_CATALOG):
+def _catalog_for_profile(catalog, active_profile):
+    if catalog is not None:
+        if not isinstance(catalog, MorseCatalog):
+            raise TypeError("catalog must be a MorseCatalog")
+        return catalog
+    if active_profile == PROFILE_AMATEUR_JOINED:
+        return AMATEUR_WABUN_CATALOG
+    return WABUN_LEGAL_CATALOG
+
+
+def normalize_wabun_text(
+    text, catalog=None, active_profile=PROFILE_JP_LEGAL
+):
     """Normalize Japanese text and produce table-backed physical send tokens.
 
     Hiragana is converted to katakana; supported small kana are expanded to
@@ -147,6 +162,7 @@ def normalize_wabun_text(text, catalog=WABUN_LEGAL_CATALOG):
     """
     if not isinstance(text, str):
         raise TypeError("text must be str")
+    catalog = _catalog_for_profile(catalog, active_profile)
     supported = _catalog_values(catalog)
 
     normalized_parts = []
@@ -156,6 +172,30 @@ def normalize_wabun_text(text, catalog=WABUN_LEGAL_CATALOG):
 
     while index < len(text):
         character = text[index]
+
+        if active_profile == PROFILE_AMATEUR_JOINED and text.startswith("[ホレ]", index):
+            token = "[ホレ]"
+            if token not in supported:
+                raise UnsupportedWabunCharacter(
+                    token, index, index + len(token), "control token is absent from the selected profile"
+                )
+            normalized_parts.append(token)
+            send_tokens.append(token)
+            source_spans.append((index, index + len(token)))
+            index += len(token)
+            continue
+
+        if active_profile == PROFILE_AMATEUR_JOINED and text.startswith("[ラタ]", index):
+            token = "[ラタ]"
+            if token not in supported:
+                raise UnsupportedWabunCharacter(
+                    token, index, index + len(token), "control token is absent from the selected profile"
+                )
+            normalized_parts.append(token)
+            send_tokens.append(token)
+            source_spans.append((index, index + len(token)))
+            index += len(token)
+            continue
 
         if character in UNSUPPORTED_HIRAGANA:
             raise UnsupportedWabunCharacter(
@@ -239,7 +279,7 @@ def normalize_wabun_text(text, catalog=WABUN_LEGAL_CATALOG):
 
 def encode_wabun_text(
     text,
-    catalog=WABUN_LEGAL_CATALOG,
+    catalog=None,
     active_profile=PROFILE_JP_LEGAL,
     active_state=None,
 ):
@@ -253,7 +293,8 @@ def encode_wabun_text(
     ):
         raise ValueError("active_state must be a non-empty string or None")
 
-    normalized = normalize_wabun_text(text, catalog)
+    catalog = _catalog_for_profile(catalog, active_profile)
+    normalized = normalize_wabun_text(text, catalog, active_profile)
     applicable_profiles = None
     if active_profile is not None:
         applicable_profiles = set(
@@ -262,7 +303,7 @@ def encode_wabun_text(
 
     by_value = {}
     for entry in catalog.entries:
-        if entry.namespace != NAMESPACE_WABUN:
+        if entry.namespace not in (NAMESPACE_WABUN, NAMESPACE_APPLICATION_CONTROL):
             continue
         if (
             applicable_profiles is not None
@@ -306,7 +347,7 @@ def encode_wabun_text(
 
 def encode_wabun_playback_sequence(
     text,
-    catalog=WABUN_LEGAL_CATALOG,
+    catalog=None,
     active_profile=PROFILE_JP_LEGAL,
     active_state=None,
 ):
