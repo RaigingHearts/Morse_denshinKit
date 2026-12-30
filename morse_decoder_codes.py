@@ -52,17 +52,19 @@ REVERSE_MORSE_CODE_DICT = {
 # AA is rendered as a line break, not as the two letters A and A.
 PROSIGN_CODE_DICT = {
     "AA": ".-.-",
-    "K": "-.-",
     "AR": ".-.-.",
     "HH": "........",
 }
 
+PROCEDURAL_SIGNAL_CODE_DICT = {"K": "-.-"}
+
 PROSIGN_DISPLAY_VALUES = {
     "AA": "AA（改行）",
-    "K": "[K]（送信要求）",
     "AR": "[AR]（メッセージ終了）",
     "HH": "[HH]（訂正）",
 }
+
+PROCEDURAL_SIGNAL_DISPLAY_VALUES = {"K": "[K]（送信要求）"}
 
 PROSIGN_SOURCE_REFS = {
     "AA": (
@@ -70,14 +72,6 @@ PROSIGN_SOURCE_REFS = {
             source_id="AC6V_MORSE_OPERATING_AIDS",
             table="Morse Code Operating Aids / Prosigns",
             locator="AA — End Of Line",
-            verification_status="confirmed",
-        ),
-    ),
-    "K": (
-        SourceRef(
-            source_id="IARU_R1_ETHICS_OPERATING_PROCEDURES",
-            table="II.9.3 Prosigns / II.9.6 Carry on and wrap up the CW QSO",
-            locator="K — over / invitation to transmit; physical code -.-",
             verification_status="confirmed",
         ),
     ),
@@ -99,5 +93,16 @@ PROSIGN_SOURCE_REFS = {
     ),
 }
 
+PROCEDURAL_SIGNAL_SOURCE_REFS = {
+    "K": (
+        SourceRef(
+            source_id="IARU_R1_ETHICS_OPERATING_PROCEDURES",
+            table="II.9.3 Prosigns / II.9.6 Carry on and wrap up the CW QSO",
+            locator="K — single-letter invitation to transmit; physical code -.-",
+            verification_status="confirmed",
+        ),
+    ),
+}
+
 # Compatibility decoding remains intentionally limited to AA as line break.
-PROSIGN_DECODE_DICT = {".-.-": "\n"}
+PROSIGN_DECODE_DICT = {".-.-": "\\n"}

@@ -3,6 +3,7 @@ import unittest
 from morse_catalog import (
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_PROSIGN,
+    NAMESPACE_PROCEDURAL_SIGNAL,
     NAMESPACE_INTERNATIONAL,
     NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
@@ -107,7 +108,7 @@ class ReceiverCatalogTests(unittest.TestCase):
     def test_k_signal_remains_ambiguous_with_letter_k(self):
         result = self.catalog.resolve(
             "-.-",
-            active_namespaces=(NAMESPACE_INTERNATIONAL, NAMESPACE_PROSIGN),
+            active_namespaces=(NAMESPACE_INTERNATIONAL, NAMESPACE_PROCEDURAL_SIGNAL),
         )
         self.assertEqual(result.status, STATUS_AMBIGUOUS)
         self.assertEqual(

@@ -7,6 +7,7 @@ from morse_catalog import (
     NAMESPACE_AMATEUR_NUMERIC,
     NAMESPACE_INTERNATIONAL,
     NAMESPACE_PROSIGN,
+    NAMESPACE_PROCEDURAL_SIGNAL,
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_WABUN,
     NAMESPACE_WABUN_ABBREVIATED_NUMERIC,
@@ -18,6 +19,9 @@ from morse_decoder_codes import (
     PROSIGN_CODE_DICT,
     PROSIGN_DISPLAY_VALUES,
     PROSIGN_SOURCE_REFS,
+    PROCEDURAL_SIGNAL_CODE_DICT,
+    PROCEDURAL_SIGNAL_DISPLAY_VALUES,
+    PROCEDURAL_SIGNAL_SOURCE_REFS,
     RECEIVER_ONLY_MAPPINGS,
     RECEIVER_ONLY_SOURCE_REFS,
 )
@@ -33,6 +37,7 @@ INTERNATIONAL_RECEIVE_NAMESPACES = (
     NAMESPACE_INTERNATIONAL,
     NAMESPACE_AMATEUR_NUMERIC,
     NAMESPACE_PROSIGN,
+    NAMESPACE_PROCEDURAL_SIGNAL,
     NAMESPACE_RECEIVER_ONLY,
 )
 
@@ -89,6 +94,17 @@ def build_receiver_catalog():
             source_refs=PROSIGN_SOURCE_REFS.get(value, ()),
         )
         for value, code in PROSIGN_CODE_DICT.items()
+    )
+    entries.extend(
+        MorseEntry(
+            entry_id="procedural-signal:{}".format(value),
+            code=code,
+            value=PROCEDURAL_SIGNAL_DISPLAY_VALUES.get(value, value),
+            namespace=NAMESPACE_PROCEDURAL_SIGNAL,
+            kind=KIND_CONTROL,
+            source_refs=PROCEDURAL_SIGNAL_SOURCE_REFS.get(value, ()),
+        )
+        for value, code in PROCEDURAL_SIGNAL_CODE_DICT.items()
     )
     entries.extend(AMATEUR_WABUN_ENTRIES)
     entries.extend(WABUN_REFERENCE_EXTENSION_ENTRIES)
