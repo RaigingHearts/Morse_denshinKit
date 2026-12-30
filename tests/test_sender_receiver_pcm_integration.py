@@ -143,7 +143,7 @@ def decode_wabun_sender_candidates(text, amplitude=0.2):
         NAMESPACE_PROSIGN,
         NAMESPACE_RECEIVER_ONLY,
         NAMESPACE_WABUN,
-        PROFILE_JP_LEGAL,
+        PROFILE_AMATEUR_JOINED,
     )
     from morse_decoder_catalog import build_receiver_catalog
     from morse_wabun_text import encode_wabun_playback_sequence
@@ -160,7 +160,7 @@ def decode_wabun_sender_candidates(text, amplitude=0.2):
             NAMESPACE_PROSIGN,
             NAMESPACE_RECEIVER_ONLY,
         ),
-        active_profile=PROFILE_JP_LEGAL,
+        active_profile=PROFILE_AMATEUR_JOINED,
     )
     fragments = []
 
