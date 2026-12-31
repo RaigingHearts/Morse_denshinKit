@@ -148,7 +148,7 @@ KN、CL、BK等、規格資料と実運用資料で分類・送信形の説明�
 ### 5.3 候補の扱い
 
 - 同一符号に対応する意味の異なる候補をすべて保持する。同じ意味の別表記は候補競合にせず、正規候補に別表記 alias として関連付ける。
-- 括弧・引用符の受信候補は、資料ごとの符号割当てを変更・統合せず、物理符号ごとに併存させる。現行カタログでは `-.--.` に国際側の `(` と和文 `ル`、`-.--.-` に国際側の `)` と和文 `（`、`.-..-.` に国際側の引用符 `“ ”` と和文 `）` が対応する。各候補はそれぞれ `RECEIVER_ONLY` と `WABUN` の別namespace・別出典参照を保持する。選択モードに応じて表示候補を絞ることはできるが、元候補集合から削除・上書きしない。これらは通常のMORSE_CODE本体とは別のINTERNATIONAL_EXTENSION namespaceで管理し、送信側はINTERNATIONAL_SENDER_EXTENSION_CODES、受信側は同namespaceの候補カタログで扱う。共通文字表へ混在させないことと、送信・受信の対応有無は別の判断である。
+- 括弧・引用符の受信候補は、資料ごとの符号割当てを変更・統合せず、物理符号ごとに併存させる。現行カタログでは `-.--.` に国際側の `(` と和文 `ル`、`-.--.-` に国際側の `)` と和文 `（`、`.-..-.` に国際側の引用符 `“ ”` と和文 `）` が対応する。各候補はそれぞれ `INTERNATIONAL_EXTENSION` と `WABUN` の別namespace・別出典参照を保持する。選択モードに応じて表示候補を絞ることはできるが、元候補集合から削除・上書きしない。これらは通常のMORSE_CODE本体とは別のINTERNATIONAL_EXTENSION namespaceで管理し、送信側はINTERNATIONAL_SENDER_EXTENSION_CODES、受信側は同namespaceの候補カタログで扱う。共通文字表へ混在させないことと、送信・受信の対応有無は別の判断である。
 - 選択中のモードや通信状態に基づく候補の違いを反映する。
 - 候補が複数の場合は省略せず表示する。
 - 候補がない場合は未解読として表示する。
@@ -693,11 +693,11 @@ ITU-R M.1677-1は国際モールスの文字と無線通信サービスにおけ
 
 | GUI受信モード | active namespace | active profile |
 |---|---|---|
-| 欧文 | INTERNATIONAL、AMATEUR_NUMERIC、PROSIGN、PROCEDURAL_SIGNAL、RECEIVER_ONLY | なし |
-| 和文（アマチュア連接） | WABUN、APPLICATION_CONTROL、PROCEDURAL_SIGNAL、AMATEUR_NUMERIC、PROSIGN、RECEIVER_ONLY | AMATEUR_JOINED |
-| 和文（数字略体） | WABUN、APPLICATION_CONTROL、PROCEDURAL_SIGNAL、WABUN_ABBREVIATED_NUMERIC、PROSIGN、RECEIVER_ONLY | AMATEUR_WABUN_ABBREVIATED_NUMERIC |
+| 欧文 | INTERNATIONAL、AMATEUR_NUMERIC、PROSIGN、PROCEDURAL_SIGNAL、INTERNATIONAL_EXTENSION | なし |
+| 和文（アマチュア連接） | WABUN、APPLICATION_CONTROL、PROCEDURAL_SIGNAL、AMATEUR_NUMERIC、PROSIGN、INTERNATIONAL_EXTENSION | AMATEUR_JOINED |
+| 和文（数字略体） | WABUN、APPLICATION_CONTROL、PROCEDURAL_SIGNAL、WABUN_ABBREVIATED_NUMERIC、PROSIGN、INTERNATIONAL_EXTENSION | AMATEUR_WABUN_ABBREVIATED_NUMERIC |
 
-和文モードにもPROSIGN・PROCEDURAL_SIGNAL・RECEIVER_ONLY namespaceが含まれている。該当候補を和文文字候補と併存させる設計であり、和文モードだから欧文由来候補を一律に消すわけではない。profileが空のエントリーはprofileフィルターの対象外となるため、複数namespace候補が残る場合がある。
+和文モードにもPROSIGN・PROCEDURAL_SIGNAL・INTERNATIONAL_EXTENSION namespaceが含まれている。該当候補を和文文字候補と併存させる設計であり、和文モードだから欧文由来候補を一律に消すわけではない。profileが空のエントリーはprofileフィルターの対象外となるため、複数namespace候補が残る場合がある。
 
 ### 3.3 受信候補選択機能の範囲
 
@@ -1551,10 +1551,17 @@ ASは一般略語カテゴリから特殊信号カテゴリへ移した。KNは�
 - `[SN]` と `[VE]` はUnderstoodの同一物理信号に対する別表記である。
 - 裸の `KN`、`CL`、`SN`、`VE` は通常の文字列として文字間隔を維持する。連続送信形へ暗黙変換しない。
 - International送信モードではITU-R M.1677-1に従い `(` を `-.--.`、`)` を `-.--.-` とする。これらを和文側の同符号候補へ統合しない。
+- コロン `:` とアポストロフィ `'` もITU値で送信拡張へ登録し、受信カタログにもITU出典付き候補を登録する。ASCII apostropheを正規表記、right single quotation markをaliasとする。
 - 旧CLI・GUI参照テーブルの左括弧誤割当てを修正した。
 - 既存の受信候補・意味衝突・出典メタデータは削除していない。
 
-この更新は送信入力・符号化経路の対応を追加したものであり、音響出力の実機確認やローカルテストの完了を意味しない。付録の過去の「送信トークンを追加しない」記述は調査当時の判断履歴として保持し、本更新以降の現行送信契約には適用しない。
+この更新は送信入力・符号化経路と受信候補カタログの対応を追加したものである。ローカル全テスト357件成功はコード・テスト基準 `92b255d` の結果であり、現行 `d2e6d76` のコロン・アポストロフィ受信登録とnamespace変更後のテストは未実行。付録の過去の「送信トークンを追加しない」記述は調査当時の判断履歴として保持し、本更新以降の現行契約には適用しない。
+
+### 2026-12-31 International拡張受信候補
+
+ITU標準の括弧、コロン、アポストロフィ、引用符、Commercial at等は、通常の `MORSE_CODE` 本体とは別の `INTERNATIONAL_EXTENSION` namespaceで受信候補として管理する。送信側の `INTERNATIONAL_SENDER_EXTENSION_CODES` と受信側の候補カタログは、同じITU符号値と出典を参照する。ASCII apostrophe `'` とright single quotation mark `’` は同じ候補の別表記aliasとする。
+
+従来の `NAMESPACE_RECEIVER_ONLY` は互換性のため `NAMESPACE_INTERNATIONAL_EXTENSION` のaliasとして残す。新規コード・データでは `INTERNATIONAL_EXTENSION` を使用し、「RECEIVER_ONLY」という名前を送信非対応の意味で解釈しない。
 
 
 ### 2026-12-31 遭難信号の送信入力
