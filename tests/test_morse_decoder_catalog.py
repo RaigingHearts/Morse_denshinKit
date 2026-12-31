@@ -9,6 +9,8 @@ from morse_catalog import (
     PROFILE_AMATEUR_JOINED,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
+    TRANSMISSION_FORM_CONTINUOUS,
+    TRANSMISSION_FORM_SINGLE_CHARACTER,
 )
 from morse_common import encode_playback_sequence, encode_text
 from morse_decoder_codes import (
@@ -188,6 +190,34 @@ class ReceiverCatalogTests(unittest.TestCase):
             {ref.source_id for ref in ar.source_refs},
             {"IARU_R1_EOP_2026_4TH_EDITION", "ITU_R_M1677_1"},
         )
+
+    def test_transmission_form_is_independent_of_signal_namespace(self):
+        expected = {
+            "K": (NAMESPACE_PROCEDURAL_SIGNAL, TRANSMISSION_FORM_SINGLE_CHARACTER),
+            "AS": (NAMESPACE_PROCEDURAL_SIGNAL, TRANSMISSION_FORM_CONTINUOUS),
+            "CT": (NAMESPACE_PROCEDURAL_SIGNAL, TRANSMISSION_FORM_CONTINUOUS),
+            "BK": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
+            "KN": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
+            "CL": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
+            "UNDERSTOOD": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
+        }
+        for signal, (namespace, form) in expected.items():
+            with self.subTest(signal=signal):
+                entry_id = (
+                    "procedural-signal:" + signal
+                    if namespace == NAMESPACE_PROCEDURAL_SIGNAL
+                    else "prosign:" + signal
+                )
+                entry = next(
+                    entry for entry in self.catalog.entries
+                    if entry.entry_id == entry_id
+                )
+                self.assertEqual(entry.namespace, namespace)
+                self.assertEqual(entry.transmission_form, form)
+
+        for value in ("[ホレ]", "[ラタ]"):
+            entry = next(entry for entry in self.catalog.entries if entry.value == value)
+            self.assertEqual(entry.transmission_form, TRANSMISSION_FORM_CONTINUOUS)
 
     def test_kn_is_a_continuous_prosign_with_separate_regulatory_status(self):
         result = self.catalog.resolve("-.--.")
