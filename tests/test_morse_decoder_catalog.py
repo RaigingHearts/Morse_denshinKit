@@ -38,7 +38,7 @@ class ReceiverCatalogTests(unittest.TestCase):
     def setUp(self):
         self.catalog = build_receiver_catalog()
 
-    def test_international_extension_punctuation_has_itu_source_provenance(self):
+    def test_international_extension_punctuation_has_source_provenance(self):
         for value, code in INTERNATIONAL_EXTENSION_MAPPINGS.items():
             with self.subTest(value=value):
                 candidates = self.catalog.resolve(code).original_candidates
@@ -49,10 +49,24 @@ class ReceiverCatalogTests(unittest.TestCase):
                 )
                 self.assertTrue(entry.source_refs)
                 self.assertTrue(any(
-                    ref.source_id == "ITU_R_M1677_1"
-                    and ref.verification_status == "confirmed"
+                    ref.verification_status == "confirmed"
                     for ref in entry.source_refs
                 ))
+                if value in (";", "_"):
+                    expected_sources = {"HARCMT_MORSE_CODE_CHART_REV4", "K3WWP_MORSE_CODE_PUNCTUATION"}
+                    self.assertTrue(expected_sources.intersection(
+                        ref.source_id for ref in entry.source_refs
+                    ))
+                    self.assertEqual(
+                        entry.standardization_status,
+                        "NOT_STANDARDIZED_BY_REGULATORS",
+                    )
+                else:
+                    self.assertTrue(any(
+                        ref.source_id == "ITU_R_M1677_1"
+                        and ref.verification_status == "confirmed"
+                        for ref in entry.source_refs
+                    ))
 
     def test_itu_colon_and_apostrophe_are_decodable_with_source_provenance(self):
         for value, code in ((":", "---..."), ("'", ".----.")):
@@ -80,6 +94,24 @@ class ReceiverCatalogTests(unittest.TestCase):
             if item.value == "'"
         )
         self.assertIn("’", apostrophe.aliases)
+
+    def test_legacy_semicolon_and_underscore_are_decodable_as_nonstandard_extensions(self):
+        for value, code in ((";", "-.-.-."), ("_", "..--.-")):
+            with self.subTest(value=value):
+                result = self.catalog.resolve(
+                    code, active_namespaces=(NAMESPACE_INTERNATIONAL_EXTENSION,)
+                )
+                entry = next(
+                    item for item in result.filtered_candidates
+                    if item.value == value
+                )
+                self.assertEqual(entry.code, code)
+                self.assertEqual(encode_playback_sequence(value), code)
+                self.assertEqual(
+                    entry.standardization_status,
+                    "NOT_STANDARDIZED_BY_REGULATORS",
+                )
+                self.assertTrue(entry.source_refs)
 
     def test_itu_accented_e_is_receive_only_and_collides_with_wabun_to(self):
         result = self.catalog.resolve("..-..")
