@@ -1,3 +1,4 @@
+import ast
 import importlib.util
 import sys
 import types
@@ -112,6 +113,52 @@ class FakeButton:
 
 
 class CandidateSelectionUiTests(unittest.TestCase):
+    def test_candidate_selection_controls_have_a_reserved_layout_area(self):
+        tree = ast.parse(DECODER_PATH.read_text(encoding="utf-8"))
+        setup_gui = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MorseDecoderApp"
+        )
+        setup_gui = next(
+            node for node in setup_gui.body
+            if isinstance(node, ast.FunctionDef) and node.name == "setup_gui"
+        )
+
+        assignments = {}
+        pack_sides = {}
+        for node in ast.walk(setup_gui):
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        assignments[target.id] = node.value
+            if (
+                isinstance(node, ast.Expr)
+                and isinstance(node.value, ast.Call)
+                and isinstance(node.value.func, ast.Attribute)
+                and node.value.func.attr == "pack"
+                and isinstance(node.value.func.value, ast.Name)
+            ):
+                side = next(
+                    (kw.value.attr for kw in node.value.keywords
+                     if kw.arg == "side"
+                     and isinstance(kw.value, ast.Attribute)),
+                    None,
+                )
+                pack_sides[node.value.func.value.id] = side
+
+        def constructor_parent(name):
+            call = assignments[name]
+            self.assertIsInstance(call, ast.Call)
+            self.assertTrue(call.args)
+            self.assertIsInstance(call.args[0], ast.Name)
+            return call.args[0].id
+
+        self.assertEqual(constructor_parent("candidate_list_frame"), "candidate_frame")
+        self.assertEqual(constructor_parent("candidate_tree"), "candidate_list_frame")
+        self.assertEqual(constructor_parent("selection_frame"), "candidate_frame")
+        self.assertEqual(pack_sides.get("candidate_list_frame"), "TOP")
+        self.assertEqual(pack_sides.get("selection_frame"), "BOTTOM")
+
     @classmethod
     def setUpClass(cls):
         cls.module = load_decoder_module()
