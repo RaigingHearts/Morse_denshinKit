@@ -3,7 +3,7 @@
 - 確認日: 2026-12-31
 - 対象ブランチ: `work/v2-design-implementation`
 - 作成時の基準HEAD: `c3dc8722a96a86fde9c14c680427b061bab0cb7e`
-- 現行コード・テスト基準: `bec3013`。
+- 現行コード・テスト基準: `d139d38`。
 - ローカル全テスト実行証拠: `92b255d` で357件成功。以後のCL出典追加、Internationalコロン・アポストロフィ受信登録、namespace更新は未実行。
 - 関連設計: `docs/v2-design.md`
 - 和文8資料の全行照合: `docs/eight-source-morse-crosscheck.md`
