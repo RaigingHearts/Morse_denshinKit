@@ -54,9 +54,11 @@ class ReceiverCatalogTests(unittest.TestCase):
                 ))
                 if value in (";", "_"):
                     expected_sources = {"HARCMT_MORSE_CODE_CHART_REV4", "K3WWP_MORSE_CODE_PUNCTUATION"}
-                    self.assertTrue(expected_sources.intersection(
-                        ref.source_id for ref in entry.source_refs
-                    ))
+                    actual_sources = {ref.source_id for ref in entry.source_refs}
+                    if value == ";":
+                        self.assertTrue(expected_sources.issubset(actual_sources))
+                    else:
+                        self.assertIn("K3WWP_MORSE_CODE_PUNCTUATION", actual_sources)
                     self.assertEqual(
                         entry.standardization_status,
                         "UNSPECIFIED",
