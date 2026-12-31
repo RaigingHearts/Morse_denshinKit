@@ -34,6 +34,8 @@ from morse_decoder_codes import (
     DISTRESS_SIGNAL_SOURCE_REFS,
     INTERNATIONAL_ALIASES,
     INTERNATIONAL_SOURCE_REFS,
+    INTERNATIONAL_RECEIVE_ONLY_MAPPINGS,
+    INTERNATIONAL_RECEIVE_ONLY_SOURCE_REFS,
     PROCEDURAL_SIGNAL_ALIASES,
     PROCEDURAL_SIGNAL_CODE_DICT,
     PROCEDURAL_SIGNAL_DISPLAY_VALUES,
@@ -105,6 +107,19 @@ def build_receiver_catalog():
         )
         for value, code in MORSE_CODE.items()
         if value not in "0123456789"
+    )
+    entries.extend(
+        MorseEntry(
+            entry_id="international-receiver-only:{}".format(value),
+            code=code,
+            value=value,
+            namespace=NAMESPACE_INTERNATIONAL,
+            kind=KIND_CHARACTER,
+            source_refs=INTERNATIONAL_RECEIVE_ONLY_SOURCE_REFS.get(value, ()),
+            standardization_status="ITU_SIGNAL_LISTED",
+            transmission_form=TRANSMISSION_FORM_SINGLE_CHARACTER,
+        )
+        for value, code in INTERNATIONAL_RECEIVE_ONLY_MAPPINGS.items()
     )
     entries.extend(
         MorseEntry(
