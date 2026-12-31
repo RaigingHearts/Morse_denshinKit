@@ -38,8 +38,10 @@
 - ITU-R M.1677-1 Annex 1 Part I §1.1.3: 左括弧 `-.--.`、右括弧 `-.--.-`。
 - IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition §13.2.4 footnote 55: 多くの運用者が連続KNをプロサインとして扱うこと、規制当局による標準化とは別であること。
 - A1 CLUB「CW略符号」: KNを含む運用略号の掲載。下線表示はHTML抽出時に保持されない点に留意。
+- A1 CLUB「和文符号（イロハ）と欧文(ABC)との対応表」: `ル` と `[KN]` の同符号、および和文括弧2種の物理符号を確認。
+- A1 CLUB / ICWC / KCJ, CW HANDBOOK 2024, pp.53–55, 94–95, 102: 実例の `[KN]` 入力表記と和文符号表を確認。
 - IARU Ethics and Operating Procedures, Third Edition §II.9.3 および KB6NU Prosigns: CLの連続プロサイン形。
-- IARU Region 1 Recommendation VA14_C3_REC_21: CLを文字間隔ありで送る別運用形。
+- IARU Region 1 General Conference 2014, paper VA14_C3_40 (IRA, “Conflicting CW Procedure”): CLを文字間隔ありで送る別運用形。
 - US Army SSTS 56004A, Appendix I / II: AA (All after)・INTの運用信号。INTは本実装で明示トークン化したが、使用頻度や地域横断の普及を断定するものではない。
 - ITU / IARU / 運用資料の役割は異なる。資料掲載だけで普及率を推定しない。
 
