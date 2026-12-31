@@ -34,7 +34,7 @@
 | S-ITU-01 | ITU-R Recommendation M.1677-1, *International Morse code* | https://www.itu.int/rec/R-REC-M.1677-1-200910-I/en | 2009-10、ITUページでIn force | 国際モールス文字・記号・運用規定の最優先参照。A-Z、0-9、国際句読点・手順信号の確認に用いる。 |
 | S-IARU-01 | IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition Revision 4.2.0 | https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf | 2026年、4th Edition Revision 4.2.0 | IARU Region 1の現行運用ガイド。KNの連続送信慣行と規制上の標準化注記、BKの分類、CLの通常略号としての用法を確認。規制文書ではない。 |
 | S-IARU-02 | IARU, *Ethics and Operating Procedures for the Radio Amateur*, Third Edition | https://www.iaru-r1.org/wp-content/uploads/2021/01/Eth-operating-IARU-ENGLISH-version3-2010-amended-2021.pdf | 第3版、2010年版・2021年改訂PDF | §II.9.3でAR/AS/CL/SK/HHをプロサインとして列挙。CLの連続送信形を扱う運用ガイド。 |
-| S-IARU-03 | IARU Region 1 Recommendation VA14_C3_REC_21, Conflicting CW Procedure | https://morsecw.com/Conflicting-CW-Procedure-2-bis.pdf | 2014年、Region 1勧告 | CLを通常の2文字として送信し、KNを一つのシンボルとして送る運用推奨を記録。規制機関の規則ではない。
+| S-IARU-03 | IARU Region 1 Recommendation VA14_C3_REC_21, Conflicting CW Procedure | https://morsecw.com/Conflicting-CW-Procedure-2-bis.pdf | 2014年、Region 1勧告 | CLを通常の2文字として送信し、KNを一つのシンボルとして送る運用推奨を記録。規制機関の規則ではない。 |
 | S-A1-01 | A1 CLUB, 和文モールス符号表 | https://a1club.org/wabun/wabun.html | ウェブページ。ページ上で固定版番号を確認できず | アマチュア無線クラブの和文符号表。和文48字の主要な実装転記元。 |
 | S-A1-02 | A1 CLUB, モールス通信への誘い | https://a1club.org/info/Invitation_to_CW.pdf | PDF | 和文・欧文の対応、通常数字、符号の構成・間隔に関する補助資料。 |
 | S-A1-03 | A1 CLUB, 和文練習：[ホレ]と[ラタ] | https://a1club.org/info/wabun/rensyu.html | ウェブページ | ホレを和文本文開始、ラタを訂正符号と説明し、アマチュア運用での欧文・和文切替前置にも言及。 |
@@ -124,7 +124,6 @@ IARU資料等に記載される国際アマチュア無線のcut numbers（0=T�
 |---|---|---|---|
 | AR | `.-.-.` | End of message | ITU表・IARU運用ガイドで確認。国際 `+` と同符号。 |
 | AS | `.-...` | Wait / Stand by | ITU系資料・IARU学習資料で手順用途を確認。すべての資料が同じ分類語を使うわけではない。 |
-| BT | `-...-` | Break / 区切り | ITU表に掲載。国際 `=` と同符号。 |
 | K | `-.-` | Invitation to transmit | ITUの手順信号。通常文字Kと物理符号が同一。 |
 | SK / VA | `...-.-` | End of work/contact | SKを正規候補とし、VAは同一物理信号の別表記aliasとして保持。 |
 | CL | `-.-..-..`（C+Lを連続） | Closing / Closing down | IARU第3版・一部アマチュア資料は連続CLをプロサインとする一方、IARU第4版・2014年勧告・A1 CLUB表は通常のCLを示す。受信候補は出典依存として保持し、送信形態を一つに断定しない。 |
@@ -227,7 +226,7 @@ A1 CLUBの和文練習資料は、[ホレ]を和文本文開始、[ラタ]を訂
 
 ### 8.2 受信候補・回帰テスト
 
-追加・再確認すべき対象:
+追加・再確認対象（カタログ・回帰テストへの登録済み。実行確認は別途必要）:
 
 - `-.--.`: 国際開き括弧、連続KN、和文ル
 - `-.--.-`: 国際閉じ括弧、和文（
@@ -251,8 +250,8 @@ A1 CLUBの和文練習資料は、[ホレ]を和文本文開始、[ラタ]を訂
 2. 国際句点の誤記を含む公開表が存在するため、公開表の件数・多数決ではなくITU一次資料を優先する。
 3. 和文句点「。」は公開資料の合意がなく、現在の `.-.-.-` はプロジェクト拡張として分離する。
 4. プロサイン名、手順信号、通常略語、連続送信形、アプリ入力トークンは同じ概念ではない。名前と符号の対応だけで規格上の分類を推定しない。
-5. 受信側では同一物理符号の候補を保持し、特に括弧3種、AS/オ、SN/ラタ、CT/サ、AR/ン、BT/メを衝突行列と回帰テストに含める。
-6. 本書は外部資料調査の記録であり、コード・データ・GUI・テストの実装完了を意味しない。
+5. 受信側では同一物理符号の候補を保持し、括弧3種、KN/左括弧/ル、CL、Understood/ラタ、AS/オ、CT/サ、AR/ン、BT/メを候補集合と回帰テストに含める。
+6. 本書は設計・出典・実装状態の追跡台帳である。今回のコード変更は行ったが、自動テストの実行完了を意味しない。
 
 ---
 
