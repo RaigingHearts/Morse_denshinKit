@@ -115,7 +115,7 @@ class MorseEntry:
     source_refs: Tuple[SourceRef, ...] = ()
     aliases: Tuple[str, ...] = ()
     standardization_status: str = STANDARDIZATION_UNSPECIFIED
-    transmission_form: str = TRANSMISSION_FORM_UNSPECIFIED
+    transmission_form: str = TRANSMISSION_FORM_SINGLE_CHARACTER
 
     def __post_init__(self):
         _require_nonempty_string(self.entry_id, "entry_id")
