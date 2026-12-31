@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from morse_sound_generator import appconfig
+from morse_common import encode_text
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -154,6 +155,17 @@ class TemplatePhraseConfigTests(unittest.TestCase):
             [value for _, value in special.values()],
             ["[AR]", "[BT]", "[BK]", "[SK]", "[CT]", "[K]", "[AS]"],
         )
+        expected_codes = {
+            "[AR]": ".-.-.",
+            "[BT]": "-...-",
+            "[BK]": "-...-.-",
+            "[SK]": "...-.-",
+            "[CT]": "-.-.-",
+            "[K]": "-.-",
+            "[AS]": ".-...",
+        }
+        for _, value in special.values():
+            self.assertEqual(encode_text(value), [expected_codes[value]])
         self.assertNotIn("VA", [value for _, value in special.values()])
         self.assertNotIn("KA", [value for _, value in special.values()])
 
@@ -189,6 +201,7 @@ class TemplatePhraseConfigTests(unittest.TestCase):
             if item["label"].startswith(("和文電信テスト4", "和文電信テスト5", "和文電信テスト6", "和文電信テスト7"))
         ]
         self.assertEqual(len(mixed), 4)
+        self.assertEqual(len(appconfig.TEMPLATE_PHRASE_BUTTONS) - len(mixed), 23)
         self.assertTrue(all(item.get("sendable") is False for item in mixed))
         self.assertTrue(all(item["template"] for item in mixed))
 
