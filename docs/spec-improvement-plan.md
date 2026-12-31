@@ -5,7 +5,7 @@
 - 対象ブランチ: `work/v2-design-implementation`
 - 監査基準HEAD: `74c53d6e0118bb166a83e2dd7f43b1d5ffa750ac`
 - 記録日: 2026-12-31
-- 状態: 調査結果を記録。改善作業着手済み（作業1: 信号分類・出典・符号の収集台帳）。
+- 状態: 作業1の初版インベントリを記録。信号分類・出典・既知の衝突を記載し、送受信・GUIとの全件照合は継続中。
 
 ## 1. 文書の目的と扱い
 
@@ -193,7 +193,7 @@ IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition (2026) �
 
 | 順序 | 作業 | 成果物 | 状態 |
 |---:|---|---|---|
-| 1 | 信号分類・出典・符号の収集台帳を作る | 信号インベントリ | **着手中** |
+| 1 | 信号分類・出典・符号の収集台帳を作る | [信号インベントリ](signal-inventory.md)（初版。全件照合継続） | **初版記録済み・照合継続** |
 | 2 | 送信トークン・受信候補・GUIプリセットの差分表を作る | 三者対応表 | 未着手 |
 | 3 | プリセットの意味と入力契約を整合させる | GUI設定・回帰テスト | 未着手 |
 | 4 | 送受信の信号定義を一元化する方式を設計する | データモデル設計 | 未着手 |
@@ -204,7 +204,7 @@ IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition (2026) �
 
 作業順序は依存関係を示す。後続作業で仕様決定が必要な項目は、根拠と影響を記録してからコードを変更する。
 
-## 11. 参照資料
+## 11. 作業1の初版成果物\n\n信号分類・一次出典・現行アプリ契約・ITU掲載信号・既知の同一物理符号衝突を [docs/signal-inventory.md](signal-inventory.md) に記録した。これは初版であり、送信パーサー・受信候補カタログ・GUIプリセットの全件照合は作業2で行う。信号の追加実装や既存意味の変更は行っていない。\n\n## 12. 参照資料
 
 - IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition, v4.2.0 (2026): https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf
 - ITU-R Recommendation M.1677-1, *International Morse code*: https://www.itu.int/rec/R-REC-M.1677-1-200910-I
