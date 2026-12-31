@@ -533,6 +533,8 @@ class ReceiverCatalogTests(unittest.TestCase):
         )
         self.assertFalse(any(entry.value == "。" for entry in default_result.filtered_candidates))
         self.assertTrue(any(entry.value == "。" for entry in extended_result.filtered_candidates))
+        base_result = self.catalog.resolve(".-", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED)
+        self.assertTrue(any(entry.value == "イ" for entry in base_result.filtered_candidates))
 
 
 if __name__ == "__main__":
