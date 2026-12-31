@@ -14,7 +14,7 @@ class BkProsignContractTests(unittest.TestCase):
     def test_unbracketed_bk_remains_two_ordinary_letters(self):
         self.assertEqual(
             encode_playback_sequence("BK"),
-            "-..." + "\\001" + "-.-",
+            "-..." + "\x01" + "-.-",
         )
 
     def test_receiver_registers_continuous_bk_prosign_candidate(self):
