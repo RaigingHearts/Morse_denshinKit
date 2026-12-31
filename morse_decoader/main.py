@@ -61,6 +61,13 @@ class MorseDecoderApp(tk.Tk):
         self.decoder_core = MorseDecoderCore(
             catalog=self.decoder_catalog,
             active_namespaces=INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+            },
         )
         self.candidate_records = {}
         self._candidate_sequence = 0
@@ -295,6 +302,8 @@ class MorseDecoderApp(tk.Tk):
             return
         resolution = fragment.resolution
         entries = resolution.filtered_candidates
+        if fragment.mode_transition and not uncertain:
+            self.receive_mode_variable.set(fragment.mode_transition)
         if uncertain:
             status = "受信不確実"
         elif resolution.status == STATUS_AMBIGUOUS:
