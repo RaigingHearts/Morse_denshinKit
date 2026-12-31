@@ -499,6 +499,9 @@ class ReceiverCatalogTests(unittest.TestCase):
                             for ref in hore.source_refs))
         self.assertEqual(sum(1 for entry in result.original_candidates
                              if entry.value == "NJ"), 0)
+        wrong_code = self.catalog.resolve("-.---")
+        self.assertTrue(any(entry.value == "エ" for entry in wrong_code.original_candidates))
+        self.assertFalse(any("NJ" in entry.aliases for entry in wrong_code.original_candidates))
 
     def test_sos_is_a_distress_signal_not_a_prosign(self):
         entry = next(entry for entry in self.catalog.candidates_for("...---...")
@@ -508,6 +511,9 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertNotEqual(entry.namespace, NAMESPACE_PROSIGN)
         self.assertIn(NAMESPACE_DISTRESS_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
         self.assertIn(NAMESPACE_DISTRESS_SIGNAL, AMATEUR_WABUN_RECEIVE_NAMESPACES)
+
+    def test_nnnn_teleprinter_end_marker_is_not_a_cw_morse_candidate(self):
+        self.assertFalse(any(entry.code == "-.-.-.-." for entry in self.catalog.entries))
 
     def test_rrrrr_is_retained_only_as_a_historical_signal(self):
         code = HISTORICAL_SIGNAL_CODE_DICT["RRRRR"]

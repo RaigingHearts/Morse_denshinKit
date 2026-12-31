@@ -311,7 +311,7 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 - `.-.-`: 既存AA（改行）に加え、US Army radiotelegraph procedureのAA（All after）を別意味候補として登録。和文ロとの3候補を保持する。
 - `..-.-`: INT（Interrogatory）を受信PROSIGN候補として追加。和文ミとの衝突を保持する。
 - `--..--`: MIMはInternational commaの別表記alias。意味候補を重複させない。
-- `-..---`: NJはDOと同じ和文切替用途の出典依存aliasとして[ホレ]に保持。提示表の `-.---` は採用しない。
+- `-..---`: NJはDOと同じ和文切替用途の出典依存aliasとして[ホレ]に保持。提示表の `-.---` は採用しない。この誤値は和文「エ」の符号である。
 - `...---...`: SOSは遭難信号であり、PROSIGNではなくDISTRESS_SIGNAL namespaceに分離。
 - `.-..-..-..-..-.`: RRRRRは歴史的Receipt signとしてHISTORICAL_SIGNAL namespaceに分離。
 - NNNNはCCITT F.30のテレプリンタ網用end-of-message switching signalであり、CWモールス受信候補には登録しない。
