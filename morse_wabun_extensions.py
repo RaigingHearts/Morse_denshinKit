@@ -7,7 +7,7 @@ enabled only by an explicit extended operating profile.
 from morse_catalog import (
     KIND_SYMBOL,
     NAMESPACE_WABUN,
-    PROFILE_AMATEUR_JOINED,
+    PROFILE_AMATEUR_JOINED_EXTENDED,
     MorseEntry,
     SourceRef,
 )
@@ -19,7 +19,7 @@ WABUN_PERIOD_EXTENSION_ENTRY = MorseEntry(
     value="。",
     namespace=NAMESPACE_WABUN,
     kind=KIND_SYMBOL,
-    profile_ids=(PROFILE_AMATEUR_JOINED,),
+    profile_ids=(PROFILE_AMATEUR_JOINED_EXTENDED,),
     source_refs=(
         SourceRef(
             source_id="MORSE_REFERENCE_CHECK_SHEET_20261226",
