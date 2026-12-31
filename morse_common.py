@@ -24,12 +24,13 @@ MORSE_CODE = {
 AA_PROSIGN = "\002"
 LINE_END_MARKER = "  " + AA_PROSIGN
 
-# Explicit control-token spellings. BK expands to two ordinary characters
-# with the normal inter-character gap; it is not a continuous prosign.
+# Explicit textual substitutes for CW overline prosigns and application controls.
+# Bracket notation represents the conventional CW source notation; it is not
+# an application-invented prosign system.
 CONTROL_TOKEN_PATTERNS = {
     "[K]": ("-.-",),
     "[BT]": ("-...-",),
-    "[BK]": ("-...", "-.-"),
+    "[BK]": ("-...-.-",),
     "[AR]": (".-.-.",),
     "[HH]": ("........",),
     "[AA]": (LINE_END_MARKER,),
