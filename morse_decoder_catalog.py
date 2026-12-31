@@ -10,6 +10,7 @@ from morse_catalog import (
     NAMESPACE_PROCEDURAL_SIGNAL,
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_WABUN,
+    STANDARDIZATION_UNSPECIFIED,
     NAMESPACE_WABUN_ABBREVIATED_NUMERIC,
     MorseCatalog,
     MorseEntry,
@@ -20,9 +21,11 @@ from morse_decoder_codes import (
     PROSIGN_CODE_DICT,
     PROSIGN_DISPLAY_VALUES,
     PROSIGN_SOURCE_REFS,
+    PROSIGN_STANDARDIZATION_STATUS,
     PROCEDURAL_SIGNAL_CODE_DICT,
     PROCEDURAL_SIGNAL_DISPLAY_VALUES,
     PROCEDURAL_SIGNAL_SOURCE_REFS,
+    PROCEDURAL_SIGNAL_STANDARDIZATION_STATUS,
     RECEIVER_ONLY_MAPPINGS,
     RECEIVER_ONLY_SOURCE_REFS,
 )
@@ -96,6 +99,7 @@ def build_receiver_catalog():
             kind=KIND_CONTROL,
             source_refs=PROSIGN_SOURCE_REFS.get(value, ()),
             aliases=PROSIGN_ALIASES.get(value, ()),
+            standardization_status=PROSIGN_STANDARDIZATION_STATUS.get(value, STANDARDIZATION_UNSPECIFIED),
         )
         for value, code in PROSIGN_CODE_DICT.items()
     )
@@ -107,6 +111,7 @@ def build_receiver_catalog():
             namespace=NAMESPACE_PROCEDURAL_SIGNAL,
             kind=KIND_CONTROL,
             source_refs=PROCEDURAL_SIGNAL_SOURCE_REFS.get(value, ()),
+            standardization_status=PROCEDURAL_SIGNAL_STANDARDIZATION_STATUS.get(value, STANDARDIZATION_UNSPECIFIED),
         )
         for value, code in PROCEDURAL_SIGNAL_CODE_DICT.items()
     )
