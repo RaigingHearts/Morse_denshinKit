@@ -1,7 +1,7 @@
 import unittest
 
 from morse_catalog import (
-    NAMESPACE_RECEIVER_ONLY,
+    NAMESPACE_INTERNATIONAL_EXTENSION,
     NAMESPACE_DISTRESS_SIGNAL,
     NAMESPACE_HISTORICAL_SIGNAL,
     NAMESPACE_PROSIGN,
@@ -38,13 +38,13 @@ class ReceiverCatalogTests(unittest.TestCase):
     def setUp(self):
         self.catalog = build_receiver_catalog()
 
-    def test_receiver_only_punctuation_has_itu_source_provenance(self):
+    def test_international_extension_punctuation_has_itu_source_provenance(self):
         for value, code in RECEIVER_ONLY_MAPPINGS.items():
             with self.subTest(value=value):
                 candidates = self.catalog.resolve(code).original_candidates
                 entry = next(
                     item for item in candidates
-                    if item.namespace == NAMESPACE_RECEIVER_ONLY
+                    if item.namespace == NAMESPACE_INTERNATIONAL_EXTENSION
                     and item.value == value
                 )
                 self.assertTrue(entry.source_refs)
@@ -58,12 +58,12 @@ class ReceiverCatalogTests(unittest.TestCase):
         for value, code in ((":", "---..."), ("'", ".----.")):
             with self.subTest(value=value):
                 result = self.catalog.resolve(
-                    code, active_namespaces=(NAMESPACE_RECEIVER_ONLY,)
+                    code, active_namespaces=(NAMESPACE_INTERNATIONAL_EXTENSION,)
                 )
                 entry = next(
                     item for item in result.filtered_candidates
                     if item.value == value
-                    and item.namespace == NAMESPACE_RECEIVER_ONLY
+                    and item.namespace == NAMESPACE_INTERNATIONAL_EXTENSION
                 )
                 self.assertEqual(entry.code, code)
                 self.assertEqual(entry.standardization_status, "ITU_SIGNAL_LISTED")
@@ -74,7 +74,7 @@ class ReceiverCatalogTests(unittest.TestCase):
                 ))
         apostrophe = next(
             item for item in self.catalog.resolve(
-                ".----.", active_namespaces=(NAMESPACE_RECEIVER_ONLY,)
+                ".----.", active_namespaces=(NAMESPACE_INTERNATIONAL_EXTENSION,)
             ).filtered_candidates
             if item.value == "'"
         )
@@ -142,7 +142,7 @@ class ReceiverCatalogTests(unittest.TestCase):
             "-.--.",
             active_namespaces=(
                 NAMESPACE_WABUN,
-                NAMESPACE_RECEIVER_ONLY,
+                NAMESPACE_INTERNATIONAL_EXTENSION,
             ),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
@@ -150,7 +150,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(result.status, STATUS_AMBIGUOUS)
         self.assertEqual(
             {(entry.value, entry.namespace) for entry in result.filtered_candidates},
-            {("ル", NAMESPACE_WABUN), ("(", NAMESPACE_RECEIVER_ONLY)},
+            {("ル", NAMESPACE_WABUN), ("(", NAMESPACE_INTERNATIONAL_EXTENSION)},
         )
         candidates = {entry.value: entry for entry in result.filtered_candidates}
         self.assertEqual(
@@ -167,7 +167,7 @@ class ReceiverCatalogTests(unittest.TestCase):
             "-.--.-",
             active_namespaces=(
                 NAMESPACE_WABUN,
-                NAMESPACE_RECEIVER_ONLY,
+                NAMESPACE_INTERNATIONAL_EXTENSION,
             ),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
@@ -175,7 +175,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(result.status, STATUS_AMBIGUOUS)
         self.assertEqual(
             {(entry.value, entry.namespace) for entry in result.filtered_candidates},
-            {("（", NAMESPACE_WABUN), (")", NAMESPACE_RECEIVER_ONLY)},
+            {("（", NAMESPACE_WABUN), (")", NAMESPACE_INTERNATIONAL_EXTENSION)},
         )
         candidates = {entry.value: entry for entry in result.filtered_candidates}
         self.assertEqual(
@@ -192,7 +192,7 @@ class ReceiverCatalogTests(unittest.TestCase):
             ".-..-.",
             active_namespaces=(
                 NAMESPACE_WABUN,
-                NAMESPACE_RECEIVER_ONLY,
+                NAMESPACE_INTERNATIONAL_EXTENSION,
             ),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
@@ -207,7 +207,7 @@ class ReceiverCatalogTests(unittest.TestCase):
             {"A1_CLUB_JAP_WABUN_TABLE"},
         )
         quote = candidates["“”"]
-        self.assertEqual(quote.namespace, NAMESPACE_RECEIVER_ONLY)
+        self.assertEqual(quote.namespace, NAMESPACE_INTERNATIONAL_EXTENSION)
         self.assertEqual(len(quote.source_refs), 1)
         self.assertEqual(quote.source_refs[0].source_id, "ITU_R_M1677_1")
         self.assertIn("1.1.3", quote.source_refs[0].table)
@@ -215,7 +215,7 @@ class ReceiverCatalogTests(unittest.TestCase):
     def test_international_mode_filters_wabun_but_keeps_original_candidates(self):
         result = self.catalog.resolve(
             "-.--.",
-            active_namespaces=(NAMESPACE_RECEIVER_ONLY,),
+            active_namespaces=(NAMESPACE_INTERNATIONAL_EXTENSION,),
         )
 
         self.assertEqual(result.status, STATUS_CONFIRMED)
@@ -231,7 +231,7 @@ class ReceiverCatalogTests(unittest.TestCase):
     def test_international_mode_keeps_itu_quotation_marks(self):
         result = self.catalog.resolve(
             ".-..-.",
-            active_namespaces=(NAMESPACE_RECEIVER_ONLY,),
+            active_namespaces=(NAMESPACE_INTERNATIONAL_EXTENSION,),
         )
 
         self.assertEqual(result.status, STATUS_CONFIRMED)
@@ -265,7 +265,7 @@ class ReceiverCatalogTests(unittest.TestCase):
     def test_ar_plus_is_an_alias_not_a_competing_candidate(self):
         result = self.catalog.resolve(
             ".-.-.",
-            active_namespaces=(NAMESPACE_RECEIVER_ONLY, NAMESPACE_PROSIGN),
+            active_namespaces=(NAMESPACE_INTERNATIONAL_EXTENSION, NAMESPACE_PROSIGN),
         )
         self.assertEqual(result.status, STATUS_CONFIRMED)
         self.assertEqual(len(result.filtered_candidates), 1)
@@ -319,7 +319,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(
             {(entry.value, entry.namespace) for entry in result.original_candidates},
             {
-                ("(", NAMESPACE_RECEIVER_ONLY),
+                ("(", NAMESPACE_INTERNATIONAL_EXTENSION),
                 ("ル", NAMESPACE_WABUN),
                 ("KN（連続送信：指定局のみ応答）", NAMESPACE_PROSIGN),
             },
@@ -390,7 +390,7 @@ class ReceiverCatalogTests(unittest.TestCase):
 
     def test_bt_is_received_as_equals_not_as_a_second_bt_candidate(self):
         result = self.catalog.resolve(
-            "-...-", active_namespaces=(NAMESPACE_RECEIVER_ONLY, NAMESPACE_PROSIGN)
+            "-...-", active_namespaces=(NAMESPACE_INTERNATIONAL_EXTENSION, NAMESPACE_PROSIGN)
         )
         self.assertEqual(
             {entry.value for entry in result.filtered_candidates}, {"="}
@@ -493,19 +493,19 @@ class ReceiverCatalogTests(unittest.TestCase):
             "-..-": {("X", NAMESPACE_INTERNATIONAL), ("マ", NAMESPACE_WABUN)},
             "-.--": {("Y", NAMESPACE_INTERNATIONAL), ("ケ", NAMESPACE_WABUN)},
             "--..": {("Z", NAMESPACE_INTERNATIONAL), ("フ", NAMESPACE_WABUN)},
-            "-...-": {("=", NAMESPACE_RECEIVER_ONLY), ("メ", NAMESPACE_WABUN)},
+            "-...-": {("=", NAMESPACE_INTERNATIONAL_EXTENSION), ("メ", NAMESPACE_WABUN)},
             ".-.-.": {
                 ("[AR]（メッセージ終了）", NAMESPACE_PROSIGN),
                 ("ン", NAMESPACE_WABUN),
             },
             "-..-.": {("/", NAMESPACE_INTERNATIONAL), ("モ", NAMESPACE_WABUN)},
             "-.--.": {
-                ("(", NAMESPACE_RECEIVER_ONLY),
+                ("(", NAMESPACE_INTERNATIONAL_EXTENSION),
                 ("ル", NAMESPACE_WABUN),
                 ("KN（連続送信：指定局のみ応答）", NAMESPACE_PROSIGN),
             },
-            "-.--.-": {(")", NAMESPACE_RECEIVER_ONLY), ("（", NAMESPACE_WABUN)},
-            ".-..-.": {("“”", NAMESPACE_RECEIVER_ONLY), ("）", NAMESPACE_WABUN)},
+            "-.--.-": {(")", NAMESPACE_INTERNATIONAL_EXTENSION), ("（", NAMESPACE_WABUN)},
+            ".-..-.": {("“”", NAMESPACE_INTERNATIONAL_EXTENSION), ("）", NAMESPACE_WABUN)},
             ".-.-": {
                 ("AA（改行）", NAMESPACE_PROSIGN),
                 ("[AA]（All after：以降の部分）", NAMESPACE_PROSIGN),
