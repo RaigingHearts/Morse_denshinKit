@@ -176,7 +176,7 @@ class TemplatePhraseConfigTests(unittest.TestCase):
                     re.search(r"(?<!\[)\b(?:AR|BT|BK|VA|KA|AS)\b", template)
                 )
                 self.assertNotRegex(template, r"(?<!\[)\bK\b")
-                self.assertNotRegex(template, r"(?<!\[)\bK\b")
+                self.assertNotRegex(template, r"(?<!\[)(?:ホレ|ラタ)")
 
         for index in range(3):
             template = appconfig.TEMPLATE_PHRASE_BUTTONS[20 + index]["template"]
