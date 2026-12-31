@@ -2,6 +2,16 @@
 
 import unittest
 
+from morse_catalog import (
+    PROFILE_AMATEUR_JOINED,
+    PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+)
+from morse_decoder_catalog import (
+    AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+    AMATEUR_WABUN_RECEIVE_NAMESPACES,
+    INTERNATIONAL_RECEIVE_NAMESPACES,
+    build_receiver_catalog,
+)
 from morse_decoder_core import MorseDecoderCore
 
 
@@ -137,6 +147,92 @@ class MorseDecoderCoreTests(unittest.TestCase):
         decoder.recent_dit_durations.extend([0.001, 0.9])
         self.assertFalse(decoder.update_adaptive_timing())
         self.assertAlmostEqual(decoder.dit_duration, 0.075)
+
+
+    def test_confirmed_hore_switches_international_receiver_to_joined_wabun(self):
+        decoder = MorseDecoderCore(
+            catalog=build_receiver_catalog(),
+            active_namespaces=INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+            },
+        )
+
+        for mark in "-..---":
+            decoder.process_sound_element(0.17 if mark == "-" else 0.08)
+        fragment, timing_changed = decoder.process_silence_gap_candidates(0.16)
+
+        self.assertFalse(timing_changed)
+        self.assertEqual(len(fragment.resolution.filtered_candidates), 1)
+        self.assertEqual(
+            fragment.resolution.filtered_candidates[0].entry_id,
+            "amateur-wabun:control:hore",
+        )
+        self.assertEqual(fragment.mode_transition, "和文（アマチュア連接）")
+        self.assertEqual(decoder.active_namespaces, AMATEUR_WABUN_RECEIVE_NAMESPACES)
+        self.assertEqual(decoder.active_profile, PROFILE_AMATEUR_JOINED)
+
+        for mark in ".-.-":
+            decoder.process_sound_element(0.17 if mark == "-" else 0.08)
+        kana_fragment, _ = decoder.process_silence_gap_candidates(0.16)
+        self.assertTrue(any(
+            entry.value == "ロ"
+            for entry in kana_fragment.resolution.filtered_candidates
+        ))
+
+    def test_hore_does_not_override_explicit_abbreviated_numeric_profile(self):
+        decoder = MorseDecoderCore(
+            catalog=build_receiver_catalog(),
+            active_namespaces=AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+            active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+            },
+        )
+
+        for mark in "-..---":
+            decoder.process_sound_element(0.17 if mark == "-" else 0.08)
+        fragment, _ = decoder.process_silence_gap_candidates(0.16)
+
+        self.assertIsNone(fragment.mode_transition)
+        self.assertEqual(
+            decoder.active_namespaces,
+            AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+        )
+        self.assertEqual(
+            decoder.active_profile,
+            PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+
+    def test_uncertain_flush_does_not_trigger_hore_mode_transition(self):
+        decoder = MorseDecoderCore(
+            catalog=build_receiver_catalog(),
+            active_namespaces=INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+            },
+        )
+        for mark in "-..---":
+            decoder.process_sound_element(0.17 if mark == "-" else 0.08)
+
+        fragment = decoder.flush_candidates()
+
+        self.assertEqual(fragment.boundary, "FINAL")
+        self.assertIsNone(fragment.mode_transition)
+        self.assertEqual(decoder.active_namespaces, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertIsNone(decoder.active_profile)
 
 
 if __name__ == "__main__":
