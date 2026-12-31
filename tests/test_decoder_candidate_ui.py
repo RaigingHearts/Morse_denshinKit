@@ -221,6 +221,29 @@ class CandidateSelectionUiTests(unittest.TestCase):
         )
         self.assertIn("未選択", app.result_area.value)
 
+    def test_ar_alias_is_shown_with_one_candidate_and_exported_as_alias(self):
+        app = self.make_app()
+        ar = MorseEntry(
+            "prosign:AR", ".-.-.", "[AR]（メッセージ終了）",
+            "PROSIGN", "CONTROL", aliases=("+",),
+        )
+        resolution = CandidateResolution(
+            raw_code=".-.-.",
+            original_candidates=(ar,),
+            filtered_candidates=(ar,),
+            active_namespaces=("PROSIGN", "RECEIVER_ONLY"),
+            active_profile=None,
+            active_state=None,
+            status="CONFIRMED",
+        )
+        app._render_candidate_fragment(CandidateFragment(resolution, "CHARACTER"))
+
+        self.assertIn("別表記: +", app.candidate_tree.rows["candidate-1"]["candidates"])
+        self.assertEqual(app.candidate_tree.rows["candidate-1"]["status"], "候補確定")
+        exported = app.build_received_data_export()
+        self.assertIn("| aliases |", exported)
+        self.assertIn("| + | PROSIGN |", exported)
+
     def test_user_can_select_a_candidate_and_result_is_recomputed(self):
         app = self.make_app()
         fragment, latin, wabun = self.make_fragment()
