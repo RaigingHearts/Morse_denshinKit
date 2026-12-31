@@ -334,7 +334,7 @@ class SharedMorseModelTests(unittest.TestCase):
 
     def test_encode_playback_sequence_rejects_unsupported_text(self):
         with self.assertRaises(self.model.UnsupportedMorseCharacter):
-            self.model.encode_playback_sequence("SOS @")
+            self.model.encode_playback_sequence("SOS !")
 
     def test_unsupported_character_reports_original_index(self):
         with self.assertRaises(self.model.UnsupportedMorseCharacter) as caught:
@@ -348,7 +348,7 @@ class SharedMorseModelTests(unittest.TestCase):
         self.assertEqual(self.model.encode_character(")"), "-.--.-")
         self.assertEqual(
             self.model.encode_playback_sequence("(A)"),
-            "-.--.\\001.-\\001-.--.-",
+            "-.--.\001.-\001-.--.-",
         )
 
     def test_itu_punctuation_and_legacy_extensions_are_sendable(self):
