@@ -298,6 +298,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(len(result.filtered_candidates[0].source_refs), 2)
         self.assertEqual(result.filtered_candidates[0].aliases, ("BT",))
         self.assertEqual(RECEIVER_ONLY_ALIASES["="], ("BT",))
+        self.assertEqual(result.filtered_candidates[0].standardization_status, "ITU_SIGNAL_LISTED")
 
     def test_new_explicit_signal_tokens_are_sent_as_single_units(self):
         expected = {
