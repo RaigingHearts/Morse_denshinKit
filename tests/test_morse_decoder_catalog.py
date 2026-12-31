@@ -11,7 +11,11 @@ from morse_catalog import (
     STATUS_CONFIRMED,
 )
 from morse_common import encode_playback_sequence, encode_text
-from morse_decoder_codes import PROSIGN_CODE_DICT, PROCEDURAL_SIGNAL_CODE_DICT
+from morse_decoder_codes import (
+    PROSIGN_ALIASES,
+    PROSIGN_CODE_DICT,
+    PROCEDURAL_SIGNAL_CODE_DICT,
+)
 from morse_decoder_catalog import (
     INTERNATIONAL_RECEIVE_NAMESPACES,
     AMATEUR_WABUN_RECEIVE_NAMESPACES,
@@ -143,18 +147,24 @@ class ReceiverCatalogTests(unittest.TestCase):
         )
         self.assertEqual(len(signal.source_refs), 2)
 
-    def test_ar_signal_remains_ambiguous_with_plus(self):
+    def test_ar_plus_is_an_alias_not_a_competing_candidate(self):
         result = self.catalog.resolve(
             ".-.-.",
             active_namespaces=(NAMESPACE_RECEIVER_ONLY, NAMESPACE_PROSIGN),
         )
-        self.assertEqual(result.status, STATUS_AMBIGUOUS)
-        self.assertEqual(
-            {entry.value for entry in result.filtered_candidates},
-            {"+", "[AR]（メッセージ終了）"},
-        )
-        ar = next(entry for entry in result.filtered_candidates if entry.value.startswith("[AR]"))
+        self.assertEqual(result.status, STATUS_CONFIRMED)
+        self.assertEqual(len(result.filtered_candidates), 1)
+        ar = result.filtered_candidates[0]
+        self.assertEqual(ar.entry_id, "prosign:AR")
+        self.assertEqual(ar.value, "[AR]（メッセージ終了）")
+        self.assertEqual(ar.aliases, ("+",))
+        self.assertEqual(PROSIGN_ALIASES["AR"], ("+",))
+        self.assertNotIn("+", RECEIVER_ONLY_MAPPINGS)
         self.assertEqual(len(ar.source_refs), 2)
+        self.assertEqual(
+            {ref.source_id for ref in ar.source_refs},
+            {"IARU_R1_EOP_2026_4TH_EDITION", "ITU_R_M1677_1"},
+        )
 
     def test_hh_is_an_eight_dit_receiver_control_candidate(self):
         result = self.catalog.resolve(
