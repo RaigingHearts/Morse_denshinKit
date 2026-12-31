@@ -28,7 +28,7 @@ class BkProsignContractTests(unittest.TestCase):
             any(
                 candidate.namespace == NAMESPACE_PROSIGN
                 and candidate.value.startswith("[BK]")
-                for candidate in resolution.candidates
+                for candidate in resolution.filtered_candidates
             )
         )
 
