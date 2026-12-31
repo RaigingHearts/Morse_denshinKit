@@ -405,16 +405,16 @@ class MorseDecoderApp(tk.Tk):
                 )
             )
         lines.extend(("", "## 候補データ", "",
-            "| No. | 候補集合 | 受信符号 | entry_id | code | value | aliases | namespace | kind | profile_ids | state_constraints | source_refs |",
+            "| No. | 候補集合 | 受信符号 | entry_id | code | value | aliases | namespace | kind | standardization_status | profile_ids | state_constraints | source_refs |",
             "|---:|---|---|---|---|---|---|---|---|---|---|---|"))
         for number, record in enumerate(self.candidate_records.values(), 1):
             resolution = record["fragment"].resolution
             for set_name, entries in (("表示候補", resolution.filtered_candidates), ("全候補", resolution.original_candidates)):
                 for entry in entries:
-                    values = (number, set_name, resolution.raw_code, entry.entry_id, entry.code, entry.value, ", ".join(entry.aliases), entry.namespace, entry.kind, ", ".join(entry.profile_ids), ", ".join(entry.state_constraints), self._format_export_sources(entry))
+                    values = (number, set_name, resolution.raw_code, entry.entry_id, entry.code, entry.value, ", ".join(entry.aliases), entry.namespace, entry.kind, entry.standardization_status, ", ".join(entry.profile_ids), ", ".join(entry.state_constraints), self._format_export_sources(entry))
                     lines.append("| " + " | ".join(self._markdown_cell(value) for value in values) + " |")
                 if not entries:
-                    lines.append("| {} | {} | {} | (候補なし) | — | — | — | — | — | — | — | — |".format(number, set_name, self._markdown_cell(resolution.raw_code)))
+                    lines.append("| {} | {} | {} | (候補なし) | — | — | — | — | — | — | — | — | — |".format(number, set_name, self._markdown_cell(resolution.raw_code)))
         interpreted = self.result_area.get("1.0", "end-1c")
         lines.extend(("", "## 解釈結果", "", "| 結果 |", "|---|", "| {} |".format(self._markdown_cell(interpreted) if interpreted else "(解釈結果なし)"), ""))
         return "\n".join(lines)
