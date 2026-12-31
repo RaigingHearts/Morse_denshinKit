@@ -87,10 +87,12 @@ REVERSE_MORSE_CODE_DICT = {
 
 
 # Prosign patterns are decoded separately from ordinary characters.
+# Bracketed CW notation is the text substitute for overline notation.
 # AA is rendered as a line break, not as the two letters A and A.
 PROSIGN_CODE_DICT = {
     "AA": ".-.-",
     "AR": ".-.-.",
+    "BK": "-...-.-",
     "HH": "........",
 }
 
@@ -99,6 +101,7 @@ PROCEDURAL_SIGNAL_CODE_DICT = {"K": "-.-"}
 PROSIGN_DISPLAY_VALUES = {
     "AA": "AA（改行）",
     "AR": "[AR]（メッセージ終了）",
+    "BK": "[BK]（Break：中断要求／送受信交代）",
     "HH": "[HH]（訂正）",
 }
 
@@ -124,6 +127,14 @@ PROSIGN_SOURCE_REFS = {
             source_id="ITU_R_M1677_1",
             table="Annex 1 / Part I / 1.1.3 and Part II / 5-6",
             locator="Cross or addition sign (+) — .-.-.; telegram termination signal",
+            verification_status="confirmed",
+        ),
+    ),
+    "BK": (
+        SourceRef(
+            source_id="IARU_R1_EOP_2026_4TH_EDITION",
+            table="CW operating abbreviations and procedural signals",
+            locator="BK — Break; continuous B-K form is represented as one prosign in applicable operating practice",
             verification_status="confirmed",
         ),
     ),
