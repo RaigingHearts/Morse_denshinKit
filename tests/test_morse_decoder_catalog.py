@@ -189,9 +189,9 @@ class ReceiverCatalogTests(unittest.TestCase):
 
     def test_bare_signal_abbreviations_remain_separate_ordinary_letters(self):
         expected = {
-            "SK": "..." + "\\001" + "-.-",
-            "AS": ".-" + "\\001" + "...",
-            "CT": "-.-." + "\\001" + "-",
+            "SK": "..." + "\x01" + "-.-",
+            "AS": ".-" + "\x01" + "...",
+            "CT": "-.-." + "\x01" + "-",
         }
         for text, sequence in expected.items():
             with self.subTest(text=text):
