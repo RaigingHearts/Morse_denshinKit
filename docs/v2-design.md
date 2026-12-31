@@ -453,6 +453,7 @@ IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition (2026) �
 | `ITU_R_M1677_1` | [ITU-R Recommendation M.1677-1, International Morse code](https://www.itu.int/rec/R-REC-M.1677-1-200910-I) | 国際モールスの文字・数字・句読点・miscellaneous signs、信号間隔、運用規定。特にAnnex 1 Part I 1.1.3およびPart II。 |
 | `IARU_R1_EOP_2026_4TH_EDITION` | [IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition, Revision 4.2.0 (2026)](https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf) | CW運用例、AR・BTのプロサイン表記、Kの送信招待、KN/BKのアマチュア運用上の扱いと標準化状況。 |
 | `AC6V_MORSE_OPERATING_AIDS` | [AC6V, Morse Code Operating Aids](https://www.ac6v.com/morseaids.php) | AA、HH等の運用表記・用途。IARU/ITUの規範資料とは区別する。 |
+| `MORSE_CODE_WORLD_INTERNATIONAL_MORSE2` | [Morse Code World, International Morse Code](https://morsecode.world/international/morse2.html) | AS・CT・SKの略号表記、連続符号、説明語の補助照合。ITU掲載の信号名称・符号と、運用上の略号表記を区別する補助資料。 |
 | `A1_CLUB_WABUN_OPERATION_CONVENTIONS` | [A1 CLUB 和文符号（イロハ）と欧文(ABC)との対応表](https://a1club.org/wabun/wabun.html) | アマチュア和文基本符号。 |
 | `A1_CLUB_FAQ_HORE_RATA` | [A1 CLUB FAQ「ホレとラタ」](https://www.a1club.org/faq/faq-22.htm) | 和文電信のホレ・ラタの運用符号。 |
 | Project source docs | [制御トークン規約](control-token-conventions.md)、[8資料横断照合](eight-source-morse-crosscheck.md)、[和文運用規約](amateur-wabun-conventions.md) | 本アプリの採用済み入力契約、和文表の出典と衝突確認。 |
@@ -1353,3 +1354,25 @@ pytest、GUI操作、実機音声試験も実行していない。次工程で�
 - 送信側の明示的状態遷移と受信側の候補・状態推定を分離する。
 
 この追加は文書記録のみである。既存7定型文、符号データ、送受信ロジック、GUI、テストは変更していない。文中モード切替の入力文法と状態機械の仕様確定は未完了である。
+
+
+---
+
+## 11. 未収録信号の送受信登録（SK / AS / CT）
+
+U-03の状態遷移仕様整理より先に、承認済みの追加対象である3信号を送受信カタログへ登録した。
+
+| 入力トークン | 符号 | 受信分類 | 意味・注意 |
+|---|---|---|---|
+| `[SK]` | `...-.-` | `PROSIGN` | End of work。QSO終了信号。裸の`SK`は通常のS・Kとして文字間隔を保つ。 |
+| `[AS]` | `.-...` | `PROCEDURAL_SIGNAL` | Wait。和文「オ」と同一符号のため、受信候補を併存させる。裸の`AS`は通常のA・S。 |
+| `[CT]` | `-.-.-` | `PROCEDURAL_SIGNAL` | Starting signal。和文「サ」と同一符号のため、受信候補を併存させる。裸の`CT`は通常のC・T。 |
+
+変更対象:
+- `morse_common.py`: 明示トークンの送信符号登録。
+- `morse_decoder_codes.py`: 受信符号・表示値・出典参照の登録。
+- `tests/test_morse_decoder_catalog.py`: 連続送信、裸略号の文字境界、受信namespace、和文衝突候補の回帰テスト。
+
+既存の`[BK]`はすでに送受信登録済みであり、今回の追加対象には含めない。既存の`[K]`・`[BT]`・`[AR]`・`[HH]`・`[AA]`の契約も変更しない。
+
+この変更は作業ブランチ上のコード・テスト追加である。pytest、GUI操作、実機送受信、GitHub Actionsはまだ実施していない。送信側CLI/Tkの実行経路と受信メインアプリの全体動作確認は、テスト実行後に別途評価する。
