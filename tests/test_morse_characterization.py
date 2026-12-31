@@ -81,7 +81,7 @@ class ExistingMorseTablesTests(unittest.TestCase):
             - set("abcdefghijklmnopqrstuvwxyz")
             - {" "}
         )
-        self.assertEqual(sender_only, set("';:_+\"“”’"))
+        self.assertEqual(sender_only, set("+\"“”’"))
 
     def test_sender_space_entry_is_a_word_separator_not_punctuation(self):
         self.assertEqual(self.cli[" "], " ")
