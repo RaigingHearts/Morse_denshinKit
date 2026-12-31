@@ -102,6 +102,7 @@ class MorseEntry:
     profile_ids: Tuple[str, ...] = ()
     state_constraints: Tuple[str, ...] = ()
     source_refs: Tuple[SourceRef, ...] = ()
+    aliases: Tuple[str, ...] = ()
 
     def __post_init__(self):
         _require_nonempty_string(self.entry_id, "entry_id")
@@ -117,6 +118,7 @@ class MorseEntry:
         if any(not isinstance(ref, SourceRef) for ref in refs):
             raise TypeError("source_refs must contain SourceRef instances")
         object.__setattr__(self, "source_refs", refs)
+        object.__setattr__(self, "aliases", _string_tuple(self.aliases, "aliases"))
 
 
 @dataclass(frozen=True)
