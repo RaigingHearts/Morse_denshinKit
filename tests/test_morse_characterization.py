@@ -264,6 +264,21 @@ class SharedMorseModelTests(unittest.TestCase):
         self.assertEqual(self.model.encode_text("[SN]"), ["...-."])
         self.assertEqual(self.model.encode_text("[VE]"), ["...-."])
         self.assertEqual(self.model.encode_text("[INT]"), ["..-.-"])
+        self.assertEqual(self.model.encode_text("[VA]"), ["...-.-"])
+        self.assertEqual(self.model.encode_text("[KA]"), ["-.-.-"])
+        self.assertEqual(self.model.encode_character("+"), ".-.-.")
+        self.assertEqual(
+            self.model.encode_playback_sequence("+"),
+            self.model.encode_playback_sequence("[AR]"),
+        )
+        self.assertEqual(
+            self.model.encode_playback_sequence("[VA]"),
+            self.model.encode_playback_sequence("[SK]"),
+        )
+        self.assertEqual(
+            self.model.encode_playback_sequence("[KA]"),
+            self.model.encode_playback_sequence("[CT]"),
+        )
         self.assertEqual(
             self.model.encode_playback_sequence("[SN]"),
             self.model.encode_playback_sequence("[VE]"),

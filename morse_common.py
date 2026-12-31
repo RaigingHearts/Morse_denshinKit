@@ -31,6 +31,7 @@ LINE_END_MARKER = "  " + AA_PROSIGN
 INTERNATIONAL_SENDER_EXTENSION_CODES = {
     "(": "-.--.",
     ")": "-.--.-",
+    "+": ".-.-.",
 }
 
 CONTROL_TOKEN_PATTERNS = {
@@ -39,8 +40,10 @@ CONTROL_TOKEN_PATTERNS = {
     "[BK]": ("-...-.-",),
     "[AR]": (".-.-.",),
     "[SK]": ("...-.-",),
+    "[VA]": ("...-.-",),
     "[AS]": (".-...",),
     "[CT]": ("-.-.-",),
+    "[KA]": ("-.-.-",),
     "[HH]": ("........",),
     "[KN]": ("-.--.",),
     "[CL]": ("-.-..-..",),
