@@ -48,6 +48,12 @@ STATUS_CONFIRMED = "CONFIRMED"
 STATUS_AMBIGUOUS = "AMBIGUOUS"
 STATUS_UNKNOWN = "UNKNOWN"
 
+STANDARDIZATION_UNSPECIFIED = "UNSPECIFIED"
+STANDARDIZATION_ITU_SIGNAL = "ITU_SIGNAL_LISTED"
+STANDARDIZATION_ABBREVIATION_ONLY = "ABBREVIATION_STANDARDIZED_NOT_PROSIGN"
+STANDARDIZATION_NOT_BY_REGULATORS = "NOT_STANDARDIZED_BY_REGULATORS"
+STANDARDIZATION_SOURCE_DEPENDENT = "SOURCE_DEPENDENT_OPERATING_PRACTICE"
+
 
 def _require_nonempty_string(value, field_name):
     if not isinstance(value, str) or not value.strip():
@@ -103,6 +109,7 @@ class MorseEntry:
     state_constraints: Tuple[str, ...] = ()
     source_refs: Tuple[SourceRef, ...] = ()
     aliases: Tuple[str, ...] = ()
+    standardization_status: str = STANDARDIZATION_UNSPECIFIED
 
     def __post_init__(self):
         _require_nonempty_string(self.entry_id, "entry_id")
@@ -119,6 +126,7 @@ class MorseEntry:
             raise TypeError("source_refs must contain SourceRef instances")
         object.__setattr__(self, "source_refs", refs)
         object.__setattr__(self, "aliases", _string_tuple(self.aliases, "aliases"))
+        _require_nonempty_string(self.standardization_status, "standardization_status")
 
 
 @dataclass(frozen=True)
