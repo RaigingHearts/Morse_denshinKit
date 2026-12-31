@@ -288,6 +288,14 @@ class SharedMorseModelTests(unittest.TestCase):
             self.model.encode_playback_sequence("KN"),
         )
         self.assertNotEqual(
+            self.model.encode_playback_sequence("[SN]"),
+            self.model.encode_playback_sequence("SN"),
+        )
+        self.assertNotEqual(
+            self.model.encode_playback_sequence("[VE]"),
+            self.model.encode_playback_sequence("VE"),
+        )
+        self.assertNotEqual(
             self.model.encode_playback_sequence("[CL]"),
             self.model.encode_playback_sequence("CL"),
         )
