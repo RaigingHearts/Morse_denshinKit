@@ -31,35 +31,60 @@ A Windows 7 hardware session previously showed the decoder diagnostic `device=2`
 
 ## Amateur Wabun live loopback verification
 
-The existing hardware evidence above covers an International Morse message only. It must not be used as evidence that either Japanese Wabun profile has passed a real audio send/receive test.
+### Completed Windows 7 verification: AMATEUR_JOINED
 
-The next hardware check uses the already confirmed desktop-output-to-Stereo-Mixer route; it does not require a microphone or a second physical output device.
+A live send/receive test was completed on Windows 7 using the amateur-joined CLI sender and the receiver GUI.
 
-### Test setup
+Sender command:
 
-1. Start the receiver with `python morse_decoader\\main.py`.
-2. Select the Stereo Mixer input (currently PortAudio index `2`; select by the displayed device label rather than assuming the index can never change).
-3. Set the receive mode to **和文（アマチュア連接）**, then start decoding.
-4. Start the sender with `python morse_sound_generator\\tk_main.py`.
-5. Set the output device to `Speakers (Realtek High Definition Audio)` (currently PortAudio index `4`).
-6. Set the send mode to **和文（アマチュア連接）**.
-7. Send this short test message exactly as written: `[ホレ]ア[ラタ]`.
+```powershell
+python morse_sound_generator/main.py -m amateur-joined
+```
 
-### Expected observations
+Exact message entered:
 
-- The receiver should detect the physical code `-..---` and show `[ホレ]` as an application-control candidate.
-- It should detect the physical code `...-.` and show `[ラタ]` as an application-control candidate.
-- The intervening kana should be decoded using the inherited Japanese legal table.
-- If a physical code has multiple candidates, the receiver must keep them visible and must not silently choose one.
-- Receiving `[ラタ]` must not automatically stop reception, switch to International mode, or execute a correction.
+```text
+[ホレ] テスト テスト。
+テスト、123。。
+テスト、シテ、イマス。
+[ラタ]
+```
+
+The receiver export reported:
+
+- Receive mode: `和文（アマチュア連接）`
+- Received records: **32**
+- Uncertain records: **0**
+- Final interpretation:
+
+```text
+[ホレ] テスト テスト。
+テスト、123。。
+テスト、シテ、イマス。
+[ラタ]
+```
+
+The final interpretation exactly matches the transmitted message, including both application-control tokens, kana, punctuation, ordinary Arabic digits, and line breaks.
+
+### Candidate-selection evidence
+
+The export marks the following records as `利用者選択`:
+
+- `.-.-.-`: the same physical code was individually resolved as both Japanese comma `、` and the joined-profile period extension `。` at different record positions.
+- `.-.-`: the collision between `AA（改行）` and Wabun `ロ` was resolved as AA at the three line-boundary positions.
+- `.----`, `..---`, and `...--`: selected as ordinary digits `1`, `2`, and `3` in the `AMATEUR_NUMERIC` namespace.
+
+The receiver retained the full candidate sets in the export while recording the user's selected candidate for each affected record. The selected interpretations were reflected in the final reconstructed text. This is live GUI-operation evidence, not merely a FakeWidget test.
 
 ### Evidence status
 
-- Automated tests: **275 passed** on Windows 7 / Python 3.8.10 at work-branch commit `b7429ca` (user-provided `pytest -v` log, 10.46 seconds).
-- Synthetic PCM integration: covers Wabun sender timing, voiced-kana component tokens, and the parenthesis collision; this is not a hardware test.
-- Real Stereo Mixer loopback for `AMATEUR_JOINED`: **pending**. No result is claimed until the above message is sent through the actual sender and received by the GUI.
+- Real send/receive operation: **passed for this test message** (user-provided Windows 7 console and receiver export).
+- Receiver export: **32 records; 0 uncertain records**.
+- Automated regression suite: **322 passed in 11.01s** on Windows 7 / Python 3.8.10 (user-provided pytest log for the current work-branch HEAD).
+- The test demonstrates the desktop audio route used for this session. The pasted diagnostic does not identify a PortAudio device index, so this record does not independently establish a device index or prove hot-plug behavior.
+- This is a successful test of the stated message and environment; it is not a general measurement of microphone performance, noise tolerance, or recognition accuracy across devices.
 
-Record the observed device labels, the two control-code rows and candidate labels, any uncertainty/overflow status, and whether the kana was decoded. A screenshot of the receiver candidate table is sufficient evidence; do not include personal station configuration.
+The Wabun character candidates in this test belong to the amateur Wabun catalog. The legal-table transcription remains archive-only and is not used by the runtime sender, receiver, or candidate generation.
 
 ## Scope decisions
 
