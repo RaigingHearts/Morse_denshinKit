@@ -260,6 +260,7 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 | 信号 | 現行・復帰状態 | 標準化情報の扱い |
 |---|---|---|
 | BK | 既に連続BKの受信候補として登録済み | BKという略語の標準化と、連続プロサイン `<BK>` の標準化を別扱い。後者は標準化済みとしない。 |
+| BT | `=` の受信候補にaliasとして保持 | ITUのDouble hyphenと連続BTの同一物理符号を保持。独立候補は増やさない。 |
 | KN | 連続KNの受信候補として復帰 | 規制当局による標準化なし。連続送信のアマチュア運用実態は別に保持。 |
 | CL | 連続CLの受信候補として復帰 | 第3版と運用資料はプロサイン形を示す一方、第4版・別勧告・A1 CLUBには通常CLの形がある。出典依存。 |
 | Understood / SN / VE | 受信候補として復帰 | ITU掲載のUnderstood信号と、運用資料のSN / VE表記を区別。SN・VEは同一候補のalias。 |
@@ -273,7 +274,7 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 - `tests/test_morse_decoder_catalog.py` に、現行登録済みのInternational / Wabun基本文字・制御信号・記号の衝突候補を一括確認するデータ駆動テストを追加した。
 - `tests/test_morse_wabun_abbreviated_numbers.py` に、略体数字0〜9の衝突とprofileによる候補分離、通常数字4・5・6との同符号関係を確認するテストを追加した。
 - 送信トークンは追加せず、受信カタログへKN、CL、Understoodの3候補を復帰した。
-- `MorseEntry.standardization_status` を追加し、規制・規格上の状態と運用上の送信形態を独立して保持する。
+- `MorseEntry.standardization_status` と `MorseEntry.transmission_form` を追加し、規格・規制上の状態、連続送信／文字間隔、namespaceを独立して保持する。
 - KNは規制当局による標準化なし、BKは略語として標準化されているがプロサインとしては標準化されていない、CLは資料間で送信形態が異なる、と区別した。
 - SN / VE、VA、KAはそれぞれUnderstood、SK、CTの別表記aliasとして候補行を重複させない。
 - DO、ITU accented e、×の3項目は、別表記alias・International受信文字・送信入力正規化の仕様案であり、今回のプロサイン復帰実装には含めていない。
