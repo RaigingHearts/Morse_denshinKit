@@ -26,7 +26,13 @@ LINE_END_MARKER = "  " + AA_PROSIGN
 
 # Explicit textual substitutes for CW overline prosigns and application controls.
 # Bracket notation represents the conventional CW source notation; it is not
-# an application-invented prosign system.
+# an application-invented prosign system. Multiple spellings may intentionally
+# map to the same physical continuous signal.
+INTERNATIONAL_SENDER_EXTENSION_CODES = {
+    "(": "-.--.",
+    ")": "-.--.-",
+}
+
 CONTROL_TOKEN_PATTERNS = {
     "[K]": ("-.-",),
     "[BT]": ("-...-",),
@@ -36,6 +42,11 @@ CONTROL_TOKEN_PATTERNS = {
     "[AS]": (".-...",),
     "[CT]": ("-.-.-",),
     "[HH]": ("........",),
+    "[KN]": ("-.--.",),
+    "[CL]": ("-.-..-..",),
+    "[SN]": ("...-.",),
+    "[VE]": ("...-.",),
+    "[INT]": ("..-.-",),
     "[AA]": (LINE_END_MARKER,),
 }
 
@@ -68,6 +79,8 @@ def encode_character(character):
     if character == "=":
         # The equals sign is the normalized textual form of the BT signal.
         return "-...-"
+    if character in INTERNATIONAL_SENDER_EXTENSION_CODES:
+        return INTERNATIONAL_SENDER_EXTENSION_CODES[character]
 
     normalized = character.upper()
     try:

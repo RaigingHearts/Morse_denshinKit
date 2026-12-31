@@ -91,9 +91,10 @@ class ExistingMorseTablesTests(unittest.TestCase):
         decoder_only = set(self.decoder) - set(self.cli)
         self.assertEqual(decoder_only, {"=", "@", "“”"})
 
-    def test_parenthesis_mapping_disagreement_is_recorded(self):
-        self.assertEqual(self.cli["("], "-.--.-")
-        self.assertEqual(self.cli[")"], "-.--.-")
+    def test_parenthesis_sender_tables_match_itu_receiver_assignments(self):
+        for table in (self.cli, self.gui):
+            self.assertEqual(table["("], "-.--.")
+            self.assertEqual(table[")"], "-.--.-")
         self.assertEqual(self.decoder["("], "-.--.")
         self.assertEqual(self.decoder[")"], "-.--.-")
 
@@ -258,6 +259,23 @@ class SharedMorseModelTests(unittest.TestCase):
         self.assertEqual(self.model.encode_text("[AR]"), [".-.-."])
         self.assertEqual(self.model.encode_text("[HH]"), ["........"])
         self.assertEqual(self.model.encode_text("[BK]"), ["-...-.-"])
+        self.assertEqual(self.model.encode_text("[KN]"), ["-.--."])
+        self.assertEqual(self.model.encode_text("[CL]"), ["-.-..-.."])
+        self.assertEqual(self.model.encode_text("[SN]"), ["...-."])
+        self.assertEqual(self.model.encode_text("[VE]"), ["...-."])
+        self.assertEqual(self.model.encode_text("[INT]"), ["..-.-"])
+        self.assertEqual(
+            self.model.encode_playback_sequence("[SN]"),
+            self.model.encode_playback_sequence("[VE]"),
+        )
+        self.assertNotEqual(
+            self.model.encode_playback_sequence("[KN]"),
+            self.model.encode_playback_sequence("KN"),
+        )
+        self.assertNotEqual(
+            self.model.encode_playback_sequence("[CL]"),
+            self.model.encode_playback_sequence("CL"),
+        )
         self.assertNotEqual(
             self.model.encode_playback_sequence("[BK]"),
             self.model.encode_playback_sequence("BK"),
@@ -288,8 +306,16 @@ class SharedMorseModelTests(unittest.TestCase):
         self.assertEqual(caught.exception.character, "🙂")
         self.assertEqual(caught.exception.index, 4)
 
-    def test_parentheses_and_sender_receiver_only_symbols_remain_unsupported(self):
-        for character in ("(", ")", ";", ":", "_", "+", "@", "“", "”"):
+    def test_international_parentheses_use_distinct_itu_codes(self):
+        self.assertEqual(self.model.encode_character("("), "-.--.")
+        self.assertEqual(self.model.encode_character(")"), "-.--.-")
+        self.assertEqual(
+            self.model.encode_playback_sequence("(A)"),
+            "-.--.\\001.-\\001-.--.-",
+        )
+
+    def test_parentheses_and_other_unsupported_symbols_are_not_conflated(self):
+        for character in (";", ":", "_", "+", "@", "“", "”"):
             with self.subTest(character=character):
                 with self.assertRaises(self.model.UnsupportedMorseCharacter):
                     self.model.encode_character(character)
