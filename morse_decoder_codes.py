@@ -25,6 +25,12 @@ RECEIVER_ONLY_MAPPINGS = {
     "“”": ".-..-.",
 }
 
+# ITU accented e is a receive-only International candidate. It deliberately
+# stays out of MORSE_CODE so it cannot become an ordinary sender character.
+INTERNATIONAL_RECEIVE_ONLY_MAPPINGS = {
+    "accented e（アクセント付きe）": "..-..",
+}
+
 RECEIVER_ONLY_ALIASES = {
     "=": ("BT",),
 }
@@ -35,6 +41,17 @@ RECEIVER_ONLY_STANDARDIZATION_STATUS = {
     "=": STANDARDIZATION_ITU_SIGNAL,
     "@": STANDARDIZATION_ITU_SIGNAL,
     "“”": STANDARDIZATION_ITU_SIGNAL,
+}
+
+INTERNATIONAL_RECEIVE_ONLY_SOURCE_REFS = {
+    "accented e（アクセント付きe）": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.1 Letters",
+            locator="Accented e — ..-..",
+            verification_status="confirmed",
+        ),
+    ),
 }
 
 RECEIVER_ONLY_SOURCE_REFS = {
