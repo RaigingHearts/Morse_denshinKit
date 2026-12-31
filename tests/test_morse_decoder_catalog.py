@@ -65,6 +65,20 @@ class ReceiverCatalogTests(unittest.TestCase):
             candidates,
         )
         self.assertIn(("ト", NAMESPACE_WABUN), candidates)
+        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        wabun = self.catalog.resolve(
+            "..-..",
+            active_namespaces=AMATEUR_WABUN_RECEIVE_NAMESPACES,
+            active_profile=PROFILE_AMATEUR_JOINED,
+        )
+        self.assertEqual(
+            tuple(entry.value for entry in wabun.filtered_candidates),
+            ("ト",),
+        )
+        self.assertEqual(
+            {entry.value for entry in wabun.original_candidates},
+            {"ト", "accented e（アクセント付きe）"},
+        )
         accented_e = candidates[
             ("accented e（アクセント付きe）", NAMESPACE_INTERNATIONAL)
         ]
