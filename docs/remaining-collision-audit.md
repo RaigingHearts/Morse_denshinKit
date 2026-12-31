@@ -79,6 +79,8 @@
 
 これらはすべて現在のカタログで別候補として保持する。International側の括弧・引用符を送信共通文字モデルへ追加する根拠にはしない。
 
+A1 CLUBの和文符号対応表は、`ル` を `-.--.`、和文上カッコ `（` を `-.--.-`、下カッコ `）` を `.-..-.` と明示している。CW HANDBOOK 2024の和文符号表にも同じ割当てが掲載されている。したがって、この3件は欧文側の割当てを和文側へ読み替えたものではなく、別々の資料体系に同じ物理符号が実在する衝突である。
+
 ## 4. 和文数字略体の衝突
 
 和文数字略体は `WABUN_ABBREVIATED_NUMERIC` namespace / profile に分離される。次の符号はInternational文字・和文仮名と重なる。
@@ -249,7 +251,7 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 - 連続送信符号: `-.-..-..`。これは通常文字C `-.-.` とL `.-..` を文字間隔なしで連結した値であり、引用資料が点線列を直接印刷していると誤認しない。
 - 意味: 局閉鎖・運用終了。
 - 連続CLをプロサインとして扱う根拠: IARU Ethics and Operating Procedures 第3版 §II.9.3 はCLをプロサインとして列挙し、KB6NUのCW解説もCLを連続送信するプロサインとして説明する。
-- 別の運用形: IARU Region 1 Recommendation VA14_C3_REC_21 はCLを通常の2文字として送ると記載する。IARU第4版（2026年）はCLを運用略号として掲載し、例文では `<SK> CL` と送信する。A1 CLUBのHTMLテキスト抽出では下線の表示情報が保持されないため、抽出テキストだけからCLの下線有無は判定しない。
+- 別の運用形: IARU Region 1 General Conference 2014, paper VA14_C3_40 (IRA, “Conflicting CW Procedure”) はCLを通常の2文字として送ると記載する。IARU第4版（2026年）はCLを運用略号として掲載し、例文では `<SK> CL` と送信する。A1 CLUBのHTMLテキスト抽出では下線の表示情報が保持されないため、抽出テキストだけからCLの下線有無は判定しない。
 - 扱い: 連続CL `-.-..-..` を出典依存の受信プロサイン候補として追加し、通常の文字間隔付き `C L` は従来どおり通常文字列として扱う。どちらか一方を全運用に共通する唯一の形式と断定しない。
 - namespace: `PROSIGN`。標準化状態は `SOURCE_DEPENDENT_OPERATING_PRACTICE` とし、規制機関による標準化済み／未標準化の断定を避ける。
 - 送信: `[CL]` トークンは追加しない。現在の資料間で送信形態が一致していないため、受信候補の復帰と送信入力契約は分離する。
@@ -298,7 +300,9 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 - IARU Region 1 Recommendation VA14_C3_REC_21: https://morsecw.com/Conflicting-CW-Procedure-2-bis.pdf
 - A1 CLUB「CW略符号」: https://a1club.org/info/abbreviation.htm
 - KB6NU, CW Geek’s Guide to Having Fun With Morse Code: Prosigns: https://www.kb6nu.com/cw-geeks-no-nonsense-guide-to-having-fun-with-morse-code-prosigns/
+- A1 CLUB「和文符号（イロハ）と欧文(ABC)との対応表」: https://a1club.org/wabun/wabun.html
 - A1 CLUB「和文符号」練習ページ: https://a1club.org/info/wabun/rensyu.html
+- A1 CLUB / ICWC / KCJ, CW HANDBOOK 2024, pp.94–95, 102: https://a1club.org/info/CWHANDBOOK2024.pdf
 - A1 CLUB CW HANDBOOK 2021, pp.93–94: https://a1club.org/info/CWHANDBOOK2021.pdf#page=94
 - A1 CLUB CW HANDBOOK 2024, p.102: https://a1club.org/info/CWHANDBOOK2024.pdf#page=102
 - Morse Code World, International Morse Code / Prosigns: https://morsecode.world/international/morse2.html
