@@ -17,7 +17,7 @@ from morse_common import MORSE_CODE
 
 # Receiver-only symbols are kept out of the shared sender character model.
 # The quotation-mark mapping is sourced independently from ITU-R M.1677-1.
-RECEIVER_ONLY_MAPPINGS = {
+INTERNATIONAL_EXTENSION_MAPPINGS = {
     "(": "-.--.",
     ")": "-.--.-",
     ":": "---...",
@@ -26,6 +26,7 @@ RECEIVER_ONLY_MAPPINGS = {
     "@": ".--.-.",
     "“”": ".-..-.",
 }
+RECEIVER_ONLY_MAPPINGS = INTERNATIONAL_EXTENSION_MAPPINGS  # legacy import alias
 
 # ITU accented e is a receive-only International candidate. It deliberately
 # stays out of MORSE_CODE so it cannot become an ordinary sender character.
@@ -33,13 +34,14 @@ INTERNATIONAL_RECEIVE_ONLY_MAPPINGS = {
     "accented e（アクセント付きe）": "..-..",
 }
 
-RECEIVER_ONLY_ALIASES = {
+INTERNATIONAL_EXTENSION_ALIASES = {
     "'": ("’",),
     "=": ("BT",),
     "“”": ('"',),
 }
+RECEIVER_ONLY_ALIASES = INTERNATIONAL_EXTENSION_ALIASES  # legacy import alias
 
-RECEIVER_ONLY_STANDARDIZATION_STATUS = {
+INTERNATIONAL_EXTENSION_STANDARDIZATION_STATUS = {
     "(": STANDARDIZATION_ITU_SIGNAL,
     ")": STANDARDIZATION_ITU_SIGNAL,
     ":": STANDARDIZATION_ITU_SIGNAL,
@@ -48,6 +50,7 @@ RECEIVER_ONLY_STANDARDIZATION_STATUS = {
     "@": STANDARDIZATION_ITU_SIGNAL,
     "“”": STANDARDIZATION_ITU_SIGNAL,
 }
+RECEIVER_ONLY_STANDARDIZATION_STATUS = INTERNATIONAL_EXTENSION_STANDARDIZATION_STATUS  # legacy import alias
 
 INTERNATIONAL_RECEIVE_ONLY_SOURCE_REFS = {
     "accented e（アクセント付きe）": (
@@ -60,7 +63,7 @@ INTERNATIONAL_RECEIVE_ONLY_SOURCE_REFS = {
     ),
 }
 
-RECEIVER_ONLY_SOURCE_REFS = {
+INTERNATIONAL_EXTENSION_SOURCE_REFS = {
     "(": (
         SourceRef(
             source_id="ITU_R_M1677_1",
@@ -124,6 +127,7 @@ RECEIVER_ONLY_SOURCE_REFS = {
         ),
     ),
 }
+RECEIVER_ONLY_SOURCE_REFS = INTERNATIONAL_EXTENSION_SOURCE_REFS  # legacy import alias
 
 MORSE_CODE_DICT = dict(MORSE_CODE)
 MORSE_CODE_DICT.update(RECEIVER_ONLY_MAPPINGS)
