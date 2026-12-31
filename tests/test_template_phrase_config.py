@@ -186,8 +186,7 @@ class TemplatePhraseConfigTests(unittest.TestCase):
     def test_mixed_mode_templates_are_retained_but_not_sendable(self):
         mixed = [
             item for item in appconfig.TEMPLATE_PHRASE_BUTTONS
-            if item["label"].startswith("和文電信テスト")
-            and item["label"].startswith(("和文電信テスト4", "和文電信テスト5", "和文電信テスト6", "和文電信テスト7"))
+            if item["label"].startswith(("和文電信テスト4", "和文電信テスト5", "和文電信テスト6", "和文電信テスト7"))
         ]
         self.assertEqual(len(mixed), 4)
         self.assertTrue(all(item.get("sendable") is False for item in mixed))
