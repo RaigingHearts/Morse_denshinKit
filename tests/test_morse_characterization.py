@@ -372,6 +372,18 @@ class SharedMorseModelTests(unittest.TestCase):
                     self.model.encode_character(character)
 
 
+    def test_legacy_sender_extension_table_matches_shared_encoder(self):
+        characters = (
+            "(", ")", "+", ":", "'", "’", '"', "“", "”", "@", ";", "_",
+        )
+        for character in characters:
+            with self.subTest(character=character):
+                self.assertEqual(
+                    self.cli[character],
+                    self.model.encode_character(character),
+                )
+
+
 class TkinterPlaybackThreadSafetyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
