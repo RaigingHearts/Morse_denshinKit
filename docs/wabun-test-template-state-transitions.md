@@ -337,9 +337,9 @@ CW資料におけるオーバーライン付きプロサイン表記（例: over
 
 ### 7.2 GUI表示状態の差
 
-既存設計では、混在テンプレート（和文電信テスト4〜7）を送信可能なGUIボタンから除外する方針が承認済みである。一方、作成時基準HEADの appconfig.TEMPLATE_PHRASE_BUTTONS には7件すべてが残り、tk_main.py はこの配列を無条件に反復してボタンを生成している。
+混在テンプレート（和文電信テスト4〜7）は、appconfig.TEMPLATE_PHRASE_BUTTONS に定義を保持したまま、各項目の sendable=False によって送信対象から除外されている。morse_sound_generator/tk_main.py はボタン生成時に sendable が False の項目を skip する。tests/test_template_phrase_config.py の test_mixed_mode_templates_are_retained_but_not_sendable も、4件が保持されつつ送信不可であることを検証する。
 
-これは設計承認とGUI実装の未反映差分である。本書作成では修正していない。既存4〜7の意味上の状態遷移を記録することと、現行GUIから送信できることは別である。
+したがって、現行GUIはテスト4〜7を送信ボタンとして表示しない。これらは状態遷移仕様の検討・受信側の将来検証に残すテンプレートであり、現行の単一モード送信経路で実行できることを意味しない。
 
 ### 7.3 受信側
 
