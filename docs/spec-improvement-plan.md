@@ -194,7 +194,7 @@ IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition (2026) �
 | 順序 | 作業 | 成果物 | 状態 |
 |---:|---|---|---|
 | 1 | 信号分類・出典・符号の収集台帳を作る | [信号インベントリ](signal-inventory.md)（初版。全件照合継続） | **初版記録済み・照合継続** |
-| 2 | 送信トークン・受信候補・GUIプリセットの差分表を作る | 三者対応表 | 未着手 |
+| 2 | 送信トークン・受信候補・GUIプリセットの差分表を作る | [送信・受信・GUIプリセット対応表](signal-implementation-matrix.md)（初版。全件照合継続） | **初版記録済み・照合継続** |
 | 3 | プリセットの意味と入力契約を整合させる | GUI設定・回帰テスト | 未着手 |
 | 4 | 送受信の信号定義を一元化する方式を設計する | データモデル設計 | 未着手 |
 | 5 | 欧文・和文混在入力の切替仕様を決める | 状態遷移・構文仕様 | 未着手 |
@@ -208,7 +208,11 @@ IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition (2026) �
 
 信号分類・一次出典・現行アプリ契約・ITU掲載信号・既知の同一物理符号衝突を [信号インベントリ](signal-inventory.md) に記録した。これは初版であり、送信パーサー・受信候補カタログ・GUIプリセットの全件照合は作業2で行う。信号の追加実装や既存意味の変更は行っていない。
 
-## 12. 参照資料
+## 12. 作業2の初版成果物
+
+送信トークン、受信カタログとモード別namespace、受信候補選択、GUI特殊符号プリセット・定型文、タイミング層を [送信・受信・GUIプリセット対応表](signal-implementation-matrix.md) に記録した。特殊符号プリセットのAR/BT/BK等が裸の通常文字列で挿入される不整合、Kの表示意味の不一致、和文混在テンプレートと単一モード送信経路の不一致を確認した。全定型文・旧表参照・全符号衝突の確認は継続中。コード・データセット・GUI挙動は変更していない。
+
+## 13. 参照資料
 
 - IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition, v4.2.0 (2026): https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf
 - ITU-R Recommendation M.1677-1, *International Morse code*: https://www.itu.int/rec/R-REC-M.1677-1-200910-I
