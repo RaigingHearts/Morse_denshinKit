@@ -2,6 +2,8 @@ import unittest
 
 from morse_catalog import (
     NAMESPACE_AMATEUR_NUMERIC,
+    NAMESPACE_INTERNATIONAL,
+    NAMESPACE_WABUN,
     NAMESPACE_WABUN_ABBREVIATED_NUMERIC,
     PROFILE_AMATEUR_JOINED,
     PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
@@ -97,6 +99,99 @@ class WabunAbbreviatedNumericTests(unittest.TestCase):
         values = {entry.value for entry in result.filtered_candidates}
         self.assertIn("1", values)
         self.assertIn("イ", values)
+
+
+    def test_all_abbreviated_digit_collisions_are_profile_separated(self):
+        catalog = build_receiver_catalog()
+        expected = {
+            "-": {
+                ("T", NAMESPACE_INTERNATIONAL),
+                ("ム", NAMESPACE_WABUN),
+                ("0", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("０", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+            ".-": {
+                ("A", NAMESPACE_INTERNATIONAL),
+                ("イ", NAMESPACE_WABUN),
+                ("1", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("１", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+            "..-": {
+                ("U", NAMESPACE_INTERNATIONAL),
+                ("ウ", NAMESPACE_WABUN),
+                ("2", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("２", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+            "...-": {
+                ("V", NAMESPACE_INTERNATIONAL),
+                ("ク", NAMESPACE_WABUN),
+                ("3", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("３", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+            "....-": {
+                ("4", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("４", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+            ".....": {
+                ("5", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("５", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+            "-....": {
+                ("6", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("６", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+            "-...": {
+                ("B", NAMESPACE_INTERNATIONAL),
+                ("ハ", NAMESPACE_WABUN),
+                ("7", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("７", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+            "-..": {
+                ("D", NAMESPACE_INTERNATIONAL),
+                ("ホ", NAMESPACE_WABUN),
+                ("8", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("８", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+            "-.": {
+                ("N", NAMESPACE_INTERNATIONAL),
+                ("タ", NAMESPACE_WABUN),
+                ("9", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+                ("９", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
+            },
+        }
+
+        for code, expected_candidates in expected.items():
+            with self.subTest(code=code):
+                result = catalog.resolve(
+                    code,
+                    active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+                )
+                self.assertEqual(
+                    {(entry.value, entry.namespace)
+                     for entry in result.filtered_candidates},
+                    expected_candidates,
+                )
+
+        for code, digits in (
+            ("....-", {"4", "４"}),
+            (".....", {"5", "５"}),
+            ("-....", {"6", "６"}),
+        ):
+            with self.subTest(code=code):
+                result = catalog.resolve(
+                    code,
+                    active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+                )
+                original_numeric = {
+                    entry.value for entry in result.original_candidates
+                    if entry.namespace == NAMESPACE_AMATEUR_NUMERIC
+                }
+                filtered_numeric = {
+                    entry.value for entry in result.filtered_candidates
+                    if entry.namespace == NAMESPACE_AMATEUR_NUMERIC
+                }
+                self.assertEqual(original_numeric, digits)
+                self.assertEqual(filtered_numeric, set())
 
 
 if __name__ == "__main__":
