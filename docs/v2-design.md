@@ -148,7 +148,7 @@ KN、CL、BK等、規格資料と実運用資料で分類・送信形の説明�
 ### 5.3 候補の扱い
 
 - 同一符号に対応する意味の異なる候補をすべて保持する。同じ意味の別表記は候補競合にせず、正規候補に別表記 alias として関連付ける。
-- 括弧・引用符の受信候補は、資料ごとの符号割当てを変更・統合せず、物理符号ごとに併存させる。現行カタログでは `-.--.` に国際側の `(` と和文 `ル`、`-.--.-` に国際側の `)` と和文 `（`、`.-..-.` に国際側の引用符 `“ ”` と和文 `）` が対応する。各候補はそれぞれ `RECEIVER_ONLY` と `WABUN` の別namespace・別出典参照を保持する。選択モードに応じて表示候補を絞ることはできるが、元候補集合から削除・上書きしない。これらの受信専用・和文候補の存在を、欧文送信共通文字モデルへの追加根拠にしない。
+- 括弧・引用符の受信候補は、資料ごとの符号割当てを変更・統合せず、物理符号ごとに併存させる。現行カタログでは `-.--.` に国際側の `(` と和文 `ル`、`-.--.-` に国際側の `)` と和文 `（`、`.-..-.` に国際側の引用符 `“ ”` と和文 `）` が対応する。各候補はそれぞれ `RECEIVER_ONLY` と `WABUN` の別namespace・別出典参照を保持する。選択モードに応じて表示候補を絞ることはできるが、元候補集合から削除・上書きしない。これらは通常のMORSE_CODE本体とは別のINTERNATIONAL_EXTENSION namespaceで管理し、送信側はINTERNATIONAL_SENDER_EXTENSION_CODES、受信側は同namespaceの候補カタログで扱う。共通文字表へ混在させないことと、送信・受信の対応有無は別の判断である。
 - 選択中のモードや通信状態に基づく候補の違いを反映する。
 - 候補が複数の場合は省略せず表示する。
 - 候補がない場合は未解読として表示する。
@@ -538,24 +538,24 @@ ITU-R M.1677-1は国際モールスの文字と無線通信サービスにおけ
 |---|---|---|---|
 | Full stop (period) | `.` | `.-.-.-` | 送信文字モデルへの登録状況を別途照合。 |
 | Comma | `,` | `--..--` | 同上。 |
-| Colon or division sign | `:` | `---...` | 同上。 |
+| Colon or division sign | `:` | `---...` | 送信拡張・受信候補の両方に登録。 |
 | Question mark | `?` | `..--..` | 現行欧文文字モデルと照合対象。 |
-| Apostrophe | `’` | `.----.` | 現行送信文字モデルとの照合対象。 |
+| Apostrophe | `'` / `’` | `.----.` | ASCII apostropheを正規表記、right single quotation markをaliasとして送受信対応。 |
 | Hyphen / dash / subtraction sign | `–` | `-....-` | ASCIIハイフンとの表記正規化は別途確認。 |
 | Fraction bar / division sign | `/` | `-..-.` | 受信専用・送信可能の別を確認。 |
-| Left-hand bracket (parenthesis) | `(` | `-.--.` | 受信専用マッピングあり。和文「ル」と衝突。 |
-| Right-hand bracket (parenthesis) | `)` | `-.--.-` | 受信専用マッピングあり。和文「（」と衝突。 |
-| Inverted commas (quotation marks) | `“ ”` | `.-..-.` | 受信専用マッピングあり。和文「）」と衝突。 |
-| Double hyphen | `=` | `-...-` | 受信専用マッピングおよびBTとの同符号契約あり。 |
+| Left-hand bracket (parenthesis) | `(` | `-.--.` | International extensionとして送受信対応。和文「ル」・連続KNと衝突。 |
+| Right-hand bracket (parenthesis) | `)` | `-.--.-` | International extensionとして送受信対応。和文「（」と衝突。 |
+| Inverted commas (quotation marks) | `“ ”` | `.-..-.` | International extensionとして送受信対応。ASCII double quoteはalias。和文「）」と衝突。 |
+| Double hyphen | `=` | `-...-` | International extension受信候補。送信は等号／[BT]の同符号契約。 |
 | Understood | — | `...-.` | ITUの掲載名称。一般的な略号SNと同一視する場合は別出典が必要。和文`[ラタ]`と同符号。 |
 | Error (eight dots) | — | `........` | 現行`[HH]`と同符号。 |
-| Cross or addition sign | `+` | `.-.-.` | 受信専用マッピングあり。ARおよび和文「ン」と同符号。 |
+| Cross or addition sign | `+` | `.-.-.` | 送信側はARの別表記、受信側はAR候補のalias。和文「ン」と同符号。 |
 | Invitation to transmit | — | `-.-` | 現行K手順信号と同符号。 |
 | Wait | — | `.-...` | ITU掲載名称。一般的な略号ASと同一視する場合は別出典が必要。 |
 | End of work | — | `...-.-` | ITU掲載名称。一般的な略号SKと同一視する場合は別出典が必要。 |
 | Starting signal | — | `-.-.-` | ITU掲載名称。一般的な略号CTと同一視する場合は別出典が必要。 |
 | Multiplication sign | `×` | `-..-` | 送信文字モデルとの照合対象。 |
-| Commercial at | `@` | `.--.-.` | 受信専用マッピングあり。 |
+| Commercial at | `@` | `.--.-.` | International extensionとして送受信対応。 |
 
 **略号についての注意:** SN、AS、SK、CTはそれぞれ「Understood」「Wait」「End of work」「Starting signal」の通称・略号として使われることがあるが、上表のITU掲載行そのものは略号を記載していない。実装候補に採用する場合は、略号表記・意味・送信間隔・運用範囲を別出典で確認する。
 
@@ -680,7 +680,7 @@ ITU-R M.1677-1は国際モールスの文字と無線通信サービスにおけ
 | 信号・記号 | 受信カタログの登録元 | 登録状態 |
 |---|---|---|
 | 通常欧文文字 | `morse_common.MORSE_CODE` | `INTERNATIONAL` namespace |
-| 受信専用記号 `(`、`)`、`=`、`+`、`@`、`“”` | `morse_decoder_codes.RECEIVER_ONLY_MAPPINGS` | `RECEIVER_ONLY` namespace |
+| International拡張記号 `(`、`)`、`:`,`'`,`=`、`@`、`“”` | `morse_decoder_codes.RECEIVER_ONLY_MAPPINGS`（旧変数名） | `INTERNATIONAL_EXTENSION` namespace |
 | AA、AR、BK、HH | `PROSIGN_CODE_DICT` | `PROSIGN` namespace |
 | K | `PROCEDURAL_SIGNAL_CODE_DICT` | `PROCEDURAL_SIGNAL` namespace |
 | 和文仮名・記号 | `AMATEUR_WABUN_ENTRIES`、拡張カタログ | `WABUN` namespace等 |
