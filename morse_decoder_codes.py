@@ -273,6 +273,18 @@ PROSIGN_SOURCE_REFS = {
             locator="CL is described as a prosign meaning closing; sent at the end of the final QSO transmission",
             verification_status="confirmed",
         ),
+        SourceRef(
+            source_id="IRA_2014_VA14_C3_40",
+            table="Recommendation 1(e)",
+            locator="CL is an abbreviation, sent as two separate letters",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="IARU_R1_EOP_2026_4TH_EDITION",
+            table="10.3 Operational Abbreviations / 13.7 Concluding a QSO",
+            locator="CL is listed as an abbreviation meaning station closing down; example uses <SK> CL E E as an ordinary abbreviation",
+            verification_status="confirmed",
+        ),
     ),
     "UNDERSTOOD": (
         SourceRef(
