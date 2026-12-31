@@ -310,7 +310,11 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(encode_playback_sequence("CL"), "-.-." + "\x01" + ".-..")
         self.assertEqual(encode_playback_sequence("[CL]"), "-.-..-..")
         self.assertNotEqual(encode_playback_sequence("[CL]"), encode_playback_sequence("CL"))
-        self.assertTrue(any(ref.source_id == "IARU_R1_EOP_2010_3RD_EDITION" for ref in cl.source_refs))
+        source_ids = {ref.source_id for ref in cl.source_refs}
+        self.assertIn("IARU_R1_EOP_2010_3RD_EDITION", source_ids)
+        self.assertIn("KB6NU_CW_GEEK_PROSIGNS", source_ids)
+        self.assertIn("IRA_2014_VA14_C3_40", source_ids)
+        self.assertIn("IARU_R1_EOP_2026_4TH_EDITION", source_ids)
 
     def test_understood_sn_ve_is_a_prosign_candidate_separate_from_wabun_rata(self):
         result = self.catalog.resolve("...-.")
