@@ -1447,3 +1447,53 @@ ASは一般略語カテゴリから特殊信号カテゴリへ移した。KNは�
 実装対象: `morse_catalog.py`、`morse_decoder_codes.py`、`morse_decoder_catalog.py`、`morse_decoader/main.py`、関連テスト。
 
 この変更は作業ブランチ `work/v2-design-implementation` に反映した。ローカルWindows 7環境でのpytest再実行は未実施であり、既存の333件成功ログは今回の変更を含まない。GUI実機操作・実音声送受信・GitHub Actionsも今回の変更については未確認。
+
+
+## 13. 2026-12-31 合符・運用信号一覧の追加照合
+
+### 13.1 既存登録との対応
+
+| 提示された表記 | 符号 | 現行データでの扱い |
+|---|---|---|
+| AA / New line | `.-.-` | 既存のAA（改行）候補を維持。別資料のAll afterは異なる意味候補として追加。 |
+| AR / + | `.-.-.` | 既存AR候補。+は同一信号の別表記alias。 |
+| AS | `.-...` | 既存PROCEDURAL_SIGNAL候補。 |
+| BK | `-...-.-` | 既存PROSIGN候補。規制上の標準化と連続送信の採用を分離。 |
+| BT / = | `-...-` | 既存=候補。BTはalias。 |
+| CT / KA | `-.-.-` | 既存CT候補。KAはalias。 |
+| KN | `-.--.` | 既存連続KN候補。括弧・和文ルとの衝突を保持。 |
+| SK / VA | `...-.-` | 既存SK候補。VAはalias。 |
+| SN / VE / Understood | `...-.` | 既存Understood候補。SN・VEはalias。[ラタ]とは別候補。 |
+| HH | `........` | 既存訂正候補。 |
+| CL | `-.-..-..` | 既存の出典依存連続CL候補。 |
+| DO | `-..---` | [ホレ]と同じ和文切替信号の別表記alias。 |
+| ホレ / ラタ | `-..---` / `...-.` | 既存和文制御候補。連続送信形を維持。 |
+
+### 13.2 今回追加した意味候補・別表記
+
+- **AA / All after**: US Armyの1964年Radiotelegraph ProceduresはAAを「All after」としてradiotelegraph prosign一覧に掲載する。現行のAA（改行）とは意味が異なるため、同じ `.-.-` に独立候補として追加した。和文ロとの衝突も保持する。
+- **INT / Interrogatory**: 同資料はINTを後続のoperating signalを質問として扱う手順信号として掲載する。符号 `..-.-` はCalcullaの手順信号表で照合した。和文ミと同符号なので、両方を別候補として保持する。INTの使用根拠は軍用radiotelegraph手順資料であり、アマチュア無線一般の標準と断定しない。
+- **MIM**: MFJ-451資料はコンマ `--..--` に対するMIMのoverline表記を掲載する。既存のInternational comma候補へMIMをaliasとして付加し、同じ意味の候補行を増やさない。
+- **NJ**: NJはWabun codeへの切替を表す別表記として二次資料に掲載される。正しい連続符号はNとJの連結 `-..---` であり、提示表の `-.---` は一致しない。DOと[ホレ]に同じ物理符号・同系統の切替用途があるため、NJは[ホレ]候補の出典依存aliasとして記録する。独立候補は増やさない。
+- **SOS**: `...---...` を遭難信号として独立namespace `DISTRESS_SIGNAL` に登録した。通常のPROSIGN namespaceとは分離し、連続送信形を保持する。
+- **RRRRR**: `.-..-..-..-..-.` を歴史的なReceipt signとして `HISTORICAL_SIGNAL` namespaceに登録した。資料はRに置き換えられた歴史的信号として扱っており、現行の通常受信手順と同列に扱わない。
+
+### 13.3 今回はモールス受信カタログへ追加しないもの
+
+- **NNNN**: CCITT Recommendation F.30はNNNNを、連続穿孔テープ等を用いる自動・半自動のメッセージ中継システムにおけるend-of-message switching signalとして定義する。ここでのNNNNはテレプリンタ網の文字コード・シフト制御であり、CW無線のモールス符号列として受信する信号ではない。したがって本カタログには追加しない。電信ネットワーク史料として参照レジストリに記録する。
+- **NJの提示符号値**: `-.---` は採用しない。NJの連続送信値は `-..---` としてのみ保持する。
+
+### 13.4 受信候補衝突の追加
+
+| 物理符号 | 候補 | 取扱い |
+|---|---|---|
+| `.-.-` | AA（改行）／AA（All after）／和文ロ | 意味の異なる候補を保持。 |
+| `..-.-` | INT（Interrogatory）／和文ミ | 意味の異なる候補を保持。 |
+| `--..--` | International comma（MIM alias） | 同じ意味の別表記aliasとして一候補に保持。 |
+| `-..---` | [ホレ]（DO・NJ alias） | 同じ和文切替信号の別表記aliasとして一候補に保持。 |
+| `...---...` | SOS遭難信号 | DISTRESS_SIGNALとして独立分類。 |
+| `.-..-..-..-..-.` | RRRRR Receipt sign | HISTORICAL_SIGNALとして独立分類。 |
+
+### 13.5 送信入力契約
+
+今回追加したAA All after、INT、MIM、NJ、SOS、RRRRRは送信トークンを新設しない。AA All afterとINTは受信候補のみ、MIMとNJは既存候補のaliasメタデータ、SOSとRRRRRは受信専用の分類データである。NNNNもCW送信トークンにしない。既存の[AA]改行入力、[ホレ]、[ラタ]等の送信契約は変更しない。

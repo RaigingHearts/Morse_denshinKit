@@ -258,3 +258,16 @@ A1 CLUBの和文練習資料は、[ホレ]を和文本文開始、[ラタ]を訂
 ## 付記：変更範囲
 
 この改訂では、出典レジストリとプロサインの送信形態・標準化状態のクロスウォークを更新した。受信カタログにはKN、CL、Understood/SN/VEを追加し、BT・KA・VA等の別表記aliasと送信形態メタデータを記録した。送信トークンは新設していない。自動テスト・GUI試験・実機音声試験は本変更では実施していない。
+
+
+## 追加照合資料（2026-12-31）
+
+| Source ID | 資料 | URL | 今回確認した範囲 |
+|---|---|---|---|
+| MFJ_451_MORSE_MODEM_MANUAL | MFJ-451 Operating Manual | https://manuals.repeater-builder.com/MFJ/MFJ-451/MFJ-451.pdf | 句読点コンマ `--..--` と overline abbreviation MIM の対応。 |
+| US_ARMY_SSTS_56004A_RADIOTELEGRAPH_PROCEDURES | US Army Signal Center and School, SSTS 56004A Radiotelegraph Procedures (1964) | https://www.navy-radio.virhistory.com/tty/relay/ssts-56004a-radiotelegraph-proc.pdf | Appendix IでAA=All after、INT=Interrogatoryをradiotelegraph prosignとして掲載。Appendix IIは質問用operating signalの前にINTを使うと説明。 |
+| CALCULLA_MORSE_CODES | Calculla, Morse codes table | https://calculla.com/morse_codes | INT `..-.-` Interrogative の符号値。二次資料であり、軍用手順資料と役割を分ける。 |
+| MORSE_CODE_WORLD_INTERNATIONAL_MORSE2 | Morse Code World, International Morse Code | https://morsecode.world/international/morse2.html | SOS連続遭難信号、DO `-..---`、標準句読点コンマ `--..--`、プロサイン表。 |
+| ARRL_TALK_WITH_THE_HAND_MORSE | ARRL, Talk With The Hand! The Radiotelegraph Morse Code | https://www.arrl.org/files/file/Morse/Talk_With_The_Hand_1.pdf | SOSが一続きに近い形で送信される遭難呼出しであること。 |
+| WIKIPEDIA_PROSIGNS_FOR_MORSE_CODE | Wikipedia, Prosigns for Morse code | https://en.wikipedia.org/wiki/Prosigns_for_Morse_code | NJの和文シフト用途、RRRRRの歴史的受信完了符号とRへの置換。二次資料としてのみ使用。 |
+| CCITT_RECOMMENDATION_F30_1964 | CCITT Blue Book, Recommendation F.30 (1964) | https://search.itu.int/history/HistoryDigitalCollectionDocLibrary/4.254.43.en.1002.pdf | NNNNはテレプリンタ網の自動・半自動メッセージ中継用end-of-message switching signal。CW無線用合符とは区別。 |

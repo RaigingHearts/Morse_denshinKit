@@ -2,6 +2,8 @@ import unittest
 
 from morse_catalog import (
     NAMESPACE_RECEIVER_ONLY,
+    NAMESPACE_DISTRESS_SIGNAL,
+    NAMESPACE_HISTORICAL_SIGNAL,
     NAMESPACE_PROSIGN,
     NAMESPACE_PROCEDURAL_SIGNAL,
     NAMESPACE_INTERNATIONAL,
@@ -19,6 +21,8 @@ from morse_decoder_codes import (
     PROCEDURAL_SIGNAL_ALIASES,
     PROCEDURAL_SIGNAL_CODE_DICT,
     RECEIVER_ONLY_ALIASES,
+    HISTORICAL_SIGNAL_CODE_DICT,
+    INTERNATIONAL_ALIASES,
 )
 from morse_decoder_catalog import (
     INTERNATIONAL_RECEIVE_NAMESPACES,
@@ -201,6 +205,8 @@ class ReceiverCatalogTests(unittest.TestCase):
             "KN": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
             "CL": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
             "UNDERSTOOD": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
+            "AA_ALL_AFTER": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
+            "INT": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
         }
         for signal, (namespace, form) in expected.items():
             with self.subTest(signal=signal):
@@ -406,7 +412,11 @@ class ReceiverCatalogTests(unittest.TestCase):
             },
             "-.--.-": {(")", NAMESPACE_RECEIVER_ONLY), ("（", NAMESPACE_WABUN)},
             ".-..-.": {("“”", NAMESPACE_RECEIVER_ONLY), ("）", NAMESPACE_WABUN)},
-            ".-.-": {("AA（改行）", NAMESPACE_PROSIGN), ("ロ", NAMESPACE_WABUN)},
+            ".-.-": {
+                ("AA（改行）", NAMESPACE_PROSIGN),
+                ("[AA]（All after：以降の部分）", NAMESPACE_PROSIGN),
+                ("ロ", NAMESPACE_WABUN),
+            },
             ".-.-.-": {
                 (".", NAMESPACE_INTERNATIONAL),
                 ("、", NAMESPACE_WABUN),
@@ -420,6 +430,7 @@ class ReceiverCatalogTests(unittest.TestCase):
                 ("[CT]（Starting signal：開始信号）", NAMESPACE_PROCEDURAL_SIGNAL),
                 ("サ", NAMESPACE_WABUN),
             },
+            "..-.-": {("[INT]（Interrogatory：後続の信号を質問として示す）", NAMESPACE_PROSIGN), ("ミ", NAMESPACE_WABUN)},
         }
 
         for code, expected_candidates in expected.items():
@@ -439,6 +450,72 @@ class ReceiverCatalogTests(unittest.TestCase):
             if entry.namespace == NAMESPACE_PROSIGN
         )
         self.assertEqual(ar.aliases, ("+",))
+
+    def test_aa_all_after_is_a_distinct_meaning_candidate(self):
+        result = self.catalog.resolve(".-.-")
+        self.assertEqual(
+            {(entry.value, entry.namespace) for entry in result.original_candidates},
+            {
+                ("AA（改行）", NAMESPACE_PROSIGN),
+                ("[AA]（All after：以降の部分）", NAMESPACE_PROSIGN),
+                ("ロ", NAMESPACE_WABUN),
+            },
+        )
+        all_after = next(entry for entry in result.original_candidates
+                         if entry.entry_id == "prosign:AA_ALL_AFTER")
+        self.assertTrue(any(ref.source_id == "US_ARMY_SSTS_56004A_RADIOTELEGRAPH_PROCEDURES"
+                            for ref in all_after.source_refs))
+
+    def test_int_is_a_distinct_continuous_candidate_colliding_with_wabun_mi(self):
+        result = self.catalog.resolve("..-.-")
+        int_signal = next(entry for entry in result.original_candidates
+                          if entry.entry_id == "prosign:INT")
+        mi = next(entry for entry in result.original_candidates
+                  if entry.value == "ミ")
+        self.assertEqual(int_signal.code, "..-.-")
+        self.assertEqual(int_signal.transmission_form, TRANSMISSION_FORM_CONTINUOUS)
+        self.assertEqual(int_signal.standardization_status, "SOURCE_DEPENDENT_OPERATING_PRACTICE")
+        self.assertNotEqual(int_signal.entry_id, mi.entry_id)
+        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+
+    def test_mim_is_an_alias_of_the_international_comma(self):
+        result = self.catalog.resolve("--..--", active_namespaces=(NAMESPACE_INTERNATIONAL,))
+        self.assertEqual(len(result.filtered_candidates), 1)
+        comma = result.filtered_candidates[0]
+        self.assertEqual(comma.value, ",")
+        self.assertEqual(comma.aliases, ("MIM",))
+        self.assertEqual(INTERNATIONAL_ALIASES[","], ("MIM",))
+        self.assertTrue(any(ref.source_id == "MFJ_451_MORSE_MODEM_MANUAL"
+                            for ref in comma.source_refs))
+
+    def test_do_and_nj_are_aliases_of_hore_not_duplicate_candidates(self):
+        result = self.catalog.resolve("-..---")
+        hore = next(entry for entry in result.original_candidates
+                    if entry.entry_id == "amateur-wabun:control:hore")
+        self.assertEqual(hore.aliases, ("DO", "NJ"))
+        self.assertTrue(any(ref.source_id == "MORSE_CODE_WORLD_INTERNATIONAL_MORSE2"
+                            for ref in hore.source_refs))
+        self.assertTrue(any(ref.source_id == "WIKIPEDIA_PROSIGNS_FOR_MORSE_CODE"
+                            for ref in hore.source_refs))
+        self.assertEqual(sum(1 for entry in result.original_candidates
+                             if entry.value == "NJ"), 0)
+
+    def test_sos_is_a_distress_signal_not_a_prosign(self):
+        entry = next(entry for entry in self.catalog.candidates_for("...---...")
+                     if entry.entry_id == "distress-signal:SOS")
+        self.assertEqual(entry.namespace, NAMESPACE_DISTRESS_SIGNAL)
+        self.assertEqual(entry.transmission_form, TRANSMISSION_FORM_CONTINUOUS)
+        self.assertNotEqual(entry.namespace, NAMESPACE_PROSIGN)
+        self.assertIn(NAMESPACE_DISTRESS_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertIn(NAMESPACE_DISTRESS_SIGNAL, AMATEUR_WABUN_RECEIVE_NAMESPACES)
+
+    def test_rrrrr_is_retained_only_as_a_historical_signal(self):
+        code = HISTORICAL_SIGNAL_CODE_DICT["RRRRR"]
+        self.assertEqual(code, ".-..-..-..-..-.")
+        entry = next(entry for entry in self.catalog.candidates_for(code)
+                     if entry.entry_id == "historical-signal:RRRRR")
+        self.assertEqual(entry.namespace, NAMESPACE_HISTORICAL_SIGNAL)
+        self.assertEqual(entry.transmission_form, TRANSMISSION_FORM_CONTINUOUS)
 
 
 if __name__ == "__main__":

@@ -27,7 +27,8 @@ AMATEUR_WABUN_FAQ_SOURCE_ID = "A1_CLUB_FAQ_HORE_RATA"
 AMATEUR_WABUN_FAQ_SOURCE_URL = "https://www.a1club.org/faq/faq-22.htm"
 
 
-def _control_entry(entry_id, value, code, locator, source_id, table):
+def _control_entry(entry_id, value, code, locator, source_id, table,
+                   aliases=(), additional_source_refs=()):
     return MorseEntry(
         entry_id=entry_id,
         code=code,
@@ -36,6 +37,7 @@ def _control_entry(entry_id, value, code, locator, source_id, table):
         kind=KIND_CONTROL,
         transmission_form=TRANSMISSION_FORM_CONTINUOUS,
         profile_ids=(PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC),
+        aliases=aliases,
         source_refs=(
             SourceRef(
                 source_id=AMATEUR_WABUN_SOURCE_ID,
@@ -49,7 +51,7 @@ def _control_entry(entry_id, value, code, locator, source_id, table):
                 locator=locator,
                 verification_status="confirmed",
             ),
-        ),
+        ) + tuple(additional_source_refs),
     )
 
 
@@ -61,6 +63,21 @@ AMATEUR_WABUN_CONTROL_ENTRIES = (
         "「ホレとラタ」／ホレの符号",
         AMATEUR_WABUN_FAQ_SOURCE_ID,
         "アマチュア和文電信の運用符号",
+        aliases=("DO", "NJ"),
+        additional_source_refs=(
+            SourceRef(
+                source_id="MORSE_CODE_WORLD_INTERNATIONAL_MORSE2",
+                table="Prosigns",
+                locator="<DO> Change to wabun code — -..---",
+                verification_status="confirmed",
+            ),
+            SourceRef(
+                source_id="WIKIPEDIA_PROSIGNS_FOR_MORSE_CODE",
+                table="International Morse code / prosigns",
+                locator="NJ — Shift to Wabun code; same concatenated code -..---",
+                verification_status="secondary-source",
+            ),
+        ),
     ),
     _control_entry(
         "amateur-wabun:control:rata",

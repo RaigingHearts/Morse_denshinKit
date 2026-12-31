@@ -99,6 +99,21 @@ REVERSE_MORSE_CODE_DICT = {
 # Bracketed CW notation is the text substitute for overline notation.
 # AA is rendered as a line break, not as the two letters A and A.
 # Alternate text notation for the same AR prosign; not a separate candidate.
+INTERNATIONAL_ALIASES = {
+    ",": ("MIM",),
+}
+
+INTERNATIONAL_SOURCE_REFS = {
+    ",": (
+        SourceRef(
+            source_id="MFJ_451_MORSE_MODEM_MANUAL",
+            table="Morse abbreviations / prosigns",
+            locator="MIM — comma; same physical sequence as comma --..--",
+            verification_status="confirmed",
+        ),
+    ),
+}
+
 PROSIGN_ALIASES = {
     "AR": ("+",),
     "SK": ("VA",),
@@ -118,6 +133,16 @@ PROSIGN_CODE_DICT = {
     "KN": "-.--.",
     "CL": "-.-..-..",
     "UNDERSTOOD": "...-.",
+    "AA_ALL_AFTER": ".-.-",
+    "INT": "..-.-",
+}
+
+HISTORICAL_SIGNAL_CODE_DICT = {
+    "RRRRR": ".-..-..-..-..-.",
+}
+
+DISTRESS_SIGNAL_CODE_DICT = {
+    "SOS": "...---...",
 }
 
 PROCEDURAL_SIGNAL_CODE_DICT = {
@@ -135,6 +160,16 @@ PROSIGN_DISPLAY_VALUES = {
     "KN": "KN（連続送信：指定局のみ応答）",
     "CL": "CL（連続送信：局閉鎖）",
     "UNDERSTOOD": "Understood（了解）",
+    "AA_ALL_AFTER": "[AA]（All after：以降の部分）",
+    "INT": "[INT]（Interrogatory：後続の信号を質問として示す）",
+}
+
+HISTORICAL_SIGNAL_DISPLAY_VALUES = {
+    "RRRRR": "RRRRR（歴史的な受信完了信号）",
+}
+
+DISTRESS_SIGNAL_DISPLAY_VALUES = {
+    "SOS": "SOS（遭難信号）",
 }
 
 PROCEDURAL_SIGNAL_DISPLAY_VALUES = {
@@ -236,6 +271,28 @@ PROSIGN_SOURCE_REFS = {
             verification_status="confirmed",
         ),
     ),
+    "AA_ALL_AFTER": (
+        SourceRef(
+            source_id="US_ARMY_SSTS_56004A_RADIOTELEGRAPH_PROCEDURES",
+            table="Appendix I / Radiotelegraph Prosigns",
+            locator="AA — All after; over-scoring indicates single-character transmission",
+            verification_status="confirmed",
+        ),
+    ),
+    "INT": (
+        SourceRef(
+            source_id="US_ARMY_SSTS_56004A_RADIOTELEGRAPH_PROCEDURES",
+            table="Appendix I / Radiotelegraph Prosigns and Appendix II / Operating Signals",
+            locator="INT — Interrogatory; precedes an operating signal to ask a question",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="CALCULLA_MORSE_CODES",
+            table="Procedure signs",
+            locator="INT — ..-.- — Interrogative",
+            verification_status="confirmed",
+        ),
+    ),
     "HH": (
         SourceRef(
             source_id="AC6V_MORSE_OPERATING_AIDS",
@@ -247,6 +304,34 @@ PROSIGN_SOURCE_REFS = {
             source_id="ITU_R_M1677_1",
             table="Annex 1 / Part I / 1.1.3",
             locator="Error (eight dots) — ........",
+            verification_status="confirmed",
+        ),
+    ),
+}
+
+HISTORICAL_SIGNAL_SOURCE_REFS = {
+    "RRRRR": (
+        SourceRef(
+            source_id="WIKIPEDIA_PROSIGNS_FOR_MORSE_CODE",
+            table="Obsolete prosigns",
+            locator="RRRRR — Receipt sign; later replaced by R",
+            verification_status="secondary-source",
+        ),
+    ),
+}
+
+DISTRESS_SIGNAL_SOURCE_REFS = {
+    "SOS": (
+        SourceRef(
+            source_id="MORSE_CODE_WORLD_INTERNATIONAL_MORSE2",
+            table="Prosigns / SOS",
+            locator="<SOS> Distress message — ...---...",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="ARRL_TALK_WITH_THE_HAND_MORSE",
+            table="Morse Code / SOS",
+            locator="SOS sent more or less as one continuous string; universal distress call",
             verification_status="confirmed",
         ),
     ),
@@ -305,6 +390,8 @@ PROSIGN_STANDARDIZATION_STATUS = {
     "KN": STANDARDIZATION_NOT_BY_REGULATORS,
     "CL": STANDARDIZATION_SOURCE_DEPENDENT,
     "UNDERSTOOD": STANDARDIZATION_ITU_SIGNAL,
+    "AA_ALL_AFTER": STANDARDIZATION_SOURCE_DEPENDENT,
+    "INT": STANDARDIZATION_SOURCE_DEPENDENT,
 }
 
 PROCEDURAL_SIGNAL_STANDARDIZATION_STATUS = {

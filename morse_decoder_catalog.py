@@ -4,6 +4,8 @@ from morse_catalog import (
     KIND_CHARACTER,
     KIND_CONTROL,
     NAMESPACE_APPLICATION_CONTROL,
+    NAMESPACE_DISTRESS_SIGNAL,
+    NAMESPACE_HISTORICAL_SIGNAL,
     NAMESPACE_AMATEUR_NUMERIC,
     NAMESPACE_INTERNATIONAL,
     NAMESPACE_PROSIGN,
@@ -24,6 +26,14 @@ from morse_decoder_codes import (
     PROSIGN_DISPLAY_VALUES,
     PROSIGN_SOURCE_REFS,
     PROSIGN_STANDARDIZATION_STATUS,
+    HISTORICAL_SIGNAL_CODE_DICT,
+    HISTORICAL_SIGNAL_DISPLAY_VALUES,
+    HISTORICAL_SIGNAL_SOURCE_REFS,
+    DISTRESS_SIGNAL_CODE_DICT,
+    DISTRESS_SIGNAL_DISPLAY_VALUES,
+    DISTRESS_SIGNAL_SOURCE_REFS,
+    INTERNATIONAL_ALIASES,
+    INTERNATIONAL_SOURCE_REFS,
     PROCEDURAL_SIGNAL_ALIASES,
     PROCEDURAL_SIGNAL_CODE_DICT,
     PROCEDURAL_SIGNAL_DISPLAY_VALUES,
@@ -48,6 +58,8 @@ INTERNATIONAL_RECEIVE_NAMESPACES = (
     NAMESPACE_PROSIGN,
     NAMESPACE_PROCEDURAL_SIGNAL,
     NAMESPACE_RECEIVER_ONLY,
+    NAMESPACE_DISTRESS_SIGNAL,
+    NAMESPACE_HISTORICAL_SIGNAL,
 )
 
 AMATEUR_WABUN_RECEIVE_NAMESPACES = (
@@ -80,7 +92,12 @@ def build_receiver_catalog():
             value=value,
             namespace=NAMESPACE_INTERNATIONAL,
             kind=KIND_CHARACTER,
-            transmission_form=TRANSMISSION_FORM_SINGLE_CHARACTER,
+            source_refs=INTERNATIONAL_SOURCE_REFS.get(value, ()),
+            aliases=INTERNATIONAL_ALIASES.get(value, ()),
+            transmission_form=(
+                TRANSMISSION_FORM_CONTINUOUS if INTERNATIONAL_ALIASES.get(value)
+                else TRANSMISSION_FORM_SINGLE_CHARACTER
+            ),
         )
         for value, code in MORSE_CODE.items()
         if value not in "0123456789"
@@ -132,6 +149,30 @@ def build_receiver_catalog():
             ),
         )
         for value, code in PROCEDURAL_SIGNAL_CODE_DICT.items()
+    )
+    entries.extend(
+        MorseEntry(
+            entry_id="historical-signal:{}".format(value),
+            code=code,
+            value=HISTORICAL_SIGNAL_DISPLAY_VALUES.get(value, value),
+            namespace=NAMESPACE_HISTORICAL_SIGNAL,
+            kind=KIND_CONTROL,
+            source_refs=HISTORICAL_SIGNAL_SOURCE_REFS.get(value, ()),
+            transmission_form=TRANSMISSION_FORM_CONTINUOUS,
+        )
+        for value, code in HISTORICAL_SIGNAL_CODE_DICT.items()
+    )
+    entries.extend(
+        MorseEntry(
+            entry_id="distress-signal:{}".format(value),
+            code=code,
+            value=DISTRESS_SIGNAL_DISPLAY_VALUES.get(value, value),
+            namespace=NAMESPACE_DISTRESS_SIGNAL,
+            kind=KIND_CONTROL,
+            source_refs=DISTRESS_SIGNAL_SOURCE_REFS.get(value, ()),
+            transmission_form=TRANSMISSION_FORM_CONTINUOUS,
+        )
+        for value, code in DISTRESS_SIGNAL_CODE_DICT.items()
     )
     entries.extend(AMATEUR_WABUN_ENTRIES)
     entries.extend(WABUN_REFERENCE_EXTENSION_ENTRIES)
