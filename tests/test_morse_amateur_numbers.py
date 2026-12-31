@@ -66,7 +66,9 @@ class AmateurNumericCatalogTests(unittest.TestCase):
         self.assertIn(NAMESPACE_INTERNATIONAL, INTERNATIONAL_RECEIVE_NAMESPACES)
         self.assertIn(NAMESPACE_AMATEUR_NUMERIC, INTERNATIONAL_RECEIVE_NAMESPACES)
         self.assertNotIn(NAMESPACE_WABUN, INTERNATIONAL_RECEIVE_NAMESPACES)
-        self.assertNotIn(NAMESPACE_APPLICATION_CONTROL, INTERNATIONAL_RECEIVE_NAMESPACES)
+        # Application controls are included so a confirmed HORE can be recognized
+        # while the receiver is still in International mode.
+        self.assertIn(NAMESPACE_APPLICATION_CONTROL, INTERNATIONAL_RECEIVE_NAMESPACES)
 
         expected_codes = (
             "-----", ".----", "..---", "...--", "....-",
