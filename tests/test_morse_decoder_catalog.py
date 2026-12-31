@@ -22,6 +22,7 @@ from morse_decoder_codes import (
     PROCEDURAL_SIGNAL_ALIASES,
     PROCEDURAL_SIGNAL_CODE_DICT,
     RECEIVER_ONLY_ALIASES,
+    INTERNATIONAL_RECEIVE_ONLY_MAPPINGS,
     HISTORICAL_SIGNAL_CODE_DICT,
     INTERNATIONAL_ALIASES,
 )
@@ -52,6 +53,49 @@ class ReceiverCatalogTests(unittest.TestCase):
                     and ref.verification_status == "confirmed"
                     for ref in entry.source_refs
                 ))
+
+    def test_itu_accented_e_is_receive_only_and_collides_with_wabun_to(self):
+        result = self.catalog.resolve("..-..")
+        candidates = {
+            (entry.value, entry.namespace): entry
+            for entry in result.original_candidates
+        }
+        self.assertIn(
+            ("accented e（アクセント付きe）", NAMESPACE_INTERNATIONAL),
+            candidates,
+        )
+        self.assertIn(("ト", NAMESPACE_WABUN), candidates)
+        accented_e = candidates[
+            ("accented e（アクセント付きe）", NAMESPACE_INTERNATIONAL)
+        ]
+        self.assertEqual(accented_e.entry_id, "international-receiver-only:accented e（アクセント付きe）")
+        self.assertEqual(accented_e.code, "..-..")
+        self.assertEqual(accented_e.standardization_status, "ITU_SIGNAL_LISTED")
+        self.assertEqual(
+            tuple(ref.source_id for ref in accented_e.source_refs),
+            ("ITU_R_M1677_1",),
+        )
+        international = self.catalog.resolve(
+            "..-..", active_namespaces=(NAMESPACE_INTERNATIONAL,)
+        )
+        self.assertEqual(
+            tuple(entry.value for entry in international.filtered_candidates),
+            ("accented e（アクセント付きe）",),
+        )
+        self.assertNotIn("accented e（アクセント付きe）", __import__("morse_common").MORSE_CODE)
+
+    def test_multiplication_sign_is_normalized_to_x_only_on_sender_input(self):
+        self.assertEqual(encode_text("×"), ["-..-"])
+        self.assertEqual(
+            encode_playback_sequence("×X"),
+            "-..-" + "\\x01" + "-..-",
+        )
+        self.assertNotIn("×", __import__("morse_common").MORSE_CODE)
+        self.assertNotIn("×", INTERNATIONAL_RECEIVE_ONLY_MAPPINGS)
+        result = self.catalog.resolve("-..-")
+        self.assertNotIn(
+            "×", {entry.value for entry in result.original_candidates}
+        )
 
     def test_wabun_ru_and_itu_left_parenthesis_collision_is_not_collapsed(self):
         result = self.catalog.resolve(
