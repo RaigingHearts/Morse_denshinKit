@@ -398,7 +398,6 @@ IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition (2026) �
 
 ## 15. 回帰テストカバレッジ設計
 既存テストの対象を [信号・送受信回帰テストカバレッジ表] に対応付けた。現行テストは通常欧文・数字、AA改行、BK、K/AR/BT/HH、括弧衝突、候補選択UI等を個別に検証するが、登録信号全件・全衝突・27定型文を一つの登録データ駆動契約で網羅してはいない。文書作成のみで、テストコード追加・pytest実行は行っていない。## 16. 特殊信号プリセット・略語の推奨仕様
-
 [特殊信号プリセット・略語の推奨仕様]を作成し、AR/BT/BK/SK/VA/KA/K、AS、KN、CT、和文ホレ・ラタの表示・入力表記・符号・分類・受信候補を整理した。推奨は、AR/BT/BK/Kの既存契約を維持し、SKをQSO終了信号として追加、AS/CTをITU掲載の手順・運用信号として追加、VAは独立信号にせず終了意図をSKへ統一、KAはITUのStarting signalと通称CTを区別、KNは通常文字間隔を維持する方針である。
 
 これはユーザー承認済みの設計仕様である。承認は設計内容に対するもので、コード・データセット・GUI・テストの実装許可や実装完了を意味しない。AS/CTは和文オ/サと符号衝突するため、実装時には受信候補保持・候補選択を回帰テストする。混在テンプレートは文中モード切替機能が別途実装されるまで未対応とする。
@@ -797,8 +796,7 @@ TEMPLATE_PHRASE_BUTTONSの全27件について、設定されたテンプレー�
 | 25 | 和文電信テスト5（欧文の中に和文を挟む） | {their_callsign} DE {my_callsign} QTH IS ホレ ニイガタケン サドシ ラタ BT NAME IS ホレ ショウタ ラタ HW? K | BT・Kは裸の通常欧文文字列。ホレ・ラタは通常仮名。欧文・和文混在。モード切替は行われない。 || 26 | 和文電信テスト6（和文の中に欧文を挟む） | ホレ リグ ハ ラタ IC-7300 ホレ アンテナ ハ ラタ 7MHZ ホレ ダイポール デス ラタ BK | BKは裸のB/K。ホレ・ラタは通常仮名。欧文・和文混在。モード切替は行われない。 |
 | 27 | 和文電信テスト7（ストレステスト） | TEST 123 ホレ テスト １２３ ラタ 456 BT ホレ ４５６ デス ラタ AR | BT・ARは裸の通常欧文文字列。ホレ・ラタは通常仮名。欧文・和文混在。モード切替は行われない。 |
 ### 8.1 全27件の集計
-- No.1〜20は欧文・数字を中心とするテンプレート。No.21〜23は和文テンプレート。No.24〜27は欧文・和文混在テンプレート。
-- 裸のKはNo.1、2、24、25に存在する。物理符号は通常Kと手順信号Kで同じだが、送信パーサー上は[K]ではなく通常文字Kである。
+- No.1〜20は欧文・数字を中心とするテンプレート。No.21〜23は和文テンプレート。No.24〜27は欧文・和文混在テンプレート。- 裸のKはNo.1、2、24、25に存在する。物理符号は通常Kと手順信号Kで同じだが、送信パーサー上は[K]ではなく通常文字Kである。
 - 裸のBTはNo.4、7、9、10、20、24、25、27に存在する。連続BTを意図する場合の入力契約と一致しない。
 - 裸のARはNo.18、19、20、27に存在する。連続ARを意図する場合の入力契約と一致しない。
 - 裸のBKはNo.26に存在する。連続BKを意図する場合の入力契約と一致しない。
@@ -1197,8 +1195,7 @@ pytest、GUI操作、実機音声試験も実行していない。次工程で�
 | 送信モード振分け | `morse_encoding.py` | 全文を選択中の欧文または和文エンコーダーへ振り分ける。文中での文字体系切替はない。 |
 | 和文トークン | `morse_wabun_text.py` | [ホレ]/[ラタ]を認識。既存モードの状態を切り替える処理ではない。 || 受信符号・分類 | `morse_decoder_codes.py` | `PROSIGN_CODE_DICT`、`PROCEDURAL_SIGNAL_CODE_DICT`、表示値・出典参照を別々に保持。現在はKのみ手順信号。 |
 | 受信カタログ構築 | `morse_decoder_catalog.py` | 送信側とは独立した受信辞書から候補を構築し、同一物理符号の候補を統合せず保持。 |
-| 候補解決 | `morse_catalog.py` | namespace/profile/stateを用いて候補を抽出。元候補とフィルター後候補を分け、曖昧性を保持。 |
-| 受信GUI | `morse_decoader/main.py` | 候補一覧・選択・確定の既存UIを持つ。 |
+| 候補解決 | `morse_catalog.py` | namespace/profile/stateを用いて候補を抽出。元候補とフィルター後候補を分け、曖昧性を保持。 || 受信GUI | `morse_decoader/main.py` | 候補一覧・選択・確定の既存UIを持つ。 |
 | GUIプリセット・定型文 | `morse_sound_generator/appconfig.py` | 表示ラベルと挿入文字列を保持。現在の「特殊符号」はAR/BT/BK/SK/VA/KA/Kを裸の文字列で挿入。AS (Wait) は一般略語にある。 |
 | プリセット表示・挿入 | `morse_sound_generator/tk_main.py` | `PHRASE_CATEGORIES`の各値をそのままボタンへ割り当て、押下時に入力欄へ挿入。分類・トークン変換を行わない。 |
 | 送信タイミング | `morse_timing.py` | 点・線・要素間・文字間・語間のタイミングを共通処理。任意の符号パターンを文字トークン境界で送る。 |
@@ -1412,9 +1409,9 @@ ASは一般略語カテゴリから特殊信号カテゴリへ移した。KNは�
 
 ユーザー提供のWindows 7 / Python 3.8.10環境で、修正前の全テストを実行した結果は333件中328件成功・5件失敗（11.97秒）だった。失敗の内訳と原因は次のとおり。
 
-- `tests/test_morse_decoder_catalog.py::ReceiverCatalogTests::test_bare_signal_abbreviations_remain_separate_ordinary_letters`: 期待値が文字列 `"\\\\001"`（バックスラッシュと数字）になっていた。実装の `encode_playback_sequence()` は実制御文字 `"\\001"` を既定の文字区切りとして返すため、テスト期待値を `"\\x01"` に修正した。送信実装は変更していない。
-- `tests/test_sender_receiver_pcm_integration.py` のAA改行関連4件: `morse_decoder_codes.py` の `PROSIGN_DECODE_DICT` が `".-.-"` の復号値を文字列 `"\\\\n"` として定義していたため、受信結果に実改行ではなくバックスラッシュとnが残っていた。復号値を実改行 `"\\n"` に修正した。復号器末尾への置換処理は追加していない。
+- tests/test_morse_decoder_catalog.py::ReceiverCatalogTests::test_bare_signal_abbreviations_remain_separate_ordinary_letters: 期待値が文字列 "\\001"（バックスラッシュと数字）になっていた。実装の encode_playback_sequence() は実制御文字 "\001" を既定の文字区切りとして返すため、テスト期待値を "\x01" に修正した。送信実装は変更していない。
+- tests/test_sender_receiver_pcm_integration.py のAA改行関連4件: morse_decoder_codes.py の PROSIGN_DECODE_DICT が ".-.-" の復号値を文字列 "\\n" として定義していたため、受信結果に実改行ではなくバックスラッシュとnが残っていた。復号値を実改行 "\n" に修正した。復号器末尾への置換処理は追加していない。
 
-上記2点は `work/v2-design-implementation` で修正済み。テスト期待値の修正コミットは `6341c8f`、AA復号値の修正を含む最新コミットは `f89d9f2`。
+上記2点は work/v2-design-implementation で修正済み。テスト期待値の修正コミットは 6341c8f、AA復号値の修正を含むコミットは f89d9f2。
 
-**修正後のpytestはまだ未実行**である。したがって、5件の失敗が解消したことや全333件の成功は未確認。GUI手動確認、Windows 7実機送受信、GitHub Actionsも未実施であり、実行経路全体の動作確認は残っている。
+修正後のpytestはまだ未実行である。したがって、5件の失敗が解消したことや全333件の成功は未確認。GUI手動確認、Windows 7実機送受信、GitHub Actionsも未実施であり、実行経路全体の動作確認は残っている。
