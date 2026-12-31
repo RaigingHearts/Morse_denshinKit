@@ -299,7 +299,8 @@ class ReceiverCatalogTests(unittest.TestCase):
             },
         )
         self.assertEqual(encode_playback_sequence("KN"), "-.-" + "\x01" + "-.")
-        self.assertNotIn("[KN]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
+        self.assertEqual(encode_playback_sequence("[KN]"), "-.--.")
+        self.assertNotEqual(encode_playback_sequence("[KN]"), encode_playback_sequence("KN"))
 
     def test_cl_continuous_prosign_is_separate_from_spaced_abbreviation(self):
         result = self.catalog.resolve("-.-..-..", active_namespaces=(NAMESPACE_PROSIGN,))
@@ -307,7 +308,8 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(cl.standardization_status, "SOURCE_DEPENDENT_OPERATING_PRACTICE")
         self.assertEqual(cl.code, "-.-..-..")
         self.assertEqual(encode_playback_sequence("CL"), "-.-." + "\x01" + ".-..")
-        self.assertNotIn("[CL]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
+        self.assertEqual(encode_playback_sequence("[CL]"), "-.-..-..")
+        self.assertNotEqual(encode_playback_sequence("[CL]"), encode_playback_sequence("CL"))
         self.assertTrue(any(ref.source_id == "IARU_R1_EOP_2010_3RD_EDITION" for ref in cl.source_refs))
 
     def test_understood_sn_ve_is_a_prosign_candidate_separate_from_wabun_rata(self):
@@ -320,7 +322,10 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(result.status, STATUS_AMBIGUOUS)
         self.assertEqual(PROSIGN_ALIASES["UNDERSTOOD"], ("SN", "VE"))
         self.assertEqual(encode_playback_sequence("SN"), "..." + "\x01" + "-.")
-        self.assertNotIn("[SN]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
+        self.assertEqual(encode_playback_sequence("[SN]"), "...-.")
+        self.assertEqual(encode_playback_sequence("[VE]"), "...-.")
+        self.assertNotEqual(encode_playback_sequence("[SN]"), encode_playback_sequence("SN"))
+        self.assertNotEqual(encode_playback_sequence("[VE]"), encode_playback_sequence("VE"))
 
     def test_va_and_ka_are_not_duplicate_candidates(self):
         sk = next(entry for entry in self.catalog.candidates_for("...-.-") if entry.entry_id == "prosign:SK")
