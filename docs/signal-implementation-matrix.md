@@ -196,3 +196,165 @@
 6. 送受信の全登録信号について、符号・トークン・namespace/profile・時間構造の回帰テスト対応表を作る。
 
 この文書作成時点ではコード、データセット、GUI挙動を変更していない。次の作業では、まずM-01〜M-06の仕様判断に必要な出典・テンプレート意図を確定し、その後に実装変更を別工程として扱う。
+
+
+## 8. 定型文ボタン27件の全件照合
+
+TEMPLATE_PHRASE_BUTTONSの全27件について、設定されたテンプレート文字列、送信パーサーが実際に認識する制御表記、文字体系を照合した。GUIはテンプレートを _resolve_template_phrase でプレースホルダー置換した後、そのまま append_text へ渡す。 [AR] 等への自動変換や、文字列中の略号をプロサインへ昇格させる処理はない。
+
+この表の「裸の」は、角括弧等の明示トークン表記を伴わない通常文字列という意味である。以下に列挙しない語、コールサイン、プレースホルダー、数字、句読点は、選択モードの通常文字・記号として処理される。
+
+| No. | GUIラベル（識別用） | 実際のテンプレート文字列 | 信号・制御表記の実際の扱い |
+|---:|---|---|---|
+| 1 | 全局呼び出し（自局サイン付き） | CQ CQ CQ DE {my_callsign} {my_callsign} {my_callsign} PSE K | PSEは通常略語。末尾Kは裸の通常K文字。[K]トークンではない。 |
+| 2 | 相手局への呼び出し応答（自局サイン付き） | {their_callsign} {their_callsign} DE {my_callsign} {my_callsign} K | 末尾Kは裸の通常K文字。 |
+| 3 | 相手局への了解応答（自局サイン付き） | R {their_callsign} DE {my_callsign} | R、DEは通常文字。制御トークンなし。 |
+| 4 | おはようございます・コールへの謝意 | {their_callsign} DE {my_callsign} GM DR OM TNK FER UR CALL BT | BTは裸のB/T。連続[BT]ではない。その他は通常略語・文字。 |
+| 5 | RST・QTH・名前の送信 | UR RST 599 ES QTH {my_state} {my_state} STATE {my_city} {my_city} CITY ES NAME {my_1stname} {my_1stname} | UR、RST、ES、QTH等は通常略語。数字は通常数字。制御トークンなし。 |
+| 6 | コピー確認・応答要求 | HW? {their_callsign} DE {my_callsign} KN | KNは裸のK/N二文字。現行送信パーサーに[KN]トークンはない。 |
+| 7 | 相手局所在地・レポートへの謝意 | GM DR {their_1stname} SAN TKS FB REPT FM {their_city} CITY BT | 末尾BTは裸のB/T。 |
+| 8 | RST 5NN・QTH・名前の送信 | UR RST 5NN ES QTH {my_state} {my_state} STATE {my_city} {my_city} CITY ES NAME {my_1stname} {my_1stname} | 5NNを含む全略語・数字は通常文字列。制御トークンなし。 |
+| 9 | BTで始まるレポート文 | BT DR {their_1stname} SAN TNX FB REPT FM {their_city} CITY, | 先頭BTは裸のB/T。 |
+| 10 | 天候・気温の送信 | WX HR IS {my_weather} ES TEMP ABT {my_temperature} VY {my_temperaturefeel} BT | 末尾BTは裸のB/T。 |
+| 11 | QSLカードの確認 | PSE QSL VIA JARL OK? {their_callsign} DE {my_callsign} KN | 末尾KNは裸のK/N二文字。[KN]ではない。 |
+| 12 | オールOK | ALL OK {their_1stname} SAN, | 通常文字・句読点のみ。 |
+| 13 | 天候・風の体感 | WX HR {my_weather} ES {my_windfeel}, | 通常略語・文字・句読点のみ。 |
+| 14 | QSLカード送付の約束 | MY QSL SURE VIA JARL | 通常文字列のみ。 |
+| 15 | 初回QSOへの謝意 | TNX FB 1ST QSO, HPE CU AGN DR {their_1stname} SAN 73 | 通常略語・数字のみ。73は通常数字であり制御信号ではない。 |
+| 16 | 通信完了・ありがとう | {their_callsign} DE {my_callsign} TU VA | VAは裸のV/A二文字。連続VA信号ではない。 |
+| 17 | よい一日を・QSOへの謝意 | {their_callsign} DE {my_callsign} TNX FB QSO ES HVE A NICE DAY {their_1stname} SAN 73 | 通常略語・文字・数字のみ。 |
+| 18 | 送信終了・通信完了 | AR {their_callsign} DE {my_callsign} TU VA E E | ARとVAはいずれも裸の二文字。E Eも通常のE文字二つで、プロサインではない。 |
+| 19 | パングラムテスト | THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG 1234567890 AR | 末尾ARは裸のA/R二文字。 |
+| 20 | 数字・記号テスト | TEST 01234 56789 BT AB/CD? EF, GH. IJK= AR | BT・ARは裸の二文字。末尾の=はencode_characterが-...-へ変換する単独記号で、[BT]とは入力表記が異なるが物理符号は同じ。 |
+| 21 | 和文電信テスト1 | ホレ ホンジツ ハ セイテン ナリ チヨウシ ハ イカガ デスカ ラタ | ホレ・ラタは裸の仮名列。通常の和文文字として符号化され、[ホレ]・[ラタ]制御トークンではない。 |
+| 22 | 和文電信テスト2（いろは歌） | ホレ イロハニホヘト チリヌルヲ ワカヨタレソ ツネナラム ウヰノオクヤマ ケフコエテ アサキユメミシ ヱヒモセスン ラタ | ホレ・ラタは通常仮名。その他は通常和文仮名。 |
+| 23 | 和文電信テスト3（濁音・半濁音・数字・記号） | ホレ ガギグゲゴ パピプペポ （１２３４５） ６７８９０ ー 、 。 ラタ | ホレ・ラタは通常仮名。括弧・長音・読点は和文記号。全角数字は数字エントリー。「。」はA1 CLUB基本表ではなく別の拡張エントリー。 |
+| 24 | 和文電信テスト4（欧文から和文への切り替わり） | {their_callsign} DE {my_callsign} UR RST 599 599 BT ホレ コンニチハ テンキ ハ アメ デス ラタ K | BT・Kは裸の通常欧文文字列。ホレ・ラタは通常仮名。欧文・和文混在。モード切替は行われない。 |
+| 25 | 和文電信テスト5（欧文の中に和文を挟む） | {their_callsign} DE {my_callsign} QTH IS ホレ ニイガタケン サドシ ラタ BT NAME IS ホレ ショウタ ラタ HW? K | BT・Kは裸の通常欧文文字列。ホレ・ラタは通常仮名。欧文・和文混在。モード切替は行われない。 |
+| 26 | 和文電信テスト6（和文の中に欧文を挟む） | ホレ リグ ハ ラタ IC-7300 ホレ アンテナ ハ ラタ 7MHZ ホレ ダイポール デス ラタ BK | BKは裸のB/K。ホレ・ラタは通常仮名。欧文・和文混在。モード切替は行われない。 |
+| 27 | 和文電信テスト7（ストレステスト） | TEST 123 ホレ テスト １２３ ラタ 456 BT ホレ ４５６ デス ラタ AR | BT・ARは裸の通常欧文文字列。ホレ・ラタは通常仮名。欧文・和文混在。モード切替は行われない。 |
+
+### 8.1 全27件の集計
+
+- No.1〜20は欧文・数字を中心とするテンプレート。No.21〜23は和文テンプレート。No.24〜27は欧文・和文混在テンプレート。
+- 裸のKはNo.1、2、24、25に存在する。物理符号は通常Kと手順信号Kで同じだが、送信パーサー上は[K]ではなく通常文字Kである。
+- 裸のBTはNo.4、7、9、10、20、24、25、27に存在する。連続BTを意図する場合の入力契約と一致しない。
+- 裸のARはNo.18、19、20、27に存在する。連続ARを意図する場合の入力契約と一致しない。
+- 裸のBKはNo.26に存在する。連続BKを意図する場合の入力契約と一致しない。
+- 裸のVAはNo.16、18に存在する。連続信号としての出典・正規表記は未確定。
+- 裸のKNはNo.6、11に存在する。IARU資料では通常の文字間隔を挟むKNと、連続させる運用の双方が説明されるが、本アプリは[KN]を実装していない。
+- 裸のホレ・ラタはNo.21〜27すべてに存在する。制御トークン意図なら[ホレ]・[ラタ]へ修正する必要があるが、入力を変更する前にテンプレート意図を確定する。
+- No.24〜27はラベルが示す切替・混在用途に対し、現行の単一モード送信経路では実行できない。
+
+### 8.2 定型句カテゴリの関連項目
+
+PHRASE_CATEGORIESにも関連する表記がある。
+
+- 「基本定型句」のKN（表示「了解、送れ」）は裸の二文字で挿入される。IARU 2026資料の説明は「指定した相手局だけに送信権を渡す」であり、「了解」そのものとは異なる。表示文言と意味の再確認が必要。
+- 「一般的な略語」のAS (Wait)は裸の二文字として挿入される。カテゴリ名どおり通常略語を意図するなら現在の挿入方式と整合するが、連続した待機信号を意図するなら別の明示トークンが必要。
+- 特殊符号カテゴリのAR、BT、BK、SK、VA、KA、Kは、前節および次節のとおり裸の入力文字列である。GUIラベルが示す連続信号の意味と送信符号を同一視しない。
+
+## 9. SK・VA・KA・CT・KNの出典と現行実装の区別
+
+| 表記・信号 | 出典で確認できた意味・符号 | 現行アプリの状態 | 判断上の注意 |
+|---|---|---|---|
+| SK | IARU 2026は[SK]をQSO終了のプロサインとして説明。ITU-R M.1677-1は「End of work」信号を...-.-と記載。 | 送信トークン・受信PROSIGN辞書に未登録。特殊符号ボタンは裸のSK。 | [SK]を追加候補にできるが、現状は通常S/Kの二文字。 |
+| VA | VとAを文字間隔なしで連続送信すると...-.-となり、SKと同じ物理符号になると説明する二次資料がある。一方、ARRL掲載のIARU第3版資料は「VAではなくSK」と明記。IARU 2026・ITU M.1677-1の該当箇所はSK／End of workを採用し、VAを独立した信号名としていない。 | 送信トークン・受信候補に未登録。定型句・定型文のVAは通常V/A。 | 独立した別信号として追加しない。採用する場合もSKの別名として扱うか、表示だけの別名とするかを別途決定する。 |
+| KA | ITU-R M.1677-1は-.-.-を「Starting signal (to precede every transmission)」として掲載するが、該当表で略号KAとは記載していない。NA0TCのCW資料はKAをBeginning of messageとして紹介。 | 送信トークン・受信候補に未登録。特殊符号ボタンは裸のKA。 | 「発信開始」という意味候補には出典があるが、KAという名称をITU/IARUの正式名称と断定しない。物理符号は和文「サ」と衝突する。 |
+| CT | ITUのStarting signalと同じ-.-.-。CTはこの信号の一般的な呼称として資料に現れる。 | 現行のPROSIGN_CODE_DICT・PROCEDURAL_SIGNAL_CODE_DICTには未登録。 | 8資料照合表に候補として記載されていても、現行受信候補として登録済みという意味ではない。和文「サ」と衝突する。 |
+| KN | IARU 2026は、KNを通常のK/N文字間隔で送る形と[KN]として連続送信する形の双方を説明し、KNは規制当局による標準化を受けていないとする。 | CONTROL_TOKEN_PATTERNSに[KN]はない。裸のKNは通常K/N。 | 受信運用上の候補と、現行送信パーサーが認識するトークンを分ける。 |
+
+### 9.1 Kの表示ラベル
+
+ITU-R M.1677-1およびIARU 2026はKを「Invitation to transmit」として説明する。したがって特殊符号カテゴリの表示「終結符号 K」は意味が一致しない。現在の挿入値Kは通常文字Kであり、[K]という明示トークンではない。ただし通常Kと手順信号Kは物理符号-.-が同じなので、受信側では候補の曖昧さを保持する必要がある。
+
+### 9.2 出典の範囲
+
+この節のIARU・ITUは一次資料である。VAとKAの別名用法は運用資料間で表記・説明が一致しないため、8資料の符号一致事項やITU/IARUの正式名称として扱わない。参考資料:
+
+- IARU Region 1, Ethics and Operating Procedures for the Radio Amateur, 4th Edition, v4.2.0 (2026), §§13.2–13.3、13.8: https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf
+- ITU-R Recommendation M.1677-1, Annex 1, Part I §1.1.3 and Part II §§5–6: https://www.itu.int/rec/R-REC-M.1677-1-200910-I
+- ARRL掲載 Ethics and Operating Procedures for the Radio Amateur, 3rd Edition, §II.9.25: https://www.arrl.org/files/file/Get%20Licensed/1-Eth-operating-IARU-ENGLISH-version3-2010.pdf#page=24
+- NA0TC, Morse Code & CW Operation, prosigns table: https://www.na0tc.org/lib/exe/fetch.php?media=technical%3Amorse_cw_apr_2019.pdf#page=4
+- Ham Radio in Hawaii, Morse Code (CW): https://www.hamradiohawaii.com/frequencies-repeaters/morse-code-cw
+
+## 10. 旧式符号表のPython参照実態
+
+対象HEAD 899402cf48d5a8f8bb4b8d42fe12810c57b76745のリポジトリツリーにある全54件のPythonファイルを取得し、morsetab・MORSE_TABの識別子参照を検索した。
+
+| ファイル | 定義・参照 | 確認結果 |
+|---|---|---|
+| morse_sound_generator/main.py | morsetab定義 | 同ファイル内に定義以外の参照なし。現行CLIの送信処理は共有エンコーダーへ委譲する。 |
+| morse_sound_generator/appconfig.py | MORSE_TAB定義 | 同ファイル内に定義以外の参照なし。現行Tk GUIの送信処理は共有エンコーダーを使う。 |
+| morse_sound_generator/sample.py | morsetab定義、morse()内で参照 | 独立した旧式サンプル送信処理が実際にこの表を使用する。リポジトリ内で単純に未使用とはいえない。 |
+| tests/test_morse_characterization.py | 上記3表を動的ロード | 旧表同士の一致、送受信表との差、括弧割当差を明示的に検証する。 |
+
+上記以外のPythonファイルでは、これらの識別子参照は見つからなかった。したがって「現行CLI/Tk GUIの主送信経路では参照されない」と「リポジトリ内で完全に未使用」は区別する必要がある。sample.pyは独立経路で参照し、テストも旧表を読み込んでいる。
+
+3つの旧表はいずれも(と)を-.--.-に割り当てる。受信専用表は(=-.--.、)=-.--.-である。tests/test_morse_characterization.pyはこの差を現状の特性として明示的にテストしている。共有エンコーダーは両括弧を通常送信文字として受け付けないため、旧表の値を現行送信仕様として扱ってはならない。
+
+結論: 旧表の整理は可能だが、sample.pyの独立サンプル用途と既存の特性テストをどう扱うかを決める必要がある。今回、旧表・テスト・サンプルコードの削除や変更は行っていない。
+
+## 11. 和文カタログと国際信号候補の符号衝突
+
+docs/eight-source-morse-crosscheck.mdの衝突表を、現行のMORSE_CODE、RECEIVER_ONLY_MAPPINGS、PROSIGN_CODE_DICT、PROCEDURAL_SIGNAL_CODE_DICT、AMATEUR_WABUN_ENTRIES、WABUN_REFERENCE_EXTENSION_ENTRIESと照合した。下表は現行登録候補に加え、ITUに掲載されるが現行受信カタログには未登録の信号候補も区別して示す。
+
+| 符号 | 欧文・国際側候補 | 和文側候補 | 状態 |
+|---|---|---|---|
+| .- | A | イ | 現行登録 |
+| -... | B | ハ | 現行登録 |
+| -.-. | C | ニ | 現行登録 |
+| -.. | D | ホ | 現行登録 |
+| . | E | ヘ | 現行登録 |
+| ..-. | F | チ | 現行登録 |
+| --. | G | リ | 現行登録 |
+| .... | H | ヌ | 現行登録 |
+| .. | I | ゛（濁点） | 現行登録 |
+| .--- | J | ヲ | 現行登録 |
+| -.- | K／[K] | ワ | 現行登録。通常Kと手順信号Kも同符号 |
+| .-.. | L | カ | 現行登録 |
+| -- | M | ヨ | 現行登録 |
+| -. | N | タ | 現行登録 |
+| --- | O | レ | 現行登録 |
+| .--. | P | ツ | 現行登録 |
+| --.- | Q | ネ | 現行登録 |
+| .-. | R | ナ | 現行登録 |
+| ... | S | ラ | 現行登録 |
+| - | T | ム | 現行登録 |
+| ..- | U | ウ | 現行登録 |
+| ...- | V | ク | 現行登録 |
+| .-- | W | ヤ | 現行登録 |
+| -..- | X | マ | 現行登録 |
+| -.-- | Y | ケ | 現行登録 |
+| --.. | Z | フ | 現行登録 |
+| -...- | =／[BT] | メ | 現行登録 |
+| .-.-. | +／[AR] | ン | 現行登録 |
+| -..-. | / | モ | 現行登録 |
+| -.--. | ( | ル | 現行登録 |
+| -.--.- | ) | （ | 現行登録 |
+| .-..-. | “ ” | ） | 現行登録 |
+| .-.- | AA（行末） | ロ | 現行登録 |
+| .-.-.- | . | 、／拡張「。」 | 現行登録。「。」は基本表でなく独立拡張 |
+| .-... | ITUのWait信号（ASと呼ぶ資料もある） | オ | ITU候補。現行受信カタログには未登録 |
+| -.-.- | ITUのStarting signal（CTと呼ぶ資料もある） | サ | ITU候補。現行受信カタログには未登録 |
+
+ITU-R M.1677-1の表は.-...をWait、-.-.-をStarting signalとして記載する。略号AS/CTの名称と規格本文の記載語を混同しない。特に-.-.-を受信候補へ追加する場合は、和文「サ」との衝突を保持する必要がある。
+
+一方、ITUの「End of work」...-.-（IARU 2026の[SK]）と「Understood」...-.は、上記の現行和文カタログとの同符号候補を確認しなかった。[BK] -...-.-と[HH] ........にも和文基本表との衝突はない。
+
+数字略体との衝突は文字・記号とは別のnamespace/profileである。.-、-...、-..、-.、-、..-、...-等は和文仮名・欧文文字と略体数字が重なり、通常数字と略体数字の4・5・6も同一符号を持つ。既存の8資料照合表にあるとおり、これらを単一候補へ統合しない。
+
+## 12. 作業2の全件照合結果と残課題
+
+今回、次の静的照合を完了した。
+
+1. TEMPLATE_PHRASE_BUTTONS全27件のテンプレート文字列と実際のパーサー入力契約。
+2. 特殊符号カテゴリ・基本定型句・一般略語カテゴリの関連するKN/AS/K項目。
+3. morsetab・MORSE_TABの全54 Pythonファイルにおける参照実態。
+4. 和文基本カタログ・和文拡張と、現行欧文文字・受信専用記号・制御信号およびITU候補との符号衝突。
+5. SK・VA・KA・CT・KNの一次資料と二次資料の呼称・意味の差。
+6. 既存テストの信号・送信・タイミング・受信候補・GUI対応状況（別紙の回帰カバレッジ表）。
+
+残るのは、未確定のテンプレート意図と仕様選択、未登録信号の採否、旧式サンプルの整理方針、および回帰テストの追加実装である。これらは静的照合の完了とは別の作業として扱う。
+
+今回もコード、データセット、GUI挙動は変更していない。自動テストと実機音声試験も新たに実行していない。
