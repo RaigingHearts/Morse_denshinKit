@@ -186,15 +186,15 @@ CW資料におけるオーバーライン付きプロサイン表記（例: over
 
 **現行保存文字列**
 
-    {their_callsign} DE {my_callsign} UR RST 599 599 BT ホレ コンニチハ テンキ ハ アメ デス ラタ K
+    {their_callsign} DE {my_callsign} UR RST 599 599 [BT] [ホレ] コンニチハ テンキ ハ アメ デス [ラタ] [K]
 
 **意図上の区間**
 
-    INTERNATIONAL: callsign DE callsign UR RST 599 599 BT
+    INTERNATIONAL: callsign DE callsign UR RST 599 599 [BT]
     [ホレ]
     WABUN: コンニチハ テンキ ハ アメ デス
     [ラタ]
-    INTERNATIONAL: K
+    INTERNATIONAL: [K]
 
 | 順序 | 区間 | 送信側 | 受信側 |
 |---:|---|---|---|
@@ -205,7 +205,7 @@ CW資料におけるオーバーライン付きプロサイン表記（例: over
 | 5 | [ラタ] | この定型文では和文区間終結・欧文復帰用途としてINTERNATIONALへ戻る。 | [ラタ]単独では戻さない。後続Kの候補を維持する。 |
 | 6 | [K] | 送信招待の手順信号として明示入力する。 | 通常K・手順信号[K]・対象profile内の和文候補を物理的に区別できないため、候補を保持する。 |
 
-**現行入力の差:** BT、Kは裸の通常文字列、ホレ・ラタも裸の仮名である。現行の単一モード送信ではこの混在構文を実行できない。
+**現行入力の確認:** [BT]・[K]・[ホレ]・[ラタ] はすべて明示トークンであり、裸の通常文字列ではない。ただし、現行の送信経路はメッセージ全体に一つのモードを適用するため、この混在構文を文中で切り替えて送信する状態機械はない。
 
 ### 5.5 和文電信テスト5 — 欧文の中に和文を2区間挿入
 
@@ -259,7 +259,7 @@ CW資料におけるオーバーライン付きプロサイン表記（例: over
     [ホレ]
     WABUN: ダイポール デス
     [ラタ]
-    INTERNATIONAL: BK
+    INTERNATIONAL: [BK]
 
 | 順序 | 区間 | 送信側 | 受信側 |
 |---:|---|---|---|
@@ -288,11 +288,11 @@ CW資料におけるオーバーライン付きプロサイン表記（例: over
     [ホレ]
     WABUN: テスト １２３
     [ラタ]
-    INTERNATIONAL: 456 BT
+    INTERNATIONAL: 456 [BT]
     [ホレ]
     WABUN: ４５６ デス
     [ラタ]
-    INTERNATIONAL: AR
+    INTERNATIONAL: [AR]
 
 | 順序 | 区間 | 送信側 | 受信側 |
 |---:|---|---|---|
@@ -315,9 +315,9 @@ CW資料におけるオーバーライン付きプロサイン表記（例: over
 | 1 | INTERNATIONAL → WABUN →（区間終結）→ MESSAGE_END | [ホレ]で和文候補を追加。[ラタ]だけではInternationalへ戻さない。 | 裸のホレ・ラタと制御トークンの差。 |
 | 2 | INTERNATIONAL → WABUN →（区間終結）→ MESSAGE_END | 和文候補を保持し、旧仮名を推測正規化しない。 | いろは歌の仮名・正規化。 |
 | 3 | INTERNATIONAL → WABUN →（区間終結）→ MESSAGE_END | 数字・括弧・句読点の候補を保持。 | 全角数字、括弧衝突、「。」拡張。 |
-| 4 | INTERNATIONAL → WABUN → INTERNATIONAL | [ラタ]後のK候補を保持。 | 裸BT・裸K、K/ワ衝突。 |
+| 4 | INTERNATIONAL → WABUN → INTERNATIONAL | [ラタ]後の[K]候補を保持。 | [BT]・[K]、K/ワ衝突。 |
 | 5 | INTERNATIONAL → WABUN → INTERNATIONAL → WABUN → INTERNATIONAL | 2回の和文区間を識別する。送信側は文脈に基づきラタを区間終結・復帰用途として扱う。 | [BT]、[K]、[ホレ]再入場。受信側はラタだけで自動復帰しない。 |
-| 6 | INTERNATIONAL → WABUN → INTERNATIONAL → WABUN → INTERNATIONAL → WABUN → INTERNATIONAL | 3回の和文区間を保持し、送信側は各ラタを文脈に基づく区間終結・復帰として扱う。 | IC-7300、7MHZ、明示された[ BK ]ではなく[ BK ]を連続信号として扱う。 |
+| 6 | INTERNATIONAL → WABUN → INTERNATIONAL → WABUN → INTERNATIONAL → WABUN → INTERNATIONAL | 3回の和文区間を保持し、送信側は各ラタを文脈に基づく区間終結・復帰として扱う。 | IC-7300、7MHZ、[BK]の連続送信形。 |
 | 7 | INTERNATIONAL → WABUN → INTERNATIONAL → WABUN → INTERNATIONAL | 数字の半角・全角を別々に扱う。送信側は各ラタを文脈に基づく区間終結・復帰として扱う。 | 123/１２３/456/４５６、[BT]、[AR]。 |
 
 ## 7. 現行実装との照合
