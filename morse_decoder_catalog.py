@@ -12,6 +12,7 @@ from morse_catalog import (
     NAMESPACE_PROCEDURAL_SIGNAL,
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_WABUN,
+    STANDARDIZATION_ITU_SIGNAL,
     STANDARDIZATION_UNSPECIFIED,
     TRANSMISSION_FORM_CONTINUOUS,
     TRANSMISSION_FORM_SINGLE_CHARACTER,
@@ -116,7 +117,7 @@ def build_receiver_catalog():
             namespace=NAMESPACE_INTERNATIONAL,
             kind=KIND_CHARACTER,
             source_refs=INTERNATIONAL_RECEIVE_ONLY_SOURCE_REFS.get(value, ()),
-            standardization_status="ITU_SIGNAL_LISTED",
+            standardization_status=STANDARDIZATION_ITU_SIGNAL,
             transmission_form=TRANSMISSION_FORM_SINGLE_CHARACTER,
         )
         for value, code in INTERNATIONAL_RECEIVE_ONLY_MAPPINGS.items()
