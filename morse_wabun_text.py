@@ -52,6 +52,13 @@ COMBINING_TO_SPACING_MARK = {
     "\u309a": "゜",
 }
 
+# DO and NJ are source-dependent alternate notations for the same Wabun
+# transition signal represented canonically by [ホレ].
+WABUN_CONTROL_TOKEN_ALIASES = {
+    "[DO]": "[ホレ]",
+    "[NJ]": "[ホレ]",
+}
+
 
 class UnsupportedWabunCharacter(ValueError):
     """An input character or combination not supported by the Wabun catalog."""
