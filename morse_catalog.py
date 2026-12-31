@@ -54,6 +54,11 @@ STANDARDIZATION_ABBREVIATION_ONLY = "ABBREVIATION_STANDARDIZED_NOT_PROSIGN"
 STANDARDIZATION_NOT_BY_REGULATORS = "NOT_STANDARDIZED_BY_REGULATORS"
 STANDARDIZATION_SOURCE_DEPENDENT = "SOURCE_DEPENDENT_OPERATING_PRACTICE"
 
+TRANSMISSION_FORM_UNSPECIFIED = "UNSPECIFIED"
+TRANSMISSION_FORM_CONTINUOUS = "CONTINUOUS_SIGNAL"
+TRANSMISSION_FORM_LETTER_SPACED = "LETTER_SPACED_SEQUENCE"
+TRANSMISSION_FORM_SINGLE_CHARACTER = "SINGLE_CHARACTER"
+
 
 def _require_nonempty_string(value, field_name):
     if not isinstance(value, str) or not value.strip():
@@ -110,6 +115,7 @@ class MorseEntry:
     source_refs: Tuple[SourceRef, ...] = ()
     aliases: Tuple[str, ...] = ()
     standardization_status: str = STANDARDIZATION_UNSPECIFIED
+    transmission_form: str = TRANSMISSION_FORM_UNSPECIFIED
 
     def __post_init__(self):
         _require_nonempty_string(self.entry_id, "entry_id")
@@ -127,6 +133,7 @@ class MorseEntry:
         object.__setattr__(self, "source_refs", refs)
         object.__setattr__(self, "aliases", _string_tuple(self.aliases, "aliases"))
         _require_nonempty_string(self.standardization_status, "standardization_status")
+        _require_nonempty_string(self.transmission_form, "transmission_form")
 
 
 @dataclass(frozen=True)
