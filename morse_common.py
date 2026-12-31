@@ -53,6 +53,15 @@ CONTROL_TOKEN_PATTERNS = {
     "[AA]": (LINE_END_MARKER,),
 }
 
+# SOS is a distress signal, not a conventional prosign. Keep its input
+# namespace separate while still allowing an explicit continuous send form.
+DISTRESS_TOKEN_PATTERNS = {
+    "[SOS]": ("...---...",),
+}
+
+INPUT_TOKEN_PATTERNS = dict(CONTROL_TOKEN_PATTERNS)
+INPUT_TOKEN_PATTERNS.update(DISTRESS_TOKEN_PATTERNS)
+
 
 class UnsupportedMorseCharacter(ValueError):
     """Raised when text contains a character outside the shared Morse model."""
@@ -114,7 +123,7 @@ def encode_text(text):
 
     while index < len(text):
         matched_control = next(
-            (token for token in CONTROL_TOKEN_PATTERNS
+            (token for token in INPUT_TOKEN_PATTERNS
              if text.startswith(token, index)),
             None,
         )
@@ -126,7 +135,7 @@ def encode_text(text):
                 if pending_word_boundary:
                     result.append(" ")
                     pending_word_boundary = False
-                result.extend(CONTROL_TOKEN_PATTERNS[matched_control])
+                result.extend(INPUT_TOKEN_PATTERNS[matched_control])
             index += len(matched_control)
             continue
 
