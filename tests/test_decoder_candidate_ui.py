@@ -106,6 +106,9 @@ class FakeVariable:
     def get(self):
         return self.value
 
+    def set(self, value):
+        self.value = value
+
 
 class FakeButton:
     def config(self, **kwargs):
@@ -347,6 +350,64 @@ class CandidateSelectionUiTests(unittest.TestCase):
 
         askyesno.assert_not_called()
         app.decoder_core.reset.assert_not_called()
+
+    def test_confirmed_hore_transition_updates_visible_receive_mode(self):
+        app = self.make_app()
+        app.receive_mode_variable = FakeVariable("欧文")
+        hore = MorseEntry(
+            "amateur-wabun:control:hore", "-..---", "[ホレ]",
+            "APPLICATION_CONTROL", "CONTROL",
+        )
+        resolution = CandidateResolution(
+            raw_code="-..---",
+            original_candidates=(hore,),
+            filtered_candidates=(hore,),
+            active_namespaces=("INTERNATIONAL", "APPLICATION_CONTROL"),
+            active_profile=None,
+            active_state=None,
+            status="CONFIRMED",
+        )
+
+        app._render_candidate_fragment(
+            CandidateFragment(
+                resolution,
+                "CHARACTER",
+                "和文（アマチュア連接）",
+            )
+        )
+
+        self.assertEqual(
+            app.receive_mode_variable.get(),
+            "和文（アマチュア連接）",
+        )
+
+    def test_uncertain_hore_fragment_does_not_update_visible_receive_mode(self):
+        app = self.make_app()
+        app.receive_mode_variable = FakeVariable("欧文")
+        hore = MorseEntry(
+            "amateur-wabun:control:hore", "-..---", "[ホレ]",
+            "APPLICATION_CONTROL", "CONTROL",
+        )
+        resolution = CandidateResolution(
+            raw_code="-..---",
+            original_candidates=(hore,),
+            filtered_candidates=(hore,),
+            active_namespaces=("INTERNATIONAL", "APPLICATION_CONTROL"),
+            active_profile=None,
+            active_state=None,
+            status="CONFIRMED",
+        )
+
+        app._render_candidate_fragment(
+            CandidateFragment(
+                resolution,
+                "CHARACTER",
+                "和文（アマチュア連接）",
+            ),
+            uncertain=True,
+        )
+
+        self.assertEqual(app.receive_mode_variable.get(), "欧文")
 
     def test_uncertain_audio_is_not_marked_as_certain_after_user_selection(self):
         app = self.make_app()
