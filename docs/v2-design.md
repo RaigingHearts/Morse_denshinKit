@@ -932,7 +932,7 @@ ITU-R M.1677-1およびIARU 2026はKを「Invitation to transmit」として説�
 | ...---... | SOS | — | DISTRESS_SIGNAL namespace。PROSIGNと統合しない。 |
 | .-.-.- | International period . | 和文読点 、／拡張句点「。」 | InternationalとWABUN候補を保持。「。」は拡張プロファイル限定。 |
 
-同じ物理符号を持つ候補は、選択中のモード・profileに応じて表示候補を絞り込めるが、元候補集合から削除しない。別表記aliasは同じ意味の候補を増やさず、異なる意味の候補は同じ符号であっても統合しない。
+同じ物理符号を持つ候補は、選択中のモード・profileに応じて表示候補を絞り込めるが、元候補集合から削除しない。別表記aliasは同じ意味の候補を増やさず、異なる意味の候補は同じ符号であっても統合しない。 SOSは遭難信号としてInternational/Wabun両モードの候補フィルターに含める。RRRRRはHISTORICAL_SIGNAL namespaceに保持するが通常モードから除外し、NNNNはテレプリンタ網のend-of-message switching signalとしてCW候補に登録しない。
 
 Internationalのコロン・アポストロフィ・括弧・引用符・@等はINTERNATIONAL_EXTENSION namespaceで送受信対応する。セミコロンとアンダースコアは旧送信テーブル互換の非ITU拡張として送受信カタログに登録し、標準化状態はUNSPECIFIEDとする。感嘆符・アンパサンド・ドル記号は符号の揺れまたは意味衝突があるため未対応とする。
 
