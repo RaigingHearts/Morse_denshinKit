@@ -145,8 +145,53 @@ class TemplatePhraseConfigTests(unittest.TestCase):
 
     def test_static_template_is_preserved(self):
         app = self.make_app()
-        result = app._resolve_template_phrase("GM DR OM TNK FER UR CALL BT")
-        self.assertEqual(result, "GM DR OM TNK FER UR CALL BT")
+        result = app._resolve_template_phrase("GM DR OM TNK FER UR CALL [BT]")
+        self.assertEqual(result, "GM DR OM TNK FER UR CALL [BT]")
+
+    def test_special_signal_presets_insert_explicit_tokens(self):
+        special = appconfig.PHRASE_CATEGORIES["特殊符号"]
+        self.assertEqual(
+            [value for _, value in special.values()],
+            ["[AR]", "[BT]", "[BK]", "[SK]", "[CT]", "[K]", "[AS]"],
+        )
+        self.assertNotIn("VA", [value for _, value in special.values()])
+        self.assertNotIn("KA", [value for _, value in special.values()])
+
+        abbreviations = appconfig.PHRASE_CATEGORIES[
+            "一般的な略語 (Common Abbreviations)"
+        ]
+        self.assertNotIn("AS", [value for _, value in abbreviations.values()])
+        basic = appconfig.PHRASE_CATEGORIES["基本定型句 (Basic Phrases)"]
+        self.assertEqual(basic[4][1], "PSE [K]")
+        self.assertIn("指定局以外", basic[9][0])
+        self.assertEqual(basic[9][1], "KN")
+
+    def test_templates_use_explicit_signal_and_wabun_control_tokens(self):
+        import re
+
+        for item in appconfig.TEMPLATE_PHRASE_BUTTONS:
+            with self.subTest(label=item["label"]):
+                template = item["template"]
+                self.assertIsNone(
+                    re.search(r"(?<!\\[)\\b(?:AR|BT|BK|VA|KA|AS)\\b", template)
+                )
+                self.assertNotRegex(template, r"(?<!\\[)\\bK\\b")
+                self.assertNotRegex(template, r"(?<!\\[)(?:ホレ|ラタ)")
+
+        for index in range(3):
+            template = appconfig.TEMPLATE_PHRASE_BUTTONS[20 + index]["template"]
+            self.assertIn("[ホレ]", template)
+            self.assertIn("[ラタ]", template)
+
+    def test_mixed_mode_templates_are_retained_but_not_sendable(self):
+        mixed = [
+            item for item in appconfig.TEMPLATE_PHRASE_BUTTONS
+            if item["label"].startswith("和文電信テスト")
+            and item["label"][8:9] in {"4", "5", "6", "7"}
+        ]
+        self.assertEqual(len(mixed), 4)
+        self.assertTrue(all(item.get("sendable") is False for item in mixed))
+        self.assertTrue(all(item["template"] for item in mixed))
 
     def test_selecting_counterpart_callsign_autofills_name_and_location(self):
         app = self.make_app()
