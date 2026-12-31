@@ -32,6 +32,15 @@ INTERNATIONAL_SENDER_EXTENSION_CODES = {
     "(": "-.--.",
     ")": "-.--.-",
     "+": ".-.-.",
+    ":": "---...",
+    "'": ".----.",
+    "’": ".----.",
+    '"': ".-..-.",
+    "“": ".-..-.",
+    "”": ".-..-.",
+    "@": ".--.-.",
+    ";": "-.-.-.",
+    "_": "..--.-",
 }
 
 CONTROL_TOKEN_PATTERNS = {
@@ -86,13 +95,13 @@ def encode_character(character):
     if character == "×":
         return MORSE_CODE["X"]
 
+    if character in INTERNATIONAL_SENDER_EXTENSION_CODES:
+        return INTERNATIONAL_SENDER_EXTENSION_CODES[character]
     if not character.isascii():
         raise UnsupportedMorseCharacter(character, 0)
     if character == "=":
         # The equals sign is the normalized textual form of the BT signal.
         return "-...-"
-    if character in INTERNATIONAL_SENDER_EXTENSION_CODES:
-        return INTERNATIONAL_SENDER_EXTENSION_CODES[character]
 
     normalized = character.upper()
     try:

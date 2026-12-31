@@ -81,7 +81,7 @@ class ExistingMorseTablesTests(unittest.TestCase):
             - set("abcdefghijklmnopqrstuvwxyz")
             - {" "}
         )
-        self.assertEqual(sender_only, set("';:_+"))
+        self.assertEqual(sender_only, set("';:_+@\"“”’"))
 
     def test_sender_space_entry_is_a_word_separator_not_punctuation(self):
         self.assertEqual(self.cli[" "], " ")
@@ -89,7 +89,7 @@ class ExistingMorseTablesTests(unittest.TestCase):
 
     def test_decoder_only_punctuation_is_recorded(self):
         decoder_only = set(self.decoder) - set(self.cli)
-        self.assertEqual(decoder_only, {"=", "@", "“”"})
+        self.assertEqual(decoder_only, {"=", "“”"})
 
     def test_parenthesis_sender_tables_match_itu_receiver_assignments(self):
         for table in (self.cli, self.gui):
@@ -342,8 +342,24 @@ class SharedMorseModelTests(unittest.TestCase):
             "-.--.\\001.-\\001-.--.-",
         )
 
-    def test_parentheses_and_other_unsupported_symbols_are_not_conflated(self):
-        for character in (";", ":", "_", "@", "“", "”"):
+    def test_itu_punctuation_and_legacy_extensions_are_sendable(self):
+        expected = {
+            ":": "---...",
+            "'": ".----.",
+            "’": ".----.",
+            '"': ".-..-.",
+            "“": ".-..-.",
+            "”": ".-..-.",
+            "@": ".--.-.",
+            ";": "-.-.-.",
+            "_": "..--.-",
+        }
+        for character, code in expected.items():
+            with self.subTest(character=character):
+                self.assertEqual(self.model.encode_character(character), code)
+
+    def test_unimplemented_punctuation_is_not_silently_normalized(self):
+        for character in ("!", "&", "$"):
             with self.subTest(character=character):
                 with self.assertRaises(self.model.UnsupportedMorseCharacter):
                     self.model.encode_character(character)

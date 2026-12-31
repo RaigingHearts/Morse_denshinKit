@@ -47,3 +47,10 @@
 `tests/test_morse_characterization.py` に、括弧のITU値整合、括弧送信符号、KN/CLの連続形と裸の文字列の区別、SN/VEの同一物理符号、INTの符号値を検証する回帰ケースを追加した。
 
 この変更はコード・テストを更新した記録であり、テスト実行済みを意味しない。Windows 7 / Python 3.8.10 のローカル環境での実行確認は別途必要。
+
+
+## 2026-12-31 International句読点の送信範囲
+
+ITU-R M.1677-1 §1.1.3に掲載される括弧、コロン、アポストロフィ、引用符、Commercial at等は、受信候補の有無だけで送信可否を決めず、International送信拡張として符号化できるようにした。ASCII apostropheとUnicode right single quotation mark、ASCII double quoteと左右のcurly quotation markは、それぞれ同じITU符号へ正規化する。
+
+旧CLI/GUIテーブルが保持していたセミコロン `;` とアンダースコア `_` も送信拡張として維持する。ただし、これらはITU-R M.1677-1 §1.1.3の掲載項目ではない。Morse Code Worldの拡張表等に見られる非ITU punctuation extensionとして区別し、標準化済みの国際句読点と同列に説明しない。`!`、`&`、`$` は今回の根拠範囲では採用せず、未対応文字として拒否する。
