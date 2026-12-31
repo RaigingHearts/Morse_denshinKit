@@ -333,6 +333,9 @@ class MorseTelegraphApp:
 
         # 電信定型文の挿入ボタンは appconfig の定義から生成する。
         for button_config in appconfig.TEMPLATE_PHRASE_BUTTONS:
+            # 文中モード切替が未実装の混在テンプレートは、送信ボタンにしない。
+            if not button_config.get("sendable", True):
+                continue
             button = tk.Button(
                 self.template_phrase_frame,
                 text=button_config["label"],
