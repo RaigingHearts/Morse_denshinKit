@@ -3,10 +3,11 @@
 - 確認日: 2026-12-31
 - 対象ブランチ: `work/v2-design-implementation`
 - 作成時の基準HEAD: `c3dc8722a96a86fde9c14c680427b061bab0cb7e`
+- 現行実装照合基準: `92b255d`（コード・テスト状態。以後の更新は本台帳の追補で明記）
 - 関連設計: `docs/v2-design.md`
 - 和文8資料の全行照合: `docs/eight-source-morse-crosscheck.md`
 - 文書区分: 外部公開資料の参照・出典台帳
-- 状態: 調査結果の記録。コード・データ・GUI・テストへの反映完了を意味しない。
+- 状態: 出典・設計・現行実装の追跡台帳。調査時点の履歴記録と現行実装状態を区別して記載する。
 
 ## 1. 目的と適用範囲
 
@@ -34,11 +35,11 @@
 | S-ITU-01 | ITU-R Recommendation M.1677-1, *International Morse code* | https://www.itu.int/rec/R-REC-M.1677-1-200910-I/en | 2009-10、ITUページでIn force | 国際モールス文字・記号・運用規定の最優先参照。A-Z、0-9、国際句読点・手順信号の確認に用いる。 |
 | S-IARU-01 | IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition Revision 4.2.0 | https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf | 2026年、4th Edition Revision 4.2.0 | IARU Region 1の現行運用ガイド。KNの連続送信慣行と規制上の標準化注記、BKの分類、CLの通常略号としての用法を確認。規制文書ではない。 |
 | S-IARU-02 | IARU, *Ethics and Operating Procedures for the Radio Amateur*, Third Edition | https://www.iaru-r1.org/wp-content/uploads/2021/01/Eth-operating-IARU-ENGLISH-version3-2010-amended-2021.pdf | 第3版、2010年版・2021年改訂PDF | §II.9.3でAR/AS/CL/SK/HHをプロサインとして列挙。CLの連続送信形を扱う運用ガイド。 |
-| S-IARU-03 | IARU Region 1 Recommendation VA14_C3_REC_21, Conflicting CW Procedure | https://morsecw.com/Conflicting-CW-Procedure-2-bis.pdf | 2014年、Region 1勧告 | CLを通常の2文字として送信し、KNを一つのシンボルとして送る運用推奨を記録。規制機関の規則ではない。 |
+| S-IARU-03 | IRA, *Conflicting CW Procedure*, IARU Region 1 General Conference 2014, paper VA14_C3_40 | https://www.ira.is/wp-content/uploads/2017/07/VA14_C3_40-IRA-Conflicting-CW-Procedure.pdf | 2014年、IARU Region 1会議提出資料 | IRAが提出した立場表明・勧告案。CLを2文字で送る慣行、KNを一つのシンボルとして送る慣行を併記する。IARUの採択済み勧告・規制機関の規則とは扱わない。 |
 | S-A1-01 | A1 CLUB, 和文モールス符号表 | https://a1club.org/wabun/wabun.html | ウェブページ。ページ上で固定版番号を確認できず | アマチュア無線クラブの和文符号表。和文48字の主要な実装転記元。 |
 | S-A1-02 | A1 CLUB, モールス通信への誘い | https://a1club.org/info/Invitation_to_CW.pdf | PDF | 和文・欧文の対応、通常数字、符号の構成・間隔に関する補助資料。 |
 | S-A1-03 | A1 CLUB, 和文練習：[ホレ]と[ラタ] | https://a1club.org/info/wabun/rensyu.html | ウェブページ | ホレを和文本文開始、ラタを訂正符号と説明し、アマチュア運用での欧文・和文切替前置にも言及。 |
-| S-A1-04 | A1 CLUB, CW HANDBOOK 2024, C3 和文モールス符号 | https://a1club.org/info/CWHANDBOOK2024.pdf#page=95 | 2024年版ハンドブック、C3 | A1 CLUBウェブ表とは異なる掲載値・抽出上の不確実性があるため、ウェブ表の代替原典として扱わない。 |
+| S-A1-04 | A1 CLUB / ICWC / KCJ, CW HANDBOOK 2024, C3 和文モールス符号 | https://a1club.org/info/CWHANDBOOK2024.pdf#page=95 | 2024年版ハンドブック、C3 | PDF抽出時に複数列・改行の再構成が必要。行列を再構成すると和文48字と括弧等の符号値はA1 CLUBウェブ表と一致。ウェブ表とは別の資料として運用例・表記も参照する。 |
 | S-A1-05 | A1 CLUB, CW略符号 | https://a1club.org/info/abbreviation.htm | ウェブページ | 下線付き略号は続けて送信するという凡例、KN等のアマチュア運用略号の送信形態を確認。 |
 | S-KB6NU-01 | KB6NU, *CW Geek’s Guide to Having Fun With Morse Code: Prosigns* | https://www.kb6nu.com/cw-geeks-no-nonsense-guide-to-having-fun-with-morse-code-prosigns/ | 2014年 | AR/AS/BK/CL/SK/VE等のアマチュア運用上のプロサイン説明。二次的な運用・学習資料。 |
 | S-JARL-01 | JARL 2017 和文モールス資料 | 既存の `docs/eight-source-morse-crosscheck.md` に記録した原資料リンクを参照 | 2017年資料 | 和文48字の照合。PDF抽出テキストだけでなく表の視覚的な行対応も確認した。 |
