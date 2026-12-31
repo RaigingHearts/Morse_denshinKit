@@ -187,7 +187,7 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         mixed = [
             item for item in appconfig.TEMPLATE_PHRASE_BUTTONS
             if item["label"].startswith("和文電信テスト")
-            and item["label"][8:9] in {"4", "5", "6", "7"}
+            and item["label"].startswith(("和文電信テスト4", "和文電信テスト5", "和文電信テスト6", "和文電信テスト7"))
         ]
         self.assertEqual(len(mixed), 4)
         self.assertTrue(all(item.get("sendable") is False for item in mixed))
