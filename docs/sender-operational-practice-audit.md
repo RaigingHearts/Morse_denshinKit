@@ -2,8 +2,8 @@
 
 更新日: 2026-12-31
 対象ブランチ: work/v2-design-implementation
-現行コード・テスト基準: e9d547c
-ローカル全テスト実行証拠: 92b255d（357件成功。e9d547cで追加したCL出典テストは未実行）
+現行コード・テスト基準: d2e6d76
+ローカル全テスト実行証拠: 92b255d（357件成功。CL出典追加、コロン・アポストロフィ受信登録とnamespace更新後のテストは未実行）
 
 ## 判定原則
 
@@ -35,7 +35,7 @@ docs/v2-design.md §4.5を適用する。標準化状態と実運用は別軸で
 - [SN]と[VE]は同じUnderstood符号へ送る別表記。裸のSN/VEは通常文字列のまま。
 - [KN]と[CL]は明示入力時だけ連続送信。裸のKN/CLは文字間隔を保つ。
 - [AR]と+、[BT]と=、[SK]と[VA]、[CT]と[KA]は同じ信号の別表記として扱い、意味候補を重複させない。
-- International括弧・コロン・アポストロフィ・引用符・@等はINTERNATIONAL_SENDER_EXTENSION_CODESで明示的に符号化する。通常A–Z文字表へ混在させない。
+- International括弧・コロン・アポストロフィ・引用符・@等はINTERNATIONAL_SENDER_EXTENSION_CODESで明示的に符号化し、受信側もINTERNATIONAL_EXTENSION namespaceで候補化する。通常A–Z文字表へ混在させない。
 - 旧CLI/GUIの参照用テーブルで誤っていた左括弧(をITU値 -.--. に修正した。右括弧)は -.--.- を維持した。
 - 和文[ホレ]・[ラタ]は連続制御信号として送信する。[DO]/[NJ]は[ホレ]のaliasであり、受信候補行を増やさない。
 - 受信カタログは同じ物理符号を持つ異なる意味候補を保持する。送信側の明示トークンを理由に受信候補を統合しない。
@@ -61,7 +61,7 @@ docs/v2-design.md §4.5を適用する。標準化状態と実運用は別軸で
 
 ITU標準表にある句読点・記号と、ITU標準外の慣用拡張を分離する。
 
-- International送信経路はITU標準の括弧、コロン、アポストロフィ、引用符、Commercial at、プラス等を送信する。括弧・引用符は通常文字表ではなく明示拡張マッピングで扱う。
+- International送受信経路はITU標準の括弧、コロン、アポストロフィ、引用符、Commercial at等に対応する。これらは通常文字表ではなく、送信側の明示拡張マッピングと受信側のINTERNATIONAL_EXTENSION候補で扱う。ASCII apostropheとright single quotation mark、ASCII double quoteと左右のcurly quotation markはそれぞれ同じITU符号へ正規化する。
 - セミコロン ; = -.-.-. とアンダースコア _ = ..--.- はITU標準外だが、旧CLI/GUIテーブルとの互換性を保つ慣用拡張として送信可能にする。標準符号とは区別する。
 - 感嘆符 ! はITU標準外。HARCMTは -.-.-- を掲載する一方、K3WWPは -.-.--（Heathkit KW）と旧来の ---.（MN）を記録する。地域・資料による揺れがあるため、現行は未対応。
 - アンパサンド & は慣用表で .-... とされるが、ITUのWait信号ASと同一物理符号。通常文のandはES等の通常文字列で表す運用があるため、&をASへ暗黙変換せず、現行は未対応。
