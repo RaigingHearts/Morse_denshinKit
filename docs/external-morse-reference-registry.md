@@ -54,6 +54,7 @@
 | S-MCWK-01 | Morse Code Works, Japanese Morse Code Translator | https://morsecodeworks.com/japanese-morse-code-translator/ | 和文48字・句読点の掲載値を確認。句点「。」を独立掲載するが、その値は他資料と一致しない。 |
 | S-MCWK-02 | Morse Code Works, 日本語版トップ | https://morsecodeworks.com/ja/ | 和文48字と記号の一覧。和文表の由来説明も併せて確認。 |
 | S-HARC-01 | HARCMT, Morse Code Chart Rev.4 | https://harcmt.org/wp-content/uploads/harc-ref/cw-morse-code-chart-rev4.pdf | 学習用チャート。開き括弧とKNの同一性を説明する一方、KN欄の符号表記に誤記とみられる箇所がある。 |
+| S-K3WWP-01 | K3WWP, Morse Code Punctuation | https://k3wwp.com/cw_ss_list_punc.html | 個人運用者のCW句読点一覧。セミコロン、アンダースコア、ドル記号、感嘆符等の拡張符号と、感嘆符の複数表記・曖昧さを確認。規格資料ではない。 |
 | S-CROM-01 | Cromwell International, Morse Code | https://cromwell-intl.com/radio/morse-code.html | 欧文・和文・DO/SNの切替説明を確認。和文表の独立した標準根拠とはみなさない。 |
 | S-MCODES-01 | MorseCodes.org, Morse Code Chart | https://morsecodes.org/morse-code-chart.pdf | 国際句点を `.-.-.` と誤掲載。ITUの `.-.-.-` と照合する誤記例。 |
 | S-MCN-01 | MorseCodeNow, Morse Code Chart | https://morsecodenow.com/chart | 国際句点を `.-.-.` と誤掲載するページがある。一方、同サイトの句読点解説はITU値 `.-.-.-` を掲載しており、サイト内資料間でも差がある。 |
