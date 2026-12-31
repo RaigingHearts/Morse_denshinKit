@@ -59,7 +59,7 @@ class ReceiverCatalogTests(unittest.TestCase):
                     ))
                     self.assertEqual(
                         entry.standardization_status,
-                        "NOT_STANDARDIZED_BY_REGULATORS",
+                        "UNSPECIFIED",
                     )
                 else:
                     self.assertTrue(any(
