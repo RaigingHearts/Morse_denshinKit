@@ -18,6 +18,7 @@ from morse_decoder_codes import (
     PROSIGN_CODE_DICT,
     PROCEDURAL_SIGNAL_ALIASES,
     PROCEDURAL_SIGNAL_CODE_DICT,
+    RECEIVER_ONLY_ALIASES,
 )
 from morse_decoder_catalog import (
     INTERNATIONAL_RECEIVE_NAMESPACES,
@@ -286,6 +287,8 @@ class ReceiverCatalogTests(unittest.TestCase):
             ("[HH]（訂正）",),
         )
         self.assertEqual(len(result.filtered_candidates[0].source_refs), 2)
+        self.assertEqual(result.filtered_candidates[0].aliases, ("BT",))
+        self.assertEqual(RECEIVER_ONLY_ALIASES["="], ("BT",))
 
     def test_bt_is_received_as_equals_not_as_a_second_bt_candidate(self):
         result = self.catalog.resolve(
