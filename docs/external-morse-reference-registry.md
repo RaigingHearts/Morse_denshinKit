@@ -32,11 +32,15 @@
 | ID | 発行主体・資料 | URL | 日付・版 | 位置付け・今回の用途 |
 |---|---|---|---|---|
 | S-ITU-01 | ITU-R Recommendation M.1677-1, *International Morse code* | https://www.itu.int/rec/R-REC-M.1677-1-200910-I/en | 2009-10、ITUページでIn force | 国際モールス文字・記号・運用規定の最優先参照。A-Z、0-9、国際句読点・手順信号の確認に用いる。 |
-| S-IARU-01 | IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition | https://www.la1b.no/wp-content/uploads/2025/06/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.0.25_A.pdf | 4th Edition、公開PDF表記 v4.0.25 | IARU資料のミラー公開PDF。実交信例、KN・BKの運用と分類上の注記を確認。規格そのものではなく運用ガイド。 |
+| S-IARU-01 | IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition Revision 4.2.0 | https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf | 2026年、4th Edition Revision 4.2.0 | IARU Region 1の現行運用ガイド。KNの連続送信慣行と規制上の標準化注記、BKの分類、CLの通常略号としての用法を確認。規制文書ではない。 |
+| S-IARU-02 | IARU, *Ethics and Operating Procedures for the Radio Amateur*, Third Edition | https://www.iaru-r1.org/wp-content/uploads/2021/01/Eth-operating-IARU-ENGLISH-version3-2010-amended-2021.pdf | 第3版、2010年版・2021年改訂PDF | §II.9.3でAR/AS/CL/SK/HHをプロサインとして列挙。CLの連続送信形を扱う運用ガイド。 |
+| S-IARU-03 | IARU Region 1 Recommendation VA14_C3_REC_21, Conflicting CW Procedure | https://morsecw.com/Conflicting-CW-Procedure-2-bis.pdf | 2014年、Region 1勧告 | CLを通常の2文字として送信し、KNを一つのシンボルとして送る運用推奨を記録。規制機関の規則ではない。
 | S-A1-01 | A1 CLUB, 和文モールス符号表 | https://a1club.org/wabun/wabun.html | ウェブページ。ページ上で固定版番号を確認できず | アマチュア無線クラブの和文符号表。和文48字の主要な実装転記元。 |
 | S-A1-02 | A1 CLUB, モールス通信への誘い | https://a1club.org/info/Invitation_to_CW.pdf | PDF | 和文・欧文の対応、通常数字、符号の構成・間隔に関する補助資料。 |
 | S-A1-03 | A1 CLUB, 和文練習：[ホレ]と[ラタ] | https://a1club.org/info/wabun/rensyu.html | ウェブページ | ホレを和文本文開始、ラタを訂正符号と説明し、アマチュア運用での欧文・和文切替前置にも言及。 |
 | S-A1-04 | A1 CLUB, CW HANDBOOK 2024, C3 和文モールス符号 | https://a1club.org/info/CWHANDBOOK2024.pdf#page=95 | 2024年版ハンドブック、C3 | A1 CLUBウェブ表とは異なる掲載値・抽出上の不確実性があるため、ウェブ表の代替原典として扱わない。 |
+| S-A1-05 | A1 CLUB, CW略符号 | https://a1club.org/info/abbreviation.htm | ウェブページ | 下線付き略号は続けて送信するという凡例、KN等のアマチュア運用略号の送信形態を確認。 |
+| S-KB6NU-01 | KB6NU, *CW Geek’s Guide to Having Fun With Morse Code: Prosigns* | https://www.kb6nu.com/cw-geeks-no-nonsense-guide-to-having-fun-with-morse-code-prosigns/ | 2014年 | AR/AS/BK/CL/SK/VE等のアマチュア運用上のプロサイン説明。二次的な運用・学習資料。 |
 | S-JARL-01 | JARL 2017 和文モールス資料 | 既存の `docs/eight-source-morse-crosscheck.md` に記録した原資料リンクを参照 | 2017年資料 | 和文48字の照合。PDF抽出テキストだけでなく表の視覚的な行対応も確認した。 |
 
 ### 2.2 参考となる二次資料・学習サイト
@@ -122,13 +126,14 @@ IARU資料等に記載される国際アマチュア無線のcut numbers（0=T�
 | AS | `.-...` | Wait / Stand by | ITU系資料・IARU学習資料で手順用途を確認。すべての資料が同じ分類語を使うわけではない。 |
 | BT | `-...-` | Break / 区切り | ITU表に掲載。国際 `=` と同符号。 |
 | K | `-.-` | Invitation to transmit | ITUの手順信号。通常文字Kと物理符号が同一。 |
-| SK | `...-.-` | End of work/contact | IARUの交信例等で使用。VAと同じ物理符号。 |
-| VA | `...-.-` | End of work/contact | SKと同じ物理符号の別ラベル。アプリの逆変換正規化は別途設計する。 |
-| CT / KA | `-.-.-` | Starting signal | 同じ物理符号を指す別ラベル。ITU表の名称・説明と、資料・運用上の別名を分ける。 |
-| KN | `-.--.` | 指定局以外の応答を求めない | IARU第4版は通常のK・N間隔を持つ略語としての使用と、連続送信をプロサインとして扱う運用者がいることを説明。規制当局による標準プロサインと断定しない。 |
+| SK / VA | `...-.-` | End of work/contact | SKを正規候補とし、VAは同一物理信号の別表記aliasとして保持。 |
+| CL | `-.-..-..`（C+Lを連続） | Closing / Closing down | IARU第3版・一部アマチュア資料は連続CLをプロサインとする一方、IARU第4版・2014年勧告・A1 CLUB表は通常のCLを示す。受信候補は出典依存として保持し、送信形態を一つに断定しない。 |
+| CT / KA | `-.-.-` | Starting signal | CTを正規候補、KAを同一信号の別表記aliasとして保持。 |
+| BT / = | `-...-` | Break / separator | `=`を正規候補、BTを別表記aliasとして保持。通常のBT文字列は別々の文字。 |
+| KN | `-.--.` | 指定局以外の応答を求めない | 連続KNをPROSIGN受信候補として登録。通常K・N間隔付きの文字列は別扱い。規制当局による標準化なしという状態は独立属性で保持。 |
 | BK | `-...-.-` | Break in conversation | IARU第4版の説明では2文字略語として標準化される一方、`<BK>` プロサインとしては標準化されていない。連続送信形を採用する実装はアプリ契約として明記する。 |
 | HH | `........` | Error / correction | ITU系資料・学習資料で確認。短点数を勝手に短縮しない。 |
-| SN | `...-.` | Understood / Wabun切替文脈 | 国際側のUnderstood表現と和文ラタの符号が重なる。文脈で一意に決めつけない。 |
+| Understood / SN / VE | `...-.` | Understood | ITU掲載のUnderstood信号を正規候補とし、SN/VEは運用資料上の別表記alias。和文[ラタ]とは別意味候補として併存。 |
 | SOS | `...---...` | Distress signal | 遭難信号。一般の文字・プロサイン候補とは区別する。 |
 
 ### 4.1 既存のアプリ契約との関係
@@ -138,7 +143,7 @@ IARU資料等に記載される国際アマチュア無線のcut numbers（0=T�
 - `[BK]` は本アプリが採用する連続BK形 `-...-.-`。これを国際標準の独立プロサインであるとの主張に使わない。
 - `[K]` は通常Kと物理的に区別できない手順信号。受信時の曖昧さを保持する。
 - `[SK]` を採用し、別名 `[VA]` を別トークンとして増やさない既存設計を維持する。
-- `[AS]`、`[SK]`、`[CT]` は設計上の採用承認済み項目だが、本台帳作成時点でコード登録済みとは扱わない。
+- AS、SK、CTは受信カタログに登録済み。Kは単一文字の手順信号、AS・CTは連続信号として transmission_form を分ける。
 - `[AA]` はアプリケーション固有の改行制御であり、国際規格のプロサインと同列に分類しない。
 - `[ホレ]`・`[ラタ]` は和文運用上の制御トークンであり、一般文字エントリーとは分ける。
 
@@ -207,10 +212,10 @@ A1 CLUBの和文練習資料は、[ホレ]を和文本文開始、[ラタ]を訂
 | 国際A-Z・0-9 | 既存仕様 | 今回の外部照合で誤割当てなし。 |
 | 和文48字 | 既存仕様 | 8資料照合済み。今回の調査による変更なし。 |
 | 通常数字・法令数字・略体数字の分離 | 承認済み設計 | 既存データ分離を維持。 |
-| [BT] / = 正規化 | 承認済み・既存契約 | 変更しない。 |
-| [BK] 連続送信形 | 承認済み・既存契約 | 標準分類とアプリ採用形を区別する。 |
-| [AS] / [SK] / [CT] | 設計承認済み | 本台帳時点でコード登録済みとはみなさない。 |
-| [ホレ] / [ラタ] | 既存設計 | メッセージ全体モードを自動切替する機能とは区別。 |
+| [BT] / = 正規化 | 実装済み | `=` 候補にBT aliasと連続送信形を保持。 |
+| [BK] 連続送信形 | 実装済み | 略語としての標準化とプロサインとしての標準化状態を分離。 |
+| AS / SK / CT / K | 実装済み | 受信候補に登録。Kは単一文字、AS・CT・SKは連続送信形として記録。 |
+| [ホレ] / [ラタ] | 実装済み | 連続送信形として記録。メッセージ全体モードを自動切替する機能とは区別。 |
 | 「。」拡張 | 根拠未確定 | `WABUN_PERIOD_EXTENSION_ENTRY` のプロファイル設定に設計とコードの不整合あり。 |
 | 全namespace衝突 | 設計原則あり | AS/オ、SN/ラタ等を含む候補行列と受信契約テストの追加が必要。 |
 
@@ -224,17 +229,18 @@ A1 CLUBの和文練習資料は、[ホレ]を和文本文開始、[ラタ]を訂
 
 追加・再確認すべき対象:
 
-- `-.--.`: 国際開き括弧、KN関連、和文ル
+- `-.--.`: 国際開き括弧、連続KN、和文ル
 - `-.--.-`: 国際閉じ括弧、和文（
 - `.-..-.`: 国際引用符、和文）
 - `.-...`: AS/Wait、和文オ
-- `...-.`: SN/Understood、和文ラタ
+- `...-.`: Understood/SN/VE、和文ラタ
 - `-.-.-`: CT/KA Starting signal、和文サ
 - `.-.-.`: AR/プラス、和文ン
 - `-...-`: BT/等号、和文メ
 - `-.-`: K、和文ワ
 - `.-.-`: AA改行、和文ロ
 - `...-.-`: SK/VAの同符号別名
+- `-.-..-..`: 連続CL（出典依存の受信候補）
 - `-..---`: DO/ホレの別名
 
 テストは、符号列の候補保持、送信側トークンの正規化、モード・プロファイルごとの候補集合、別名の表示、曖昧時に一候補へ潰さないことを分けて検証する。送信側のトークン認識テストだけで受信側の候補網羅を証明しない。
@@ -252,4 +258,4 @@ A1 CLUBの和文練習資料は、[ホレ]を和文本文開始、[ラタ]を訂
 
 ## 付記：変更範囲
 
-この文書の追加は設計・参照資料の記録のみである。符号データ、送受信ロジック、GUI、テストコード、既存設計の採否判断は変更していない。自動テスト・GUI試験・実機音声試験は本変更では実施していない。
+この改訂では、出典レジストリとプロサインの送信形態・標準化状態のクロスウォークを更新した。受信カタログにはKN、CL、Understood/SN/VEを追加し、BT・KA・VA等の別表記aliasと送信形態メタデータを記録した。送信トークンは新設していない。自動テスト・GUI試験・実機音声試験は本変更では実施していない。
