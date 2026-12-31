@@ -151,7 +151,7 @@ TEMPLATE_PHRASE_BUTTONS = [
         "column": 2,
     },
     {
-        "label": "（自局から貴局へ）おはようございますOMさん\nコールありがとうございます。BT",
+        "label": "（自局から貴局へ）おはようございますOMさん\nコールありがとうございます。[BT]",
         "template": "{their_callsign} DE {my_callsign} GM DR OM TNK FER UR CALL [BT]",
         "row": 0,
         "column": 3,
@@ -169,7 +169,7 @@ TEMPLATE_PHRASE_BUTTONS = [
         "column": 1,
     },
     {
-        "label": "おはようございますお相手さん\n（相手局所在地）からFBなレポートありがとうございます。BT",
+        "label": "おはようございますお相手さん\n（相手局所在地）からFBなレポートありがとうございます。[BT]",
         "template": "GM DR {their_1stname} SAN TKS FB REPT FM {their_city} CITY [BT]",
         "row": 1,
         "column": 2,
@@ -181,13 +181,13 @@ TEMPLATE_PHRASE_BUTTONS = [
         "column": 3,
     },
     {
-        "label": "BT お相手さん（相手局所在地）からFBなレポートありがとうございます。",
+        "label": "[BT] お相手さん（相手局所在地）からFBなレポートありがとうございます。",
         "template": "[BT] DR {their_1stname} SAN TNX FB REPT FM {their_city} CITY,",
         "row": 2,
         "column": 0,
     },
     {
-        "label": "こちらの天気は○○で気温は□□で＊＊体感です BT",
+        "label": "こちらの天気は○○で気温は□□で＊＊体感です [BT]",
         "template": "WX HR IS {my_weather} ES TEMP ABT {my_temperature} VY {my_temperaturefeel} [BT]",
         "row": 2,
         "column": 1,
