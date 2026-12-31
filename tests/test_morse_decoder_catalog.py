@@ -88,7 +88,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(encode_text("×"), ["-..-"])
         self.assertEqual(
             encode_playback_sequence("×X"),
-            "-..-" + "\\x01" + "-..-",
+            "-..-" + "\x01" + "-..-",
         )
         self.assertNotIn("×", __import__("morse_common").MORSE_CODE)
         self.assertNotIn("×", INTERNATIONAL_RECEIVE_ONLY_MAPPINGS)
