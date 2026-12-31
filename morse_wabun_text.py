@@ -18,6 +18,7 @@ from morse_catalog import (
     NAMESPACE_WABUN,
     PROFILE_INHERITS,
     PROFILE_AMATEUR_JOINED,
+    PROFILE_AMATEUR_JOINED_EXTENDED,
     PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
     PROFILE_AMATEUR_NUMERIC,
     MorseCatalog,
@@ -186,7 +187,7 @@ def normalize_wabun_text(
             index = end_index
             continue
 
-        if active_profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC) and text.startswith("[ホレ]", index):
+        if active_profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_JOINED_EXTENDED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC) and text.startswith("[ホレ]", index):
             token = "[ホレ]"
             if token not in supported:
                 raise UnsupportedWabunCharacter(
