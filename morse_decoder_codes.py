@@ -93,19 +93,29 @@ PROSIGN_CODE_DICT = {
     "AA": ".-.-",
     "AR": ".-.-.",
     "BK": "-...-.-",
+    "SK": "...-.-",
     "HH": "........",
 }
 
-PROCEDURAL_SIGNAL_CODE_DICT = {"K": "-.-"}
+PROCEDURAL_SIGNAL_CODE_DICT = {
+    "K": "-.-",
+    "AS": ".-...",
+    "CT": "-.-.-",
+}
 
 PROSIGN_DISPLAY_VALUES = {
     "AA": "AA（改行）",
     "AR": "[AR]（メッセージ終了）",
     "BK": "[BK]（Break：中断要求／送受信交代）",
+    "SK": "[SK]（End of work：交信終了）",
     "HH": "[HH]（訂正）",
 }
 
-PROCEDURAL_SIGNAL_DISPLAY_VALUES = {"K": "[K]（送信要求）"}
+PROCEDURAL_SIGNAL_DISPLAY_VALUES = {
+    "K": "[K]（送信要求）",
+    "AS": "[AS]（Wait：待て）",
+    "CT": "[CT]（Starting signal：開始信号）",
+}
 
 PROSIGN_SOURCE_REFS = {
     "AA": (
@@ -135,6 +145,26 @@ PROSIGN_SOURCE_REFS = {
             source_id="IARU_R1_EOP_2026_4TH_EDITION",
             table="CW operating abbreviations and procedural signals",
             locator="BK — Break; continuous B-K form is represented as one prosign in applicable operating practice",
+            verification_status="confirmed",
+        ),
+    ),
+    "SK": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part II",
+            locator="End of work signal — ...-.-",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="IARU_R1_EOP_2026_4TH_EDITION",
+            table="13.8.2 CW QSO example",
+            locator="<SK> used at QSO closure",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="MORSE_CODE_WORLD_INTERNATIONAL_MORSE2",
+            table="Prosigns",
+            locator="<SK> End of transmission — ...-.-",
             verification_status="confirmed",
         ),
     ),
@@ -169,7 +199,35 @@ PROCEDURAL_SIGNAL_SOURCE_REFS = {
             verification_status="confirmed",
         ),
     ),
+    "AS": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part II",
+            locator="Wait signal — .-...",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="MORSE_CODE_WORLD_INTERNATIONAL_MORSE2",
+            table="Prosigns",
+            locator="<AS> Wait — .-...",
+            verification_status="confirmed",
+        ),
+    ),
+    "CT": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part II",
+            locator="Starting signal — -.-.-",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="MORSE_CODE_WORLD_INTERNATIONAL_MORSE2",
+            table="Prosigns",
+            locator="<CT> Start copying — -.-.-",
+            verification_status="confirmed",
+        ),
+    ),
 }
 
 # Compatibility decoding remains intentionally limited to AA as line break.
-PROSIGN_DECODE_DICT = {".-.-": "\n"}
+PROSIGN_DECODE_DICT = {".-.-": "\\n"}
