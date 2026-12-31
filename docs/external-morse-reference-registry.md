@@ -3,8 +3,8 @@
 - 確認日: 2026-12-31
 - 対象ブランチ: `work/v2-design-implementation`
 - 作成時の基準HEAD: `c3dc8722a96a86fde9c14c680427b061bab0cb7e`
-- 現行コード・テスト基準: `e9d547c`。
-- ローカル全テスト実行証拠: `92b255d` で357件成功。`e9d547c` のCL出典追加テストは未実行。
+- 現行コード・テスト基準: `d2e6d76`。
+- ローカル全テスト実行証拠: `92b255d` で357件成功。以後のCL出典追加、Internationalコロン・アポストロフィ受信登録、namespace更新は未実行。
 - 関連設計: `docs/v2-design.md`
 - 和文8資料の全行照合: `docs/eight-source-morse-crosscheck.md`
 - 文書区分: 外部公開資料の参照・出典台帳
@@ -69,7 +69,7 @@
 
 - A-Zと通常数字0-9の現行割当てはITU-R M.1677-1および主要な学習資料と一致する。
 - 現行International送信経路はITU-R M.1677-1 §1.1.3の句読点・記号を共通文字表または明示拡張表で送信する。`.`, `,`, `?`, `-`, `/`, `(`, `)`, `:`, apostrophe, quotation marks, `=`, `+`, `@` を含む。`×` はITU §3.2.1に従いXへ正規化する。
-- `:`, apostrophe, parentheses, quotation marks, `@` は `INTERNATIONAL_SENDER_EXTENSION_CODES` に含まれる。受信候補と送信可能範囲を混同しない。
+- `:`, apostrophe, parentheses, quotation marks, `@` は `INTERNATIONAL_SENDER_EXTENSION_CODES` に含まれ、受信カタログにも `INTERNATIONAL_EXTENSION` namespaceで登録。ASCII apostropheを正規表記、right single quotation markをaliasとする。
 - アクセント付きe `..-..` はInternational受信専用候補で、通常A–Z送信表には加えない。
 - セミコロン `;` とアンダースコア `_` はITU標準外の慣用拡張として送信互換性を維持する。`!`、`&`、`# 外部公開資料に基づくモールス符号参照台帳・横断クロスウォーク
 
