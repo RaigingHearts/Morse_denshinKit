@@ -164,9 +164,9 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 
 これらはMorse Code Worldの拡張文字表に基づく比較であり、ITU-R M.1677-1の標準文字として一括採用する根拠ではない。現行アプリのInternational文字モデルにも未登録であるため、今回の回帰テストでは候補を生成しない。拡張文字を受信対象にする場合は、採用する文字体系・出典・符号表を別途確定し、Wabun側の候補を消さない設計にする。
 
-## 5.8 5項目の登録仕様案（未実装・承認待ち）
+## 5.8 5項目の登録仕様記録と実装状況
 
-以下は、公開資料と既存の入力・受信設計を突き合わせた登録仕様案である。ここでいう「承認待ち」は、ユーザーが今回の監査継続を承認したこととは別に、個々のデータ追加・入力動作の確定を要するという意味である。現行の符号表、入力パーサー、受信候補データは変更しない。
+以下は、公開資料と既存の入力・受信設計を突き合わせた登録仕様記録である。Understoodと連続KNは後続の§5.9で受信候補へ復帰済み。DO、ITU accented e、×は引き続き仕様案であり、今回の実装対象外。
 
 ### A. Understood / SN / VE — 受信専用の独立意味候補
 
@@ -228,12 +228,12 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 - 出典: ITU-R M.1677-1 Annex 1 Part I §3.2.1。
 - テスト: `×` が `X` と同じ `-..-` へ符号化されること、受信候補に独立した乗算記号候補を作らないこと、通常のX入力が従来どおりであること。
 
-### 5項目の実装範囲まとめ
+### 5項目の仕様と現在の状態
 
 | 項目 | 受信カタログ | 送信入力 | alias | 独立候補 |
 |---|---|---|---|---|
-| Understood / SN / VE | 追加案 | 追加しない | SN / VE | [ラタ]とは別候補 |
-| 連続KN | 追加案（PROSIGN。規制上の標準化状態は独立属性） | 追加しない | なし | 左括弧・ルと別候補 |
+| Understood / SN / VE | 実装済み | 追加しない | SN / VE | [ラタ]とは別候補 |
+| 連続KN | 実装済み（PROSIGN。規制上の標準化状態は独立属性） | 追加しない | なし | 左括弧・ルと別候補 |
 | DO / [ホレ] | 候補数を増やさない | [ホレ]を維持 | DO | なし |
 | accented e | 追加案（INTERNATIONAL） | 追加しない | 字形は表示メタデータ | 和文「ト」と別候補 |
 | 乗算記号 × | 追加しない | Xへ正規化する案 | なし | なし |
@@ -270,8 +270,10 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 
 - `tests/test_morse_decoder_catalog.py` に、現行登録済みのInternational / Wabun基本文字・制御信号・記号の衝突候補を一括確認するデータ駆動テストを追加した。
 - `tests/test_morse_wabun_abbreviated_numbers.py` に、略体数字0〜9の衝突とprofileによる候補分離、通常数字4・5・6との同符号関係を確認するテストを追加した。
-- 既存の符号データ、送信パーサー、受信候補の実データは変更していない。
-- KN、CL、Understood/SN/VEは受信候補として復帰実装し、出典・送信形態・標準化状態を分離して保持する。
+- 送信トークンは追加せず、受信カタログへKN、CL、Understoodの3候補を復帰した。
+- `MorseEntry.standardization_status` を追加し、規制・規格上の状態と運用上の送信形態を独立して保持する。
+- KNは規制当局による標準化なし、BKは略語として標準化されているがプロサインとしては標準化されていない、CLは資料間で送信形態が異なる、と区別した。
+- SN / VE、VA、KAはそれぞれUnderstood、SK、CTの別表記aliasとして候補行を重複させない。
 - DO、ITU accented e、×の3項目は、別表記alias・International受信文字・送信入力正規化の仕様案であり、今回のプロサイン復帰実装には含めていない。
 - BKは既存の連続送信受信候補を維持し、「略語としての標準化」と「プロサインとしての標準化」を別状態として記録する。
 - 受信候補の復帰は送信トークンの追加を意味しない。裸のKN・CL・SNは通常の文字間隔を維持する。
@@ -289,6 +291,10 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 - ITU-R M.1677-1, Annex 1 Part I 1.1.3 / 3.2: https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.1677-1-200910-I%21%21PDF-E.pdf
 - IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition, §13.3: https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf
 - A1 CLUB FAQ「ホレとラタ」: https://www.a1club.org/faq/faq-22.htm
+- IARU Ethics and Operating Procedures for the Radio Amateur, Third Edition, §II.9.3 / §II.9.6: https://www.iaru-r1.org/wp-content/uploads/2021/01/Eth-operating-IARU-ENGLISH-version3-2010-amended-2021.pdf
+- IARU Region 1 Recommendation VA14_C3_REC_21: https://morsecw.com/Conflicting-CW-Procedure-2-bis.pdf
+- A1 CLUB「CW略符号」: https://a1club.org/info/abbreviation.htm
+- KB6NU, CW Geek’s Guide to Having Fun With Morse Code: Prosigns: https://www.kb6nu.com/cw-geeks-no-nonsense-guide-to-having-fun-with-morse-code-prosigns/
 - A1 CLUB「和文符号」練習ページ: https://a1club.org/info/wabun/rensyu.html
 - A1 CLUB CW HANDBOOK 2021, pp.93–94: https://a1club.org/info/CWHANDBOOK2021.pdf#page=94
 - A1 CLUB CW HANDBOOK 2024, p.102: https://a1club.org/info/CWHANDBOOK2024.pdf#page=102
