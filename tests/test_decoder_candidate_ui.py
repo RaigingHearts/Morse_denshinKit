@@ -283,7 +283,7 @@ class CandidateSelectionUiTests(unittest.TestCase):
         self.assertIn("| 1 | 全候補 | -.--. |", exported)
         self.assertIn("receiver-only:left-parenthesis", exported)
         self.assertIn("wabun:ru", exported)
-        self.assertIn("RECEIVER_ONLY", exported)
+        self.assertIn("INTERNATIONAL_EXTENSION", exported)
         self.assertIn("WABUN", exported)
         self.assertIn("ル [WABUN]", exported)
         self.assertIn("## 解釈結果", exported)
