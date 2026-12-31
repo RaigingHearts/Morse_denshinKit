@@ -20,6 +20,8 @@ from morse_common import MORSE_CODE
 RECEIVER_ONLY_MAPPINGS = {
     "(": "-.--.",
     ")": "-.--.-",
+    ":": "---...",
+    "'": ".----.",
     "=": "-...-",
     "@": ".--.-.",
     "“”": ".-..-.",
@@ -32,12 +34,16 @@ INTERNATIONAL_RECEIVE_ONLY_MAPPINGS = {
 }
 
 RECEIVER_ONLY_ALIASES = {
+    "'": ("’",),
     "=": ("BT",),
+    "“”": ('"',),
 }
 
 RECEIVER_ONLY_STANDARDIZATION_STATUS = {
     "(": STANDARDIZATION_ITU_SIGNAL,
     ")": STANDARDIZATION_ITU_SIGNAL,
+    ":": STANDARDIZATION_ITU_SIGNAL,
+    "'": STANDARDIZATION_ITU_SIGNAL,
     "=": STANDARDIZATION_ITU_SIGNAL,
     "@": STANDARDIZATION_ITU_SIGNAL,
     "“”": STANDARDIZATION_ITU_SIGNAL,
@@ -68,6 +74,22 @@ RECEIVER_ONLY_SOURCE_REFS = {
             source_id="ITU_R_M1677_1",
             table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
             locator="Right-hand bracket (parenthesis) [)] — -.--.-",
+            verification_status="confirmed",
+        ),
+    ),
+    ":": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
+            locator="Colon or division sign [:] — ---...",
+            verification_status="confirmed",
+        ),
+    ),
+    "'": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
+            locator="Apostrophe ['] — .----.",
             verification_status="confirmed",
         ),
     ),
