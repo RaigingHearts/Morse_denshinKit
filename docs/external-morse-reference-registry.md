@@ -218,11 +218,11 @@ A1 CLUBの和文練習資料は、[ホレ]を和文本文開始、[ラタ]を訂
 | 「。」拡張 | 根拠未確定 | `WABUN_PERIOD_EXTENSION_ENTRY` のプロファイル設定に設計とコードの不整合あり。 |
 | 全namespace衝突 | 設計原則あり | AS/オ、SN/ラタ等を含む候補行列と受信契約テストの追加が必要。 |
 
-### 8.1 句点拡張のプロファイル不整合
+### 8.1 句点拡張のプロファイル境界（修正済み）
 
-ソース確認で、`morse_wabun_extensions.py` の説明は拡張を明示的な拡張プロファイルでのみ有効にする意図を示す一方、`WABUN_PERIOD_EXTENSION_ENTRY` は `profile_ids=(PROFILE_AMATEUR_JOINED,)` を持つ。さらに `PROFILE_AMATEUR_JOINED` は `morse_wabun_text.py` で既定利用される。
+`WABUN_PERIOD_EXTENSION_ENTRY` は `PROFILE_AMATEUR_JOINED_EXTENDED` のみに属する。通常の `PROFILE_AMATEUR_JOINED` では和文「。」の拡張候補を有効にせず、利用側が `active_profile=PROFILE_AMATEUR_JOINED_EXTENDED` を明示した場合に限り利用できる。拡張プロファイルは通常のアマチュア連接プロファイル、和文基本表、通常数字を継承するため、句点以外の基本文字・数字・ホレ／ラタを失わない。
 
-したがって、設計説明上の「明示 opt-in」と実際のプロファイル登録が一致していない。これは外部資料の符号値そのものの問題ではなく、アプリ内部の設計・コード整合性の問題である。本書作成では修正していない。別途、拡張を既定から外すか、設計意図を改めるかの判断と回帰確認が必要。
+これは資料間で合意された標準和文符号への変更ではなく、出典の確度を限定したプロジェクト拡張の適用範囲を修正したもの。`tests/test_morse_wabun_text.py` と `tests/test_morse_decoder_catalog.py` に、通常プロファイルで無効、拡張プロファイルで有効、基本和文文字を継承する回帰テストを追加した。
 
 ### 8.2 受信候補・回帰テスト
 
