@@ -54,3 +54,8 @@
 ITU-R M.1677-1 §1.1.3に掲載される括弧、コロン、アポストロフィ、引用符、Commercial at等は、受信候補の有無だけで送信可否を決めず、International送信拡張として符号化できるようにした。ASCII apostropheとUnicode right single quotation mark、ASCII double quoteと左右のcurly quotation markは、それぞれ同じITU符号へ正規化する。
 
 旧CLI/GUIテーブルが保持していたセミコロン `;` とアンダースコア `_` も送信拡張として維持する。ただし、これらはITU-R M.1677-1 §1.1.3の掲載項目ではない。Morse Code Worldの拡張表等に見られる非ITU punctuation extensionとして区別し、標準化済みの国際句読点と同列に説明しない。`!`、`&`、`$` は今回の根拠範囲では採用せず、未対応文字として拒否する。
+
+
+## 和文切替信号の別表記入力
+
+`[DO]` と `[NJ]` は、和文切替信号 `[ホレ]` の出典依存別表記としてWabun送信入力でも受け付け、内部正規形・送信カタログは `[ホレ]` に統一する。裸の `DO` / `NJ` はこの入力別名ではなく、Internationalモードでは通常のD/O、N/J文字列として扱う。別名を追加しても受信候補や意味候補は増やさず、既存のDO/NJ provenanceを維持する。

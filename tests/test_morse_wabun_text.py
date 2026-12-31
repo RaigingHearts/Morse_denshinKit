@@ -98,6 +98,22 @@ class WabunTextNormalizationTests(unittest.TestCase):
              ".-..-.", "-....", "--...", "---..", "----.", "-----"),
         )
 
+    def test_do_and_nj_are_explicit_input_aliases_for_hore(self):
+        for alias in ("[DO]", "[NJ]"):
+            with self.subTest(alias=alias):
+                normalized = normalize_wabun_text(alias)
+                self.assertEqual(normalized.original_text, alias)
+                self.assertEqual(normalized.normalized_text, "[ホレ]")
+                self.assertEqual(normalized.send_tokens, ("[ホレ]",))
+                self.assertEqual(
+                    encode_wabun_text(alias).code_sequence,
+                    ("-..---",),
+                )
+                self.assertEqual(
+                    encode_wabun_playback_sequence(alias),
+                    encode_wabun_playback_sequence("[ホレ]"),
+                )
+
     def test_amateur_joined_message_encodes_controls_and_fullwidth_digits_together(self):
         from morse_catalog import PROFILE_AMATEUR_JOINED
 

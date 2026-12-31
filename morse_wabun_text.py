@@ -187,6 +187,25 @@ def normalize_wabun_text(
             index = end_index
             continue
 
+        if active_profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_JOINED_EXTENDED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC):
+            alias = next(
+                (value for value in WABUN_CONTROL_TOKEN_ALIASES
+                 if text.startswith(value, index)),
+                None,
+            )
+            if alias is not None:
+                canonical = WABUN_CONTROL_TOKEN_ALIASES[alias]
+                if canonical not in supported:
+                    raise UnsupportedWabunCharacter(
+                        alias, index, index + len(alias),
+                        "canonical control token is absent from the selected profile",
+                    )
+                normalized_parts.append(canonical)
+                send_tokens.append(canonical)
+                source_spans.append((index, index + len(alias)))
+                index += len(alias)
+                continue
+
         if active_profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_JOINED_EXTENDED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC) and text.startswith("[ホレ]", index):
             token = "[ホレ]"
             if token not in supported:
