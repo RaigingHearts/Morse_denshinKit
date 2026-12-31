@@ -66,6 +66,7 @@ class ReceiverCatalogTests(unittest.TestCase):
                     and item.namespace == NAMESPACE_INTERNATIONAL_EXTENSION
                 )
                 self.assertEqual(entry.code, code)
+                self.assertEqual(encode_playback_sequence(value), code)
                 self.assertEqual(entry.standardization_status, "ITU_SIGNAL_LISTED")
                 self.assertTrue(any(
                     ref.source_id == "ITU_R_M1677_1"
@@ -243,6 +244,10 @@ class ReceiverCatalogTests(unittest.TestCase):
             {entry.value for entry in result.filtered_candidates},
             {"“”"},
         )
+        quote = next(
+            entry for entry in result.filtered_candidates if entry.value == "“”"
+        )
+        self.assertIn('"', quote.aliases)
 
     def test_k_signal_remains_ambiguous_with_letter_k(self):
         self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
