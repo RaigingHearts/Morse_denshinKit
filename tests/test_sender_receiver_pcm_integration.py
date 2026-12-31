@@ -215,7 +215,7 @@ class WabunSenderToReceiverPcmIntegrationTests(unittest.TestCase):
         self.assertEqual(resolution.status, STATUS_AMBIGUOUS)
         self.assertEqual(
             tuple(entry.value for entry in resolution.filtered_candidates),
-            ("(", "ル"),
+            ("(", "KN（連続送信：指定局のみ応答）", "ル"),
         )
 
 
