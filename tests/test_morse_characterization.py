@@ -81,7 +81,7 @@ class ExistingMorseTablesTests(unittest.TestCase):
             - set("abcdefghijklmnopqrstuvwxyz")
             - {" "}
         )
-        self.assertEqual(sender_only, set("';:_"))
+        self.assertEqual(sender_only, set("';:_+"))
 
     def test_sender_space_entry_is_a_word_separator_not_punctuation(self):
         self.assertEqual(self.cli[" "], " ")
@@ -330,7 +330,7 @@ class SharedMorseModelTests(unittest.TestCase):
         )
 
     def test_parentheses_and_other_unsupported_symbols_are_not_conflated(self):
-        for character in (";", ":", "_", "+", "@", "“", "”"):
+        for character in (";", ":", "_", "@", "“", "”"):
             with self.subTest(character=character):
                 with self.assertRaises(self.model.UnsupportedMorseCharacter):
                     self.model.encode_character(character)
