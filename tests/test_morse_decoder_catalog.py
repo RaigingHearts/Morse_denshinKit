@@ -14,6 +14,7 @@ from morse_common import encode_playback_sequence, encode_text
 from morse_decoder_codes import (
     PROSIGN_ALIASES,
     PROSIGN_CODE_DICT,
+    PROCEDURAL_SIGNAL_ALIASES,
     PROCEDURAL_SIGNAL_CODE_DICT,
 )
 from morse_decoder_catalog import (
@@ -224,6 +225,22 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(PROSIGN_ALIASES["UNDERSTOOD"], ("SN", "VE"))
         self.assertEqual(encode_playback_sequence("SN"), "..." + "\x01" + "-.")
         self.assertNotIn("[SN]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
+
+    def test_va_and_ka_are_not_duplicate_candidates(self):
+        sk = next(entry for entry in self.catalog.candidates_for("...-.-") if entry.entry_id == "prosign:SK")
+        ct = next(entry for entry in self.catalog.candidates_for("-.-.-") if entry.entry_id == "procedural-signal:CT")
+        self.assertEqual(sk.aliases, ("VA",))
+        self.assertEqual(ct.aliases, ("KA",))
+        self.assertEqual(PROSIGN_ALIASES["SK"], ("VA",))
+        self.assertEqual(PROCEDURAL_SIGNAL_ALIASES["CT"], ("KA",))
+        self.assertEqual(
+            sum(1 for entry in self.catalog.candidates_for("...-.-") if entry.value == "VA"),
+            0,
+        )
+        self.assertEqual(
+            sum(1 for entry in self.catalog.candidates_for("-.-.-") if entry.value == "KA"),
+            0,
+        )
 
     def test_bk_standardization_status_does_not_remove_existing_prosign_candidate(self):
         bk = next(entry for entry in self.catalog.candidates_for("-...-.-") if entry.entry_id == "prosign:BK")
