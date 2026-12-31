@@ -242,6 +242,8 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 
 今回の再監査で、KN以外にも、規格・規制上の分類だけを理由に候補から落とすべきでない連続送信信号を確認した。以下は送信トークンを新設せず、受信候補として復帰させる。
 
+データモデルでは `MorseEntry.transmission_form` と `MorseEntry.standardization_status` を独立フィールドにした。`transmission_form` は `CONTINUOUS_SIGNAL`、`SINGLE_CHARACTER` 等の送信形態を示し、`standardization_status` は規格・規制上の掲載・標準化状態を示す。namespaceは用途・出典の分類であり、文字間隔の有無を代用しない。
+
 ### CL — Closing / Closing down
 
 - 連続送信符号: `-.-..-..`。これは通常文字C `-.-.` とL `.-..` を文字間隔なしで連結した値であり、引用資料が点線列を直接印刷していると誤認しない。
@@ -277,6 +279,8 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 - DO、ITU accented e、×の3項目は、別表記alias・International受信文字・送信入力正規化の仕様案であり、今回のプロサイン復帰実装には含めていない。
 - BKは既存の連続送信受信候補を維持し、「略語としての標準化」と「プロサインとしての標準化」を別状態として記録する。
 - 受信候補の復帰は送信トークンの追加を意味しない。裸のKN・CL・SNは通常の文字間隔を維持する。
+- `PROCEDURAL_SIGNAL` namespace内のKは `SINGLE_CHARACTER`、AS・CTは `CONTINUOUS_SIGNAL` として記録する。namespaceだけから連続送信かどうかを推定しない。
+- [ホレ]・[ラタ]も `CONTINUOUS_SIGNAL` として明示する。
 
 ### 次の設計判断
 
