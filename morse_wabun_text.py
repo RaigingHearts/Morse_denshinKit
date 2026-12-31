@@ -199,7 +199,7 @@ def normalize_wabun_text(
             index += len(token)
             continue
 
-        if active_profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC) and text.startswith("[ラタ]", index):
+        if active_profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_JOINED_EXTENDED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC) and text.startswith("[ラタ]", index):
             token = "[ラタ]"
             if token not in supported:
                 raise UnsupportedWabunCharacter(
