@@ -21,7 +21,7 @@ from morse_decoder_codes import (
     PROSIGN_CODE_DICT,
     PROCEDURAL_SIGNAL_ALIASES,
     PROCEDURAL_SIGNAL_CODE_DICT,
-    RECEIVER_ONLY_ALIASES,
+    INTERNATIONAL_EXTENSION_ALIASES,
     INTERNATIONAL_RECEIVE_ONLY_MAPPINGS,
     HISTORICAL_SIGNAL_CODE_DICT,
     INTERNATIONAL_ALIASES,
@@ -30,7 +30,7 @@ from morse_decoder_catalog import (
     INTERNATIONAL_RECEIVE_NAMESPACES,
     AMATEUR_WABUN_RECEIVE_NAMESPACES,
     build_receiver_catalog,
-    RECEIVER_ONLY_MAPPINGS,
+    INTERNATIONAL_EXTENSION_MAPPINGS,
 )
 
 
@@ -39,7 +39,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.catalog = build_receiver_catalog()
 
     def test_international_extension_punctuation_has_itu_source_provenance(self):
-        for value, code in RECEIVER_ONLY_MAPPINGS.items():
+        for value, code in INTERNATIONAL_EXTENSION_MAPPINGS.items():
             with self.subTest(value=value):
                 candidates = self.catalog.resolve(code).original_candidates
                 entry = next(
@@ -274,7 +274,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertEqual(ar.value, "[AR]（メッセージ終了）")
         self.assertEqual(ar.aliases, ("+",))
         self.assertEqual(PROSIGN_ALIASES["AR"], ("+",))
-        self.assertNotIn("+", RECEIVER_ONLY_MAPPINGS)
+        self.assertNotIn("+", INTERNATIONAL_EXTENSION_MAPPINGS)
         self.assertEqual(len(ar.source_refs), 2)
         self.assertEqual(
             {ref.source_id for ref in ar.source_refs},
@@ -397,7 +397,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         )
         self.assertEqual(len(result.filtered_candidates[0].source_refs), 2)
         self.assertEqual(result.filtered_candidates[0].aliases, ("BT",))
-        self.assertEqual(RECEIVER_ONLY_ALIASES["="], ("BT",))
+        self.assertEqual(INTERNATIONAL_EXTENSION_ALIASES["="], ("BT",))
         self.assertEqual(result.filtered_candidates[0].standardization_status, "ITU_SIGNAL_LISTED")
 
     def test_new_explicit_signal_tokens_are_sent_as_single_units(self):
