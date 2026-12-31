@@ -2,9 +2,10 @@
 
 - 確認日: 2026-12-31
 - 対象ブランチ: `work/v2-design-implementation`
-- 符号データ確認基準: `ce424a9`
+- 符号データ確認基準: `e9d547c`（現行コード・テスト）
+- ローカル全テスト確認: `92b255d` で357件成功。`e9d547c` のCL出典追加テストは未実行。
 - 目的: 括弧・引用符3件以外の受信カタログ衝突、略体数字の重複、未登録の国際・アマチュア運用信号を区別して記録する。
-- 状態: 主要な衝突候補の登録判断・実装を反映済み。追加の拡張ラテン文字資料照合と、変更後のWindowsローカル全テスト確認が残る。
+- 状態: 主要な衝突候補の登録判断・実装を反映済み。追加の拡張ラテン文字資料照合が残る。最新のCL出典追加テストはユーザー環境で未実行。
 
 ## 1. 判定原則
 
@@ -71,7 +72,7 @@
 
 括弧・引用符の3件は、既存の監査記録どおりである。
 
-| 物理符号 | International / 受信専用 | Wabun |
+| 物理符号 | International / 送信拡張・受信候補 | Wabun |
 |---|---|---|
 | `-.--.` | ( | ル |
 | `-.--.-` | ) | （ |
@@ -261,7 +262,7 @@ ITU-R M.1677-1 Annex 1 Part I §1.1.3に掲載される句読点・記号と、I
 - IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition, §13.3: https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf
 - A1 CLUB FAQ「ホレとラタ」: https://www.a1club.org/faq/faq-22.htm
 - IARU Ethics and Operating Procedures for the Radio Amateur, Third Edition, §II.9.3 / §II.9.6: https://www.iaru-r1.org/wp-content/uploads/2021/01/Eth-operating-IARU-ENGLISH-version3-2010-amended-2021.pdf
-- IARU Region 1 Recommendation VA14_C3_REC_21: https://morsecw.com/Conflicting-CW-Procedure-2-bis.pdf
+- IRA, IARU Region 1 General Conference 2014, paper VA14_C3_40, *Conflicting CW Procedure*: https://www.ira.is/wp-content/uploads/2017/07/VA14_C3_40-IRA-Conflicting-CW-Procedure.pdf
 - A1 CLUB「CW略符号」: https://a1club.org/info/abbreviation.htm
 - KB6NU, CW Geek’s Guide to Having Fun With Morse Code: Prosigns: https://www.kb6nu.com/cw-geeks-no-nonsense-guide-to-having-fun-with-morse-code-prosigns/
 - A1 CLUB「和文符号（イロハ）と欧文(ABC)との対応表」: https://a1club.org/wabun/wabun.html
