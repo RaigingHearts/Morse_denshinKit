@@ -244,7 +244,7 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 ITU-R M.1677-1 Annex 1 Part I §1.1.3に掲載される句読点・記号と、ITU標準外の慣用拡張を分離する。
 
 - ITU標準表にある括弧、コロン、アポストロフィ、引用符、Commercial at、プラス等は、通常の `MORSE_CODE` 本体へ混在させず、ITU値を明示した送信拡張マッピングで扱う。受信側も括弧・コロン・アポストロフィ・引用符・@等を `INTERNATIONAL_EXTENSION` namespaceの候補として保持し、ITU出典を付ける。和文括弧の値は `morse_wabun_amateur_table.py` の独立エントリーを維持する。
-- セミコロン `;` = `-.-.-.` とアンダースコア `_` = `..--.-` はITU標準表の掲載項目ではないが、複数のCW参照表に載る慣用拡張として旧送信テーブルとの互換性を維持する。標準符号とは表示・文書上で区別する。
+- セミコロン `;` = `-.-.-.` とアンダースコア `_` = `..--.-` はITU標準表の掲載項目ではないが、HARCMT/K3WWP等のCW参照表に載る慣用拡張として送受信カタログへ登録する。標準化状態は `UNSPECIFIED` とし、規制機関による標準化の有無を推測しない。標準符号とは表示・文書上で区別する。
 - 感嘆符 `!` はITU標準外で、Heathkit由来の `-.-.--` と旧来のMN/OE系 `---.` 等、資料・地域で異なる表記が存在する。受信相手との合意なしに一つの符号へ固定するのは避け、現行は未対応とする。
 - アンパサンド `&` は慣用表で `.-...` とされるが、これはITUのWait信号ASと同一物理符号である。意味衝突を送信側だけで解消できないため、現行は未対応とし、通常文では `ES`（and）等の通常文字列を使う。
 - ドル記号 `$` はITU標準に存在しない。非標準のSX連結符号 `...-..-` が一部の表に載るものの、通貨コード（USD等）を通常文字列として送る方が曖昧さが少ない。現行は未対応とする。
@@ -259,6 +259,8 @@ ITU-R M.1677-1 Annex 1 Part I §1.1.3に掲載される句読点・記号と、I
 ## 7. 参照資料
 
 - ITU-R M.1677-1, Annex 1 Part I 1.1.3 / 3.2: https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.1677-1-200910-I%21%21PDF-E.pdf
+- HARCMT, Morse Code Chart Rev.4: https://harcmt.org/wp-content/uploads/harc-ref/cw-morse-code-chart-rev4.pdf
+- K3WWP, Morse Code Punctuation: https://k3wwp.com/cw_ss_list_punc.html
 - IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition, §13.3: https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf
 - A1 CLUB FAQ「ホレとラタ」: https://www.a1club.org/faq/faq-22.htm
 - IARU Ethics and Operating Procedures for the Radio Amateur, Third Edition, §II.9.3 / §II.9.6: https://www.iaru-r1.org/wp-content/uploads/2021/01/Eth-operating-IARU-ENGLISH-version3-2010-amended-2021.pdf
