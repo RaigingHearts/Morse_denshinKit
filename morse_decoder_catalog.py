@@ -42,10 +42,10 @@ from morse_decoder_codes import (
     PROCEDURAL_SIGNAL_DISPLAY_VALUES,
     PROCEDURAL_SIGNAL_SOURCE_REFS,
     PROCEDURAL_SIGNAL_STANDARDIZATION_STATUS,
-    RECEIVER_ONLY_ALIASES,
-    RECEIVER_ONLY_STANDARDIZATION_STATUS,
-    RECEIVER_ONLY_MAPPINGS,
-    RECEIVER_ONLY_SOURCE_REFS,
+    INTERNATIONAL_EXTENSION_ALIASES,
+    INTERNATIONAL_EXTENSION_STANDARDIZATION_STATUS,
+    INTERNATIONAL_EXTENSION_MAPPINGS,
+    INTERNATIONAL_EXTENSION_SOURCE_REFS,
 )
 from morse_wabun_amateur_table import AMATEUR_WABUN_ENTRIES
 from morse_wabun_extensions import WABUN_REFERENCE_EXTENSION_ENTRIES
@@ -124,20 +124,20 @@ def build_receiver_catalog():
     )
     entries.extend(
         MorseEntry(
-            entry_id="receiver-only:{}".format(value),
+            entry_id="international-extension:{}".format(value),
             code=code,
             value=value,
             namespace=NAMESPACE_INTERNATIONAL_EXTENSION,
             kind=KIND_CHARACTER,
-            source_refs=RECEIVER_ONLY_SOURCE_REFS.get(value, ()),
-            aliases=RECEIVER_ONLY_ALIASES.get(value, ()),
-            standardization_status=RECEIVER_ONLY_STANDARDIZATION_STATUS.get(value, STANDARDIZATION_UNSPECIFIED),
+            source_refs=INTERNATIONAL_EXTENSION_SOURCE_REFS.get(value, ()),
+            aliases=INTERNATIONAL_EXTENSION_ALIASES.get(value, ()),
+            standardization_status=INTERNATIONAL_EXTENSION_STANDARDIZATION_STATUS.get(value, STANDARDIZATION_UNSPECIFIED),
             transmission_form=(
                 TRANSMISSION_FORM_CONTINUOUS if value == "="
                 else TRANSMISSION_FORM_SINGLE_CHARACTER
             ),
         )
-        for value, code in RECEIVER_ONLY_MAPPINGS.items()
+        for value, code in INTERNATIONAL_EXTENSION_MAPPINGS.items()
     )
     entries.extend(
         MorseEntry(
