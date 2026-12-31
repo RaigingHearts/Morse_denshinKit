@@ -9,6 +9,7 @@ from morse_catalog import (
     NAMESPACE_INTERNATIONAL,
     NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
+    PROFILE_AMATEUR_JOINED_EXTENDED,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
     TRANSMISSION_FORM_CONTINUOUS,
@@ -420,7 +421,6 @@ class ReceiverCatalogTests(unittest.TestCase):
             ".-.-.-": {
                 (".", NAMESPACE_INTERNATIONAL),
                 ("、", NAMESPACE_WABUN),
-                ("。", NAMESPACE_WABUN),
             },
             ".-...": {
                 ("[AS]（Wait：待て）", NAMESPACE_PROCEDURAL_SIGNAL),
@@ -522,6 +522,17 @@ class ReceiverCatalogTests(unittest.TestCase):
                      if entry.entry_id == "historical-signal:RRRRR")
         self.assertEqual(entry.namespace, NAMESPACE_HISTORICAL_SIGNAL)
         self.assertEqual(entry.transmission_form, TRANSMISSION_FORM_CONTINUOUS)
+
+
+    def test_wabun_period_extension_is_opt_in_by_profile(self):
+        default_result = self.catalog.resolve(
+            ".-.-.-", active_profile=PROFILE_AMATEUR_JOINED
+        )
+        extended_result = self.catalog.resolve(
+            ".-.-.-", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED
+        )
+        self.assertFalse(any(entry.value == "。" for entry in default_result.filtered_candidates))
+        self.assertTrue(any(entry.value == "。" for entry in extended_result.filtered_candidates))
 
 
 if __name__ == "__main__":
