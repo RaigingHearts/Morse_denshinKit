@@ -25,6 +25,7 @@ class CandidateFragment:
 
     resolution: CandidateResolution
     boundary: str
+    mode_transition: str = None
 
 
 class MorseDecoderCore:
@@ -42,6 +43,7 @@ class MorseDecoderCore:
         active_namespaces=None,
         active_profile=None,
         active_state=None,
+        mode_transitions=None,
     ):
         if catalog is not None and not isinstance(catalog, MorseCatalog):
             raise TypeError("catalog must be a MorseCatalog or None")
@@ -51,6 +53,7 @@ class MorseDecoderCore:
         self.active_namespaces = active_namespaces
         self.active_profile = active_profile
         self.active_state = active_state
+        self.mode_transitions = dict(mode_transitions or {})
         self.reverse_code = {
             value: key for key, value in (morse_code_dict or {}).items()
         }
@@ -168,6 +171,28 @@ class MorseDecoderCore:
             decoded += " "
         return decoded, timing_changed
 
+    def _resolve_candidate_fragment(self, sequence, boundary, allow_mode_transition=True):
+        """Resolve one code, then apply only an explicitly configured transition."""
+        resolution = self.catalog.resolve(
+            sequence,
+            active_namespaces=self.active_namespaces,
+            active_profile=self.active_profile,
+            active_state=self.active_state,
+        )
+        mode_transition = None
+        if allow_mode_transition and len(resolution.filtered_candidates) == 1:
+            candidate = resolution.filtered_candidates[0]
+            transition = self.mode_transitions.get(candidate.entry_id)
+            # Automatic entry into Wabun applies only from the unprofiled
+            # International starting mode. An explicitly selected Wabun
+            # profile (including abbreviated numerals) remains authoritative.
+            if transition is not None and self.active_profile is None:
+                namespaces, profile, mode_label = transition
+                self.active_namespaces = tuple(namespaces)
+                self.active_profile = profile
+                mode_transition = mode_label
+        return CandidateFragment(resolution, boundary, mode_transition)
+
     def process_silence_gap_candidates(self, duration):
         """Return a CandidateFragment without flattening or prioritizing candidates."""
         if self.catalog is None:
@@ -175,13 +200,7 @@ class MorseDecoderCore:
         sequence, boundary, timing_changed = self._consume_silence_gap(duration)
         if sequence is None:
             return None, timing_changed
-        resolution = self.catalog.resolve(
-            sequence,
-            active_namespaces=self.active_namespaces,
-            active_profile=self.active_profile,
-            active_state=self.active_state,
-        )
-        return CandidateFragment(resolution, boundary), timing_changed
+        return self._resolve_candidate_fragment(sequence, boundary), timing_changed
 
     def flush_candidates(self):
         """Resolve the final physical code without synthesizing interpreted text."""
@@ -191,13 +210,11 @@ class MorseDecoderCore:
             return None
         sequence = self.current_sequence
         self.current_sequence = ""
-        resolution = self.catalog.resolve(
-            sequence,
-            active_namespaces=self.active_namespaces,
-            active_profile=self.active_profile,
-            active_state=self.active_state,
+        # A flush may follow an audio overflow and is therefore not sufficient
+        # evidence to change the receiver's interpretation mode.
+        return self._resolve_candidate_fragment(
+            sequence, "FINAL", allow_mode_transition=False
         )
-        return CandidateFragment(resolution, "FINAL")
 
     def flush(self):
         """Decode and clear a final partial character, if one is pending."""
