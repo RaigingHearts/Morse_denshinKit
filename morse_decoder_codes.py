@@ -204,7 +204,7 @@ PROSIGN_SOURCE_REFS = {
         SourceRef(
             source_id="A1_CLUB_CW_ABBREVIATIONS",
             table="CW略符号 / 下線付き略号",
-            locator="Continuous KN is described separately from ordinary K and N; code -.--.",
+            locator="KN is listed as an operational abbreviation; the page legend says underlined forms are sent together, but text extraction does not preserve the underline styling.",
             verification_status="confirmed",
         ),
     ),
