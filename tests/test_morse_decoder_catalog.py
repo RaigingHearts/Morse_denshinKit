@@ -2,6 +2,7 @@ import unittest
 
 from morse_catalog import (
     NAMESPACE_INTERNATIONAL_EXTENSION,
+    NAMESPACE_APPLICATION_CONTROL,
     NAMESPACE_DISTRESS_SIGNAL,
     NAMESPACE_HISTORICAL_SIGNAL,
     NAMESPACE_PROSIGN,
@@ -657,6 +658,21 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertNotIn(NAMESPACE_HISTORICAL_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
         self.assertNotIn(NAMESPACE_HISTORICAL_SIGNAL, AMATEUR_WABUN_RECEIVE_NAMESPACES)
 
+
+    def test_international_receive_mode_can_recognize_hore_shift_control(self):
+        self.assertIn(
+            NAMESPACE_APPLICATION_CONTROL,
+            INTERNATIONAL_RECEIVE_NAMESPACES,
+        )
+        result = self.catalog.resolve(
+            "-..---",
+            active_namespaces=INTERNATIONAL_RECEIVE_NAMESPACES,
+        )
+        self.assertEqual(len(result.filtered_candidates), 1)
+        self.assertEqual(
+            result.filtered_candidates[0].entry_id,
+            "amateur-wabun:control:hore",
+        )
 
     def test_wabun_period_extension_is_opt_in_by_profile(self):
         default_result = self.catalog.resolve(
