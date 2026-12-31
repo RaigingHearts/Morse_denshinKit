@@ -58,6 +58,11 @@ def encode_character(character):
     if not isinstance(character, str) or len(character) != 1:
         raise ValueError("encode_character expects exactly one character")
 
+    # ITU-R M.1677-1 specifies that the multiplication sign is sent as X;
+    # normalize it for transmission without creating a separate Morse entry.
+    if character == "×":
+        return MORSE_CODE["X"]
+
     if not character.isascii():
         raise UnsupportedMorseCharacter(character, 0)
     if character == "=":
