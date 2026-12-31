@@ -44,7 +44,7 @@ class ReceiverCatalogTests(unittest.TestCase):
                     for ref in entry.source_refs
                 ))
 
-    def test_amateur_wabun_and_legacy_parenthesis_are_both_visible(self):
+    def test_wabun_ru_and_itu_left_parenthesis_collision_is_not_collapsed(self):
         result = self.catalog.resolve(
             "-.--.",
             active_namespaces=(
@@ -59,8 +59,17 @@ class ReceiverCatalogTests(unittest.TestCase):
             {(entry.value, entry.namespace) for entry in result.filtered_candidates},
             {("ル", NAMESPACE_WABUN), ("(", NAMESPACE_RECEIVER_ONLY)},
         )
+        candidates = {entry.value: entry for entry in result.filtered_candidates}
+        self.assertEqual(
+            {ref.source_id for ref in candidates["ル"].source_refs},
+            {"A1_CLUB_JAP_WABUN_TABLE"},
+        )
+        self.assertEqual(
+            {ref.source_id for ref in candidates["("].source_refs},
+            {"ITU_R_M1677_1"},
+        )
 
-    def test_opening_parenthesis_collision_is_not_collapsed(self):
+    def test_wabun_opening_parenthesis_and_itu_right_parenthesis_collision_is_not_collapsed(self):
         result = self.catalog.resolve(
             "-.--.-",
             active_namespaces=(
@@ -75,8 +84,17 @@ class ReceiverCatalogTests(unittest.TestCase):
             {(entry.value, entry.namespace) for entry in result.filtered_candidates},
             {("（", NAMESPACE_WABUN), (")", NAMESPACE_RECEIVER_ONLY)},
         )
+        candidates = {entry.value: entry for entry in result.filtered_candidates}
+        self.assertEqual(
+            {ref.source_id for ref in candidates["（"].source_refs},
+            {"A1_CLUB_JAP_WABUN_TABLE"},
+        )
+        self.assertEqual(
+            {ref.source_id for ref in candidates[")"].source_refs},
+            {"ITU_R_M1677_1"},
+        )
 
-    def test_closing_parenthesis_collides_with_international_quotation_marks(self):
+    def test_wabun_closing_parenthesis_and_itu_quotation_marks_collision_is_not_collapsed(self):
         result = self.catalog.resolve(
             ".-..-.",
             active_namespaces=(
@@ -91,6 +109,10 @@ class ReceiverCatalogTests(unittest.TestCase):
             entry.value: entry for entry in result.filtered_candidates
         }
         self.assertEqual(set(candidates), {"）", "“”"})
+        self.assertEqual(
+            {ref.source_id for ref in candidates["）"].source_refs},
+            {"A1_CLUB_JAP_WABUN_TABLE"},
+        )
         quote = candidates["“”"]
         self.assertEqual(quote.namespace, NAMESPACE_RECEIVER_ONLY)
         self.assertEqual(len(quote.source_refs), 1)
