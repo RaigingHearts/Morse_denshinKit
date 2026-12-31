@@ -67,9 +67,79 @@
 ### 3.1 国際モールス
 
 - A-Zと通常数字0-9の現行割当てはITU-R M.1677-1および主要な学習資料と一致する。
-- 現行実装の国際句読点のうち、送信対応として確認した `.` = `.-.-.-`、`,` = `--..--`、`?` = `..--..`、`-` = `-....-`、`/` = `-..-.` はITUの掲載値と一致する。
-- 受信候補・資料照合上の国際記号には、括弧 `(` = `-.--.`、`)` = `-.--.-`、引用符 = `.-..-.`、`=` = `-...-`、`+` = `.-.-.`、`@` = `.--.-.` 等がある。送信対応の有無は現行アプリの実装契約と別に評価する。
-- `:` = `---...`、アポストロフィ = `.----.`、アクセント付きe = `..-..` 等は、標準表に存在しても現行アプリの対応範囲外となる項目がある。これは誤った符号割当てではなく、対応範囲の差である。
+- 現行International送信経路はITU-R M.1677-1 §1.1.3の句読点・記号を共通文字表または明示拡張表で送信する。`.`, `,`, `?`, `-`, `/`, `(`, `)`, `:`, apostrophe, quotation marks, `=`, `+`, `@` を含む。`×` はITU §3.2.1に従いXへ正規化する。
+- `:`, apostrophe, parentheses, quotation marks, `@` は `INTERNATIONAL_SENDER_EXTENSION_CODES` に含まれる。受信候補と送信可能範囲を混同しない。
+- アクセント付きe `..-..` はInternational受信専用候補で、通常A–Z送信表には加えない。
+- セミコロン `;` とアンダースコア `_` はITU標準外の慣用拡張として送信互換性を維持する。`!`、`&`、`# 外部公開資料に基づくモールス符号参照台帳・横断クロスウォーク
+
+- 確認日: 2026-12-31
+- 対象ブランチ: `work/v2-design-implementation`
+- 作成時の基準HEAD: `c3dc8722a96a86fde9c14c680427b061bab0cb7e`
+- 現行実装照合基準: `92b255d`（コード・テスト状態。以後の更新は本台帳の追補で明記）
+- 関連設計: `docs/v2-design.md`
+- 和文8資料の全行照合: `docs/eight-source-morse-crosscheck.md`
+- 文書区分: 外部公開資料の参照・出典台帳
+- 状態: 出典・設計・現行実装の追跡台帳。調査時点の履歴記録と現行実装状態を区別して記載する。
+
+## 1. 目的と適用範囲
+
+本書は、公開されている規格・団体資料・運用資料・学習資料・符号表を照合し、Morse_denshinKit 2.x の符号データと設計判断を追跡可能にするための参照台帳である。
+
+今回の調査では40件を超える公開ページ・PDF等を確認した。ただし、インターネット上の全サイトを網羅したと保証するものではない。検索で発見できた資料を対象に、発行主体、資料の目的、原典との関係、掲載値、記述の明確さを評価した。
+
+本書では次を区別する。
+
+1. **規格・公的資料**: ITU等が発行する規格・勧告や法令。
+2. **団体・運用資料**: IARU、JARL、アマチュア無線クラブ等が示す運用・学習上の説明。
+3. **二次的な符号表・学習サイト**: 便利な一覧だが、誤植・転記誤り・旧版・独自拡張を含み得る。
+4. **現行コードの事実**: 調査時点の実装に登録されている値・プロファイル・処理。
+5. **承認済み設計**: 採用方針として合意済みだが、コード反映済みとは限らない事項。
+6. **未解決・要確認**: 公開資料間の不一致、原資料未確認、または実装契約との不整合。
+
+掲載件数の多数決で標準性を決めない。法令表を転載した複数サイトを、独立した複数のアマチュア運用根拠として数えない。
+
+## 2. 出典レジストリ
+
+### 2.1 規格・団体資料
+
+| ID | 発行主体・資料 | URL | 日付・版 | 位置付け・今回の用途 |
+|---|---|---|---|---|
+| S-ITU-01 | ITU-R Recommendation M.1677-1, *International Morse code* | https://www.itu.int/rec/R-REC-M.1677-1-200910-I/en | 2009-10、ITUページでIn force | 国際モールス文字・記号・運用規定の最優先参照。A-Z、0-9、国際句読点・手順信号の確認に用いる。 |
+| S-IARU-01 | IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition Revision 4.2.0 | https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf | 2026年、4th Edition Revision 4.2.0 | IARU Region 1の現行運用ガイド。KNの連続送信慣行と規制上の標準化注記、BKの分類、CLの通常略号としての用法を確認。規制文書ではない。 |
+| S-IARU-02 | IARU, *Ethics and Operating Procedures for the Radio Amateur*, Third Edition | https://www.iaru-r1.org/wp-content/uploads/2021/01/Eth-operating-IARU-ENGLISH-version3-2010-amended-2021.pdf | 第3版、2010年版・2021年改訂PDF | §II.9.3でAR/AS/CL/SK/HHをプロサインとして列挙。CLの連続送信形を扱う運用ガイド。 |
+| S-IARU-03 | IRA, *Conflicting CW Procedure*, IARU Region 1 General Conference 2014, paper VA14_C3_40 | https://www.ira.is/wp-content/uploads/2017/07/VA14_C3_40-IRA-Conflicting-CW-Procedure.pdf | 2014年、IARU Region 1会議提出資料 | IRAが提出した立場表明・勧告案。CLを2文字で送る慣行、KNを一つのシンボルとして送る慣行を併記する。IARUの採択済み勧告・規制機関の規則とは扱わない。 |
+| S-A1-01 | A1 CLUB, 和文モールス符号表 | https://a1club.org/wabun/wabun.html | ウェブページ。ページ上で固定版番号を確認できず | アマチュア無線クラブの和文符号表。和文48字の主要な実装転記元。 |
+| S-A1-02 | A1 CLUB, モールス通信への誘い | https://a1club.org/info/Invitation_to_CW.pdf | PDF | 和文・欧文の対応、通常数字、符号の構成・間隔に関する補助資料。 |
+| S-A1-03 | A1 CLUB, 和文練習：[ホレ]と[ラタ] | https://a1club.org/info/wabun/rensyu.html | ウェブページ | ホレを和文本文開始、ラタを訂正符号と説明し、アマチュア運用での欧文・和文切替前置にも言及。 |
+| S-A1-04 | A1 CLUB / ICWC / KCJ, CW HANDBOOK 2024, C3 和文モールス符号 | https://a1club.org/info/CWHANDBOOK2024.pdf#page=95 | 2024年版ハンドブック、C3 | PDF抽出時に複数列・改行の再構成が必要。行列を再構成すると和文48字と括弧等の符号値はA1 CLUBウェブ表と一致。ウェブ表とは別の資料として運用例・表記も参照する。 |
+| S-A1-05 | A1 CLUB, CW略符号 | https://a1club.org/info/abbreviation.htm | ウェブページ | 下線付き略号は続けて送信するという凡例、KN等のアマチュア運用略号の送信形態を確認。 |
+| S-KB6NU-01 | KB6NU, *CW Geek’s Guide to Having Fun With Morse Code: Prosigns* | https://www.kb6nu.com/cw-geeks-no-nonsense-guide-to-having-fun-with-morse-code-prosigns/ | 2014年 | AR/AS/BK/CL/SK/VE等のアマチュア運用上のプロサイン説明。二次的な運用・学習資料。 |
+| S-JARL-01 | JARL 2017 和文モールス資料 | 既存の `docs/eight-source-morse-crosscheck.md` に記録した原資料リンクを参照 | 2017年資料 | 和文48字の照合。PDF抽出テキストだけでなく表の視覚的な行対応も確認した。 |
+
+### 2.2 参考となる二次資料・学習サイト
+
+| ID | 資料 | URL | 用途・留意点 |
+|---|---|---|---|
+| S-MCW-01 | Morse Code World, International Morse Code | https://morsecode.world/international/morse2.html | 国際符号とプロサイン表記・間隔の学習用資料。ITUを一次参照とする。 |
+| S-MCW-02 | Morse Code World, CW QSO Formats and Conventions | https://morsecode.world/qso-formats.html | IARU第4版のKN・BKに関する記述を解説。 |
+| S-MCWK-01 | Morse Code Works, Japanese Morse Code Translator | https://morsecodeworks.com/japanese-morse-code-translator/ | 和文48字・句読点の掲載値を確認。句点「。」を独立掲載するが、その値は他資料と一致しない。 |
+| S-MCWK-02 | Morse Code Works, 日本語版トップ | https://morsecodeworks.com/ja/ | 和文48字と記号の一覧。和文表の由来説明も併せて確認。 |
+| S-HARC-01 | HARCMT, Morse Code Chart Rev.4 | https://harcmt.org/wp-content/uploads/harc-ref/cw-morse-code-chart-rev4.pdf | 学習用チャート。開き括弧とKNの同一性を説明する一方、KN欄の符号表記に誤記とみられる箇所がある。 |
+| S-CROM-01 | Cromwell International, Morse Code | https://cromwell-intl.com/radio/morse-code.html | 欧文・和文・DO/SNの切替説明を確認。和文表の独立した標準根拠とはみなさない。 |
+| S-MCODES-01 | MorseCodes.org, Morse Code Chart | https://morsecodes.org/morse-code-chart.pdf | 国際句点を `.-.-.` と誤掲載。ITUの `.-.-.-` と照合する誤記例。 |
+| S-MCN-01 | MorseCodeNow, Morse Code Chart | https://morsecodenow.com/chart | 国際句点を `.-.-.` と誤掲載するページがある。一方、同サイトの句読点解説はITU値 `.-.-.-` を掲載しており、サイト内資料間でも差がある。 |
+| S-MCODER-01 | MorseCoder, Morse Code Reference Chart | https://morsecoder.us/downloads/morse-code-chart-a4.pdf | 国際句点を `.-.-.` と誤掲載。ITUを出典と掲げることと個別値の正しさは別に検証する。 |
+| S-MCN-02 | MorseCodeNow, Morse Code Punctuation | https://morsecodenow.com/morse-code-punctuation | 国際句点 `.-.-.-` 等をITU値として掲載。句点の誤記例との対照資料。 |
+| S-POT-01 | Potamo, モールス | https://potamo.net/morse | 和文、数字略体、句読点の掲載状況を確認。法令表由来の説明がある項目は独立したアマチュア根拠に数えない。 |
+
+和文基本48字の8資料比較の対象、各資料の法令表依存関係、通常数字・略体数字・句読点の資料別掲載値は `docs/eight-source-morse-crosscheck.md` に保持する。本書は同表を重複転記せず、そこから得られた横断的な判断・衝突・未解決点をまとめる。
+
+## 3. 符号体系ごとの照合結果
+
+### 3.1 国際モールス
+
+- A-Zと通常数字0-9の現行割当てはITU-R M.1677-1および主要な学習資料と一致する。
+ は非標準の符号・意味の揺れや衝突があるため、現行は未対応とする。
 - SOS `...---...` は遭難信号として扱い、通常の単独送信文字トークンと同一視しない。
 
 ### 3.2 国際句読点・括弧の誤記資料
@@ -84,7 +154,7 @@ HARCMT Rev.4の句点は `.-.-.-` と正しく掲載されている。ただし�
 - `docs/eight-source-morse-crosscheck.md` に記録した8資料では、基本48字の掲載値が全行一致した。
 - ただし8資料が8つの独立した標準根拠であるわけではない。複数のサイトは無線局運用規則の表を直接参照・転記している。
 - A1 CLUBウェブ表をアマチュア向け実装データの直接転記元とし、法令表は歴史・法令資料の原典転記として分離する既存設計を維持する。
-- A1 CLUB CW HANDBOOK 2024 C3はウェブ表と複数行が不一致である。PDF抽出テキストには行・列の崩れや重複も含まれるため、PDF表全体をウェブ表の上書き根拠にしない。
+- CW HANDBOOK 2024 C3はPDF抽出テキストの列・行を再構成して照合した結果、和文48字と括弧等の符号値はA1 CLUBウェブ表と一致した。以前の「複数行不一致」「キ重複」という記述は抽出列の誤対応に基づく可能性が高く、撤回した。ハンドブックは[KN]・[DO]の実例も含むため、運用表記の補助根拠として利用する。
 - JA1XRQ HamFair 2019 PDFの抽出テキストで `イ` と `ウ` が同じ値に見える箇所は、原画像で確認できるまで確定誤記と断定しない。
 
 ### 3.4 和文句読点と句点「。」
@@ -199,7 +269,7 @@ A1 CLUBの和文練習資料は、[ホレ]を和文本文開始、[ラタ]を訂
 | 国際句点 | MorseCodes.org、MorseCodeNowのチャートページ、morsecoder.usで `.-.-.` と誤記。MorseCodeNowの解説ページは正しい値を掲載。 | ITUの `.-.-.-` を採用。サイト内ページ間の差も記録する。 |
 | HARC Rev.4の括弧/KN欄 | KNと開き括弧の同一性を説明しつつ、KN欄の符号列に誤記とみられる箇所 | 開き括弧のITU値 `-.--.` を優先。HARCの当該KN値を転記しない。 |
 | 和文48字 | 今回の8資料では全48行一致 | A1 CLUB Web表を実装転記元とし、他資料は照合根拠として記録。 |
-| A1 CLUB CW HANDBOOK 2024 C3 | ウェブ表と複数行で相違。抽出表に重複・行崩れ | 原表の画像・版の検証なしにウェブ表を上書きしない。 |
+| A1 CLUB CW HANDBOOK 2024 C3 | 抽出テキストの列・行対応を再構成するとウェブ表と符号値が一致 | 8資料とは別の補助資料として保持し、[KN]・[DO]等の運用例も参照。 |
 | JA1XRQ 2019 PDF | 抽出テキストに同符号の重複疑い | PDF原画像確認まで確定誤記としない。 |
 | 和文句点「。」 | `.-.-.-`、`.-.-..`、専用符号なしの複数説 | 標準和文48字に含めず、独立拡張として保留。 |
 | DO/SNとホレ/ラタ | 資料・運用文脈で表記が異なる | 同符号の別名・運用説明として登録し、無条件の自動モード切替はしない。 |
