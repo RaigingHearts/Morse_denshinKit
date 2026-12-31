@@ -16,6 +16,7 @@ from morse_catalog import (
 )
 from morse_common import MORSE_CODE
 from morse_decoder_codes import (
+    PROSIGN_ALIASES,
     PROSIGN_CODE_DICT,
     PROSIGN_DISPLAY_VALUES,
     PROSIGN_SOURCE_REFS,
@@ -94,6 +95,7 @@ def build_receiver_catalog():
             namespace=NAMESPACE_PROSIGN,
             kind=KIND_CONTROL,
             source_refs=PROSIGN_SOURCE_REFS.get(value, ()),
+            aliases=PROSIGN_ALIASES.get(value, ()),
         )
         for value, code in PROSIGN_CODE_DICT.items()
     )
