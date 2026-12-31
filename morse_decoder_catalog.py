@@ -22,6 +22,7 @@ from morse_decoder_codes import (
     PROSIGN_DISPLAY_VALUES,
     PROSIGN_SOURCE_REFS,
     PROSIGN_STANDARDIZATION_STATUS,
+    PROCEDURAL_SIGNAL_ALIASES,
     PROCEDURAL_SIGNAL_CODE_DICT,
     PROCEDURAL_SIGNAL_DISPLAY_VALUES,
     PROCEDURAL_SIGNAL_SOURCE_REFS,
@@ -111,6 +112,7 @@ def build_receiver_catalog():
             namespace=NAMESPACE_PROCEDURAL_SIGNAL,
             kind=KIND_CONTROL,
             source_refs=PROCEDURAL_SIGNAL_SOURCE_REFS.get(value, ()),
+            aliases=PROCEDURAL_SIGNAL_ALIASES.get(value, ()),
             standardization_status=PROCEDURAL_SIGNAL_STANDARDIZATION_STATUS.get(value, STANDARDIZATION_UNSPECIFIED),
         )
         for value, code in PROCEDURAL_SIGNAL_CODE_DICT.items()
