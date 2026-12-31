@@ -654,6 +654,8 @@ class ReceiverCatalogTests(unittest.TestCase):
                      if entry.entry_id == "historical-signal:RRRRR")
         self.assertEqual(entry.namespace, NAMESPACE_HISTORICAL_SIGNAL)
         self.assertEqual(entry.transmission_form, TRANSMISSION_FORM_CONTINUOUS)
+        self.assertNotIn(NAMESPACE_HISTORICAL_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertNotIn(NAMESPACE_HISTORICAL_SIGNAL, AMATEUR_WABUN_RECEIVE_NAMESPACES)
 
 
     def test_wabun_period_extension_is_opt_in_by_profile(self):
