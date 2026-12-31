@@ -212,6 +212,18 @@ IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition (2026) �
 
 送信トークン、受信カタログとモード別namespace、受信候補選択、GUI特殊符号プリセット・定型文、タイミング層を [送信・受信・GUIプリセット対応表](signal-implementation-matrix.md) に記録した。続く全件照合で、定型文27件、Python全54ファイルにおける旧表参照、和文カタログと現行国際信号・ITU候補の符号衝突、SK/VA/KA/CT/KNの出典上の呼称差を記録した。旧式sample.pyは独立した符号表を実際に使用し、テストも旧表を参照するため、現行CLI/Tk GUIで未使用という理由だけで削除できない。コード・データセット・GUI挙動は変更していない。
 
+## 13. 参照資料
+
+- IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition, v4.2.0 (2026): https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf
+- ITU-R Recommendation M.1677-1, *International Morse code*: https://www.itu.int/rec/R-REC-M.1677-1-200910-I
+- `docs/v2-design.md`: 2.x基本設計
+- `docs/morse-spec.md`: 現行符号・送受信契約
+- `docs/control-token-conventions.md`: 制御トークン・プロサイン表記
+- `docs/eight-source-morse-crosscheck.md`: 8資料の符号照合
+- `docs/signal-regression-coverage-matrix.md`: 信号・送受信回帰テストカバレッジ表
+- ARRL掲載IARU第3版資料（SK/VA呼称の差異確認）: https://www.arrl.org/files/file/Get%20Licensed/1-Eth-operating-IARU-ENGLISH-version3-2010.pdf#page=24
+- NA0TC, Morse Code & CW Operation（KA候補）: https://www.na0tc.org/lib/exe/fetch.php?media=technical%3Amorse_cw_apr_2019.pdf#page=4
+
 ## 14. 作業2の全件照合補遺
 
 作業2の静的全件照合を完了した。27件の定型文を個別に記録し、裸のAR・BT・BK・VA・K・KNと明示トークンを区別した。和文ホレ・ラタの裸表記、欧文・和文混在テンプレートの単一モード非対応も全件表に反映した。SKはIARU 2026でQSO終了のプロサイン、ITUではEnd of work信号として確認。VAは一次資料で別名が確定せず、資料間に呼称差がある。KAはITUのStarting signalと符号が一致するが、ITU本文はKAという略号を付していない。これらの出典上の差を実装済みトークンと混同しない。
@@ -223,12 +235,3 @@ IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition (2026) �
 ## 15. 回帰テストカバレッジ設計
 
 既存テストの対象を [信号・送受信回帰テストカバレッジ表](signal-regression-coverage-matrix.md) に対応付けた。現行テストは通常欧文・数字、AA改行、BK、K/AR/BT/HH、括弧衝突、候補選択UI等を個別に検証するが、登録信号全件・全衝突・27定型文を一つの登録データ駆動契約で網羅してはいない。文書作成のみで、テストコード追加・pytest実行は行っていない。
-
-## 13. 参照資料
-
-- IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition, v4.2.0 (2026): https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf
-- ITU-R Recommendation M.1677-1, *International Morse code*: https://www.itu.int/rec/R-REC-M.1677-1-200910-I
-- `docs/v2-design.md`: 2.x基本設計
-- `docs/morse-spec.md`: 現行符号・送受信契約
-- `docs/control-token-conventions.md`: 制御トークン・プロサイン表記
-- `docs/eight-source-morse-crosscheck.md`: 8資料の符号照合
