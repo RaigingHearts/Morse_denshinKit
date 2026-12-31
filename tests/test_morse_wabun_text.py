@@ -156,9 +156,11 @@ class WabunTextNormalizationTests(unittest.TestCase):
             encode_wabun_text("。", active_profile=PROFILE_AMATEUR_JOINED)
 
         result = encode_wabun_text(
-            "カ。", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED
+            "[ホレ]カ。[ラタ]", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED
         )
-        self.assertEqual(result.code_sequence, (".-..", ".-.-.-"))
+        self.assertEqual(
+            result.code_sequence, ("-..---", ".-..", ".-.-.-", "...-.")
+        )
 
     def test_amateur_joined_profile_uses_independent_wabun_baseline(self):
         result = encode_wabun_text("ヰヱ", active_profile="AMATEUR_JOINED")
