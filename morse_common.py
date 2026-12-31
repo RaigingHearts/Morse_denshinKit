@@ -68,8 +68,16 @@ DISTRESS_TOKEN_PATTERNS = {
     "[SOS]": ("...---...",),
 }
 
+# AA "All after" is an operational procedural signal. Keep it separate from
+# [AA], which is the application's line-boundary control, despite sharing
+# the same physical Morse pattern.
+PROCEDURAL_SIGNAL_TOKEN_PATTERNS = {
+    "[AA_ALL_AFTER]": (".-.-",),
+}
+
 INPUT_TOKEN_PATTERNS = dict(CONTROL_TOKEN_PATTERNS)
 INPUT_TOKEN_PATTERNS.update(DISTRESS_TOKEN_PATTERNS)
+INPUT_TOKEN_PATTERNS.update(PROCEDURAL_SIGNAL_TOKEN_PATTERNS)
 
 
 class UnsupportedMorseCharacter(ValueError):

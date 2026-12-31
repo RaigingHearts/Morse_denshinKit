@@ -72,6 +72,7 @@ python morse_decoader\\main.py
 - `[SN]`・`[VE]` はUnderstoodの別表記、`[VA]` はSK、`[KA]` はCTの別表記入力です。
 - `[INT]` はInterrogatoryの明示入力です。
 - `[SOS]` はプロサインではなく遭難信号の明示入力です。裸の `SOS` は通常の三文字として送信します。
+- `[AA]` はアプリケーションの行末制御です。All Afterの意味で送る場合は `[AA_ALL_AFTER]` を使います。同じ物理符号でも意味を混同しません。
 - `+` は `[AR]` と同じ連続AR信号として符号化します。
 - Internationalモードでは括弧 `(` / `)` をITU割当てで送信します。和文モードの括弧は和文符号表に従います。
 - InternationalモードではITU掲載のコロン、アポストロフィ、引用符、Commercial at、括弧を送信できます。`“`・`”` とASCII `"` は同じ引用符符号です。
