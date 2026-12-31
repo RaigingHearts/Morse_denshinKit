@@ -406,7 +406,7 @@ class MorseDecoderApp(tk.Tk):
             )
         lines.extend(("", "## 候補データ", "",
             "| No. | 候補集合 | 受信符号 | entry_id | code | value | aliases | namespace | kind | standardization_status | profile_ids | state_constraints | source_refs |",
-            "|---:|---|---|---|---|---|---|---|---|---|---|---|"))
+            "|---:|---|---|---|---|---|---|---|---|---|---|---|---|"))
         for number, record in enumerate(self.candidate_records.values(), 1):
             resolution = record["fragment"].resolution
             for set_name, entries in (("表示候補", resolution.filtered_candidates), ("全候補", resolution.original_candidates)):
