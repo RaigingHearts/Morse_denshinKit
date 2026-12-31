@@ -201,7 +201,7 @@ class ReceiverCatalogTests(unittest.TestCase):
                 ("KN（連続送信：指定局のみ応答）", NAMESPACE_PROSIGN),
             },
         )
-        self.assertEqual(encode_playback_sequence("KN"), "-.-" + "\\x01" + "-.")
+        self.assertEqual(encode_playback_sequence("KN"), "-.-" + "\x01" + "-.")
         self.assertNotIn("[KN]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
 
     def test_cl_continuous_prosign_is_separate_from_spaced_abbreviation(self):
@@ -209,7 +209,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         cl = next(entry for entry in result.filtered_candidates if entry.entry_id == "prosign:CL")
         self.assertEqual(cl.standardization_status, "SOURCE_DEPENDENT_OPERATING_PRACTICE")
         self.assertEqual(cl.code, "-.-..-..")
-        self.assertEqual(encode_playback_sequence("CL"), "-.-." + "\\x01" + ".-..")
+        self.assertEqual(encode_playback_sequence("CL"), "-.-." + "\x01" + ".-..")
         self.assertNotIn("[CL]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
         self.assertTrue(any(ref.source_id == "IARU_R1_EOP_2010_3RD_EDITION" for ref in cl.source_refs))
 
@@ -222,7 +222,7 @@ class ReceiverCatalogTests(unittest.TestCase):
         self.assertNotEqual(understood.entry_id, rata.entry_id)
         self.assertEqual(result.status, STATUS_AMBIGUOUS)
         self.assertEqual(PROSIGN_ALIASES["UNDERSTOOD"], ("SN", "VE"))
-        self.assertEqual(encode_playback_sequence("SN"), "..." + "\\x01" + "-.")
+        self.assertEqual(encode_playback_sequence("SN"), "..." + "\x01" + "-.")
         self.assertNotIn("[SN]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
 
     def test_bk_standardization_status_does_not_remove_existing_prosign_candidate(self):
