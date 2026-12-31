@@ -83,6 +83,7 @@ REVERSE_MORSE_CODE_DICT = {
 # Alternate text notation for the same AR prosign; not a separate candidate.
 PROSIGN_ALIASES = {
     "AR": ("+",),
+    "UNDERSTOOD": ("SN", "VE"),
 }
 
 PROSIGN_CODE_DICT = {
@@ -91,6 +92,9 @@ PROSIGN_CODE_DICT = {
     "BK": "-...-.-",
     "SK": "...-.-",
     "HH": "........",
+    "KN": "-.--.",
+    "CL": "-.-..-..",
+    "UNDERSTOOD": "...-.",
 }
 
 PROCEDURAL_SIGNAL_CODE_DICT = {
@@ -105,6 +109,9 @@ PROSIGN_DISPLAY_VALUES = {
     "BK": "[BK]（Break：中断要求／送受信交代）",
     "SK": "[SK]（End of work：交信終了）",
     "HH": "[HH]（訂正）",
+    "KN": "KN（連続送信：指定局のみ応答）",
+    "CL": "CL（連続送信：局閉鎖）",
+    "UNDERSTOOD": "Understood（了解）",
 }
 
 PROCEDURAL_SIGNAL_DISPLAY_VALUES = {
@@ -161,6 +168,48 @@ PROSIGN_SOURCE_REFS = {
             source_id="MORSE_CODE_WORLD_INTERNATIONAL_MORSE2",
             table="Prosigns",
             locator="<SK> End of transmission — ...-.-",
+            verification_status="confirmed",
+        ),
+    ),
+    "KN": (
+        SourceRef(
+            source_id="IARU_R1_EOP_2026_4TH_EDITION",
+            table="13.2.4 Calling Specific Stations / footnote 55",
+            locator="Many operators treat continuous <KN> as a prosign; footnote states KN has not been standardized by regulators",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="A1_CLUB_CW_ABBREVIATIONS",
+            table="CW略符号 / 下線付き略号",
+            locator="Continuous KN is described separately from ordinary K and N; code -.--.",
+            verification_status="confirmed",
+        ),
+    ),
+    "CL": (
+        SourceRef(
+            source_id="IARU_R1_EOP_2010_3RD_EDITION",
+            table="II.9.3 Prosigns / II.9.6 Closing codes",
+            locator="CL is explicitly classified as a prosign meaning closing / closing down",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="KB6NU_CW_GEEK_PROSIGNS",
+            table="Prosigns / CL",
+            locator="CL is described as a prosign meaning closing; sent at the end of the final QSO transmission",
+            verification_status="confirmed",
+        ),
+    ),
+    "UNDERSTOOD": (
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part I / 1.1.3 Miscellaneous signs",
+            locator="Understood — ...-.",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="MORSE_CODE_WORLD_INTERNATIONAL_MORSE2",
+            table="Prosigns",
+            locator="<SN> Understood; <VE> alternate notation — ...-.",
             verification_status="confirmed",
         ),
     ),
@@ -223,6 +272,19 @@ PROCEDURAL_SIGNAL_SOURCE_REFS = {
             verification_status="confirmed",
         ),
     ),
+}
+
+PROSIGN_STANDARDIZATION_STATUS = {
+    "BK": "ABBREVIATION_STANDARDIZED_NOT_PROSIGN",
+    "KN": "NOT_STANDARDIZED_BY_REGULATORS",
+    "CL": "SOURCE_DEPENDENT_OPERATING_PRACTICE",
+    "UNDERSTOOD": "ITU_SIGNAL_LISTED",
+}
+
+PROCEDURAL_SIGNAL_STANDARDIZATION_STATUS = {
+    "K": "ITU_SIGNAL_LISTED",
+    "AS": "ITU_SIGNAL_LISTED",
+    "CT": "ITU_SIGNAL_LISTED",
 }
 
 # Compatibility decoding remains intentionally limited to AA as line break.
