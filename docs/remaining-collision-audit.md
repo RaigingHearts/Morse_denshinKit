@@ -241,7 +241,7 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 - `tests/test_morse_decoder_catalog.py` に、現行登録済みのInternational / Wabun基本文字・制御信号・記号の衝突候補を一括確認するデータ駆動テストを追加した。
 - `tests/test_morse_wabun_abbreviated_numbers.py` に、略体数字0〜9の衝突とprofileによる候補分離、通常数字4・5・6との同符号関係を確認するテストを追加した。
 - 既存の符号データ、送信パーサー、受信候補の実データは変更していない。
-- KN、Understood/SN/VE、DO、×の未対応項目は文書化のみ。新しい候補・alias・入力正規化はまだ追加していない。
+- KN、Understood/SN/VE、DO、ITU accented e、×の未対応項目は文書化のみ。新しい候補・alias・入力正規化はまだ追加していない。
 
 ### 推奨する次の設計判断
 
