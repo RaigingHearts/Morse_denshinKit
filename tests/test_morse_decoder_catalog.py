@@ -10,6 +10,8 @@ from morse_catalog import (
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
 )
+from morse_common import encode_playback_sequence, encode_text
+from morse_decoder_codes import PROSIGN_CODE_DICT, PROCEDURAL_SIGNAL_CODE_DICT
 from morse_decoder_catalog import (
     INTERNATIONAL_RECEIVE_NAMESPACES,
     AMATEUR_WABUN_RECEIVE_NAMESPACES,
@@ -173,6 +175,66 @@ class ReceiverCatalogTests(unittest.TestCase):
             {entry.value for entry in result.filtered_candidates}, {"="}
         )
         self.assertEqual(len(result.filtered_candidates[0].source_refs), 2)
+
+    def test_new_explicit_signal_tokens_are_sent_as_single_units(self):
+        expected = {
+            "[SK]": "...-.-",
+            "[AS]": ".-...",
+            "[CT]": "-.-.-",
+        }
+        for token, code in expected.items():
+            with self.subTest(token=token):
+                self.assertEqual(encode_text(token), [code])
+                self.assertEqual(encode_playback_sequence(token), code)
+
+    def test_bare_signal_abbreviations_remain_separate_ordinary_letters(self):
+        expected = {
+            "SK": "..." + "\\001" + "-.-",
+            "AS": ".-" + "\\001" + "...",
+            "CT": "-.-." + "\\001" + "-",
+        }
+        for text, sequence in expected.items():
+            with self.subTest(text=text):
+                self.assertEqual(encode_playback_sequence(text), sequence)
+
+    def test_new_signal_patterns_and_namespaces_are_registered(self):
+        self.assertEqual(PROSIGN_CODE_DICT["SK"], "...-.-")
+        self.assertEqual(PROCEDURAL_SIGNAL_CODE_DICT["AS"], ".-...")
+        self.assertEqual(PROCEDURAL_SIGNAL_CODE_DICT["CT"], "-.-.-")
+        self.assertIn(NAMESPACE_PROSIGN, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, AMATEUR_WABUN_RECEIVE_NAMESPACES)
+
+    def test_sk_is_registered_as_a_prosign_candidate(self):
+        result = self.catalog.resolve(
+            "...-.-", active_namespaces=INTERNATIONAL_RECEIVE_NAMESPACES
+        )
+        self.assertEqual(result.status, STATUS_CONFIRMED)
+        entry = result.filtered_candidates[0]
+        self.assertEqual(entry.namespace, NAMESPACE_PROSIGN)
+        self.assertEqual(entry.value, "[SK]（End of work：交信終了）")
+        self.assertTrue(any(ref.source_id == "ITU_R_M1677_1" for ref in entry.source_refs))
+
+    def test_as_and_ct_keep_their_wabun_collision_candidates(self):
+        expected = {
+            ".-...": ("[AS]（Wait：待て）", "オ"),
+            "-.-.-": ("[CT]（Starting signal：開始信号）", "サ"),
+        }
+        for code, values in expected.items():
+            with self.subTest(code=code):
+                result = self.catalog.resolve(
+                    code,
+                    active_namespaces=(
+                        NAMESPACE_PROCEDURAL_SIGNAL,
+                        NAMESPACE_WABUN,
+                    ),
+                    active_profile=PROFILE_AMATEUR_JOINED,
+                )
+                self.assertEqual(result.status, STATUS_AMBIGUOUS)
+                self.assertEqual(
+                    {entry.value for entry in result.filtered_candidates},
+                    set(values),
+                )
 
 
 if __name__ == "__main__":
