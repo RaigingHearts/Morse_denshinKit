@@ -25,7 +25,7 @@ WABUN_PERIOD_EXTENSION_ENTRY = MorseEntry(
             source_id="MORSE_REFERENCE_CHECK_SHEET_20261226",
             table="標準モールス符号確認シート／Sheet1",
             locator="ID052: .-.-.-／.または句点「。」",
-            verification_status="confirmed",
+            verification_status="unverified",
         ),
         SourceRef(
             source_id="JARL_MORSE_TABLE_2017",
