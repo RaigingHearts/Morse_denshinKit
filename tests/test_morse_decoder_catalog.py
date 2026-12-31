@@ -269,5 +269,81 @@ class ReceiverCatalogTests(unittest.TestCase):
                 )
 
 
+    def test_all_registered_international_and_wabun_collisions_preserve_candidates(self):
+        expected = {
+            ".-": {("A", NAMESPACE_INTERNATIONAL), ("イ", NAMESPACE_WABUN)},
+            "-...": {("B", NAMESPACE_INTERNATIONAL), ("ハ", NAMESPACE_WABUN)},
+            "-.-.": {("C", NAMESPACE_INTERNATIONAL), ("ニ", NAMESPACE_WABUN)},
+            "-..": {("D", NAMESPACE_INTERNATIONAL), ("ホ", NAMESPACE_WABUN)},
+            ".": {("E", NAMESPACE_INTERNATIONAL), ("ヘ", NAMESPACE_WABUN)},
+            "..-.": {("F", NAMESPACE_INTERNATIONAL), ("チ", NAMESPACE_WABUN)},
+            "--.": {("G", NAMESPACE_INTERNATIONAL), ("リ", NAMESPACE_WABUN)},
+            "....": {("H", NAMESPACE_INTERNATIONAL), ("ヌ", NAMESPACE_WABUN)},
+            "..": {("I", NAMESPACE_INTERNATIONAL), ("゛", NAMESPACE_WABUN)},
+            ".---": {("J", NAMESPACE_INTERNATIONAL), ("ヲ", NAMESPACE_WABUN)},
+            "-.-": {
+                ("K", NAMESPACE_INTERNATIONAL),
+                ("[K]（送信要求）", NAMESPACE_PROCEDURAL_SIGNAL),
+                ("ワ", NAMESPACE_WABUN),
+            },
+            ".-..": {("L", NAMESPACE_INTERNATIONAL), ("カ", NAMESPACE_WABUN)},
+            "--": {("M", NAMESPACE_INTERNATIONAL), ("ヨ", NAMESPACE_WABUN)},
+            "-.": {("N", NAMESPACE_INTERNATIONAL), ("タ", NAMESPACE_WABUN)},
+            "---": {("O", NAMESPACE_INTERNATIONAL), ("レ", NAMESPACE_WABUN)},
+            ".--.": {("P", NAMESPACE_INTERNATIONAL), ("ツ", NAMESPACE_WABUN)},
+            "--.-": {("Q", NAMESPACE_INTERNATIONAL), ("ネ", NAMESPACE_WABUN)},
+            ".-.": {("R", NAMESPACE_INTERNATIONAL), ("ナ", NAMESPACE_WABUN)},
+            "...": {("S", NAMESPACE_INTERNATIONAL), ("ラ", NAMESPACE_WABUN)},
+            "-": {("T", NAMESPACE_INTERNATIONAL), ("ム", NAMESPACE_WABUN)},
+            "..-": {("U", NAMESPACE_INTERNATIONAL), ("ウ", NAMESPACE_WABUN)},
+            "...-": {("V", NAMESPACE_INTERNATIONAL), ("ク", NAMESPACE_WABUN)},
+            ".--": {("W", NAMESPACE_INTERNATIONAL), ("ヤ", NAMESPACE_WABUN)},
+            "-..-": {("X", NAMESPACE_INTERNATIONAL), ("マ", NAMESPACE_WABUN)},
+            "-.--": {("Y", NAMESPACE_INTERNATIONAL), ("ケ", NAMESPACE_WABUN)},
+            "--..": {("Z", NAMESPACE_INTERNATIONAL), ("フ", NAMESPACE_WABUN)},
+            "-...-": {("=", NAMESPACE_RECEIVER_ONLY), ("メ", NAMESPACE_WABUN)},
+            ".-.-.": {
+                ("[AR]（メッセージ終了）", NAMESPACE_PROSIGN),
+                ("ン", NAMESPACE_WABUN),
+            },
+            "-..-.": {("/", NAMESPACE_INTERNATIONAL), ("モ", NAMESPACE_WABUN)},
+            "-.--.": {("(", NAMESPACE_RECEIVER_ONLY), ("ル", NAMESPACE_WABUN)},
+            "-.--.-": {(")", NAMESPACE_RECEIVER_ONLY), ("（", NAMESPACE_WABUN)},
+            ".-..-.": {("“”", NAMESPACE_RECEIVER_ONLY), ("）", NAMESPACE_WABUN)},
+            ".-.-": {("AA（改行）", NAMESPACE_PROSIGN), ("ロ", NAMESPACE_WABUN)},
+            ".-.-.-": {
+                (".", NAMESPACE_INTERNATIONAL),
+                ("、", NAMESPACE_WABUN),
+                ("。", NAMESPACE_WABUN),
+            },
+            ".-...": {
+                ("[AS]（Wait：待て）", NAMESPACE_PROCEDURAL_SIGNAL),
+                ("オ", NAMESPACE_WABUN),
+            },
+            "-.-.-": {
+                ("[CT]（Starting signal：開始信号）", NAMESPACE_PROCEDURAL_SIGNAL),
+                ("サ", NAMESPACE_WABUN),
+            },
+        }
+
+        for code, expected_candidates in expected.items():
+            with self.subTest(code=code):
+                result = self.catalog.resolve(
+                    code, active_profile=PROFILE_AMATEUR_JOINED
+                )
+                self.assertEqual(result.status, STATUS_AMBIGUOUS)
+                self.assertEqual(
+                    {(entry.value, entry.namespace)
+                     for entry in result.filtered_candidates},
+                    expected_candidates,
+                )
+
+        ar = next(
+            entry for entry in self.catalog.candidates_for(".-.-.")
+            if entry.namespace == NAMESPACE_PROSIGN
+        )
+        self.assertEqual(ar.aliases, ("+",))
+
+
 if __name__ == "__main__":
     unittest.main()
