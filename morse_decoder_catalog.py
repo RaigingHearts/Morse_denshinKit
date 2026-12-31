@@ -30,6 +30,7 @@ from morse_decoder_codes import (
     PROCEDURAL_SIGNAL_SOURCE_REFS,
     PROCEDURAL_SIGNAL_STANDARDIZATION_STATUS,
     RECEIVER_ONLY_ALIASES,
+    RECEIVER_ONLY_STANDARDIZATION_STATUS,
     RECEIVER_ONLY_MAPPINGS,
     RECEIVER_ONLY_SOURCE_REFS,
 )
@@ -93,6 +94,7 @@ def build_receiver_catalog():
             kind=KIND_CHARACTER,
             source_refs=RECEIVER_ONLY_SOURCE_REFS.get(value, ()),
             aliases=RECEIVER_ONLY_ALIASES.get(value, ()),
+            standardization_status=RECEIVER_ONLY_STANDARDIZATION_STATUS.get(value, STANDARDIZATION_UNSPECIFIED),
             transmission_form=(
                 TRANSMISSION_FORM_CONTINUOUS if value == "="
                 else TRANSMISSION_FORM_SINGLE_CHARACTER
