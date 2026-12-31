@@ -135,9 +135,16 @@ class MorseDecoderApp(tk.Tk):
         tk.Label(self, text="受信符号と候補").pack(anchor=tk.W, padx=12)
         candidate_frame = tk.Frame(self)
         candidate_frame.pack(padx=10, fill=tk.BOTH, expand=True)
+
+        # Keep the scrollable candidate list and the selection controls in
+        # separate pack containers. Packing a full-height LEFT/RIGHT widget
+        # directly into candidate_frame can leave no cavity for the controls.
+        candidate_list_frame = tk.Frame(candidate_frame)
+        candidate_list_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+
         columns = ("code", "boundary", "status", "candidates", "selected")
         self.candidate_tree = ttk.Treeview(
-            candidate_frame, columns=columns, show="headings", height=8
+            candidate_list_frame, columns=columns, show="headings", height=8
         )
         headings = (
             ("code", "符号列", 90),
@@ -151,7 +158,7 @@ class MorseDecoderApp(tk.Tk):
             self.candidate_tree.column(column, width=width, stretch=(column == "candidates"))
         self.candidate_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.candidate_scrollbar = ttk.Scrollbar(
-            candidate_frame, orient=tk.VERTICAL,
+            candidate_list_frame, orient=tk.VERTICAL,
             command=self.candidate_tree.yview
         )
         self.candidate_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
@@ -163,7 +170,7 @@ class MorseDecoderApp(tk.Tk):
         )
 
         selection_frame = tk.Frame(candidate_frame)
-        selection_frame.pack(fill=tk.X, pady=(4, 2))
+        selection_frame.pack(side=tk.BOTTOM, fill=tk.X, pady=(4, 2))
         self.candidate_listbox = tk.Listbox(
             selection_frame, height=3, selectmode=tk.SINGLE,
             exportselection=False
