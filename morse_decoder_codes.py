@@ -15,8 +15,10 @@ from morse_catalog import (
 from morse_common import MORSE_CODE
 
 
-# Receiver-only symbols are kept out of the shared sender character model.
-# The quotation-mark mapping is sourced independently from ITU-R M.1677-1.
+# International extension symbols are kept out of the core shared character table.
+# Matching sender mappings live in INTERNATIONAL_SENDER_EXTENSION_CODES;
+# the receiver catalog keeps these entries in INTERNATIONAL_EXTENSION.
+# All listed standard punctuation values are sourced from ITU-R M.1677-1.
 INTERNATIONAL_EXTENSION_MAPPINGS = {
     "(": "-.--.",
     ")": "-.--.-",
@@ -130,7 +132,7 @@ INTERNATIONAL_EXTENSION_SOURCE_REFS = {
 RECEIVER_ONLY_SOURCE_REFS = INTERNATIONAL_EXTENSION_SOURCE_REFS  # legacy import alias
 
 MORSE_CODE_DICT = dict(MORSE_CODE)
-MORSE_CODE_DICT.update(RECEIVER_ONLY_MAPPINGS)
+MORSE_CODE_DICT.update(INTERNATIONAL_EXTENSION_MAPPINGS)
 
 # Retained as a compatibility mapping for code that imports the old name.
 REVERSE_MORSE_CODE_DICT = {
