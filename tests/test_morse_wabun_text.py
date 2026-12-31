@@ -2,7 +2,8 @@ import unittest
 
 from morse_catalog import (
     KIND_CHARACTER, NAMESPACE_WABUN, PROFILE_AMATEUR_WABUN,
-    PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+    PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_JOINED_EXTENDED,
+    PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
     MorseCatalog, MorseEntry,
 )
 from morse_wabun_amateur_table import AMATEUR_WABUN_ENTRIES
@@ -149,6 +150,15 @@ class WabunTextNormalizationTests(unittest.TestCase):
     def test_word_space_is_preserved_as_a_boundary_not_a_character_code(self):
         result = encode_wabun_text("カ ハ")
         self.assertEqual(result.code_sequence, (".-..", " ", "-..."))
+
+    def test_period_extension_requires_explicit_extended_profile(self):
+        with self.assertRaises(UnsupportedWabunCharacter):
+            encode_wabun_text("。", active_profile=PROFILE_AMATEUR_JOINED)
+
+        result = encode_wabun_text(
+            "。", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED
+        )
+        self.assertEqual(result.code_sequence, (".-.-.-",))
 
     def test_amateur_joined_profile_uses_independent_wabun_baseline(self):
         result = encode_wabun_text("ヰヱ", active_profile="AMATEUR_JOINED")
