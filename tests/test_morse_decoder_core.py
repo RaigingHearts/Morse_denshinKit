@@ -3,8 +3,12 @@
 import unittest
 
 from morse_catalog import (
+    KIND_CHARACTER,
+    NAMESPACE_INTERNATIONAL,
     PROFILE_AMATEUR_JOINED,
     PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+    MorseCatalog,
+    MorseEntry,
 )
 from morse_decoder_catalog import (
     AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
@@ -183,6 +187,48 @@ class MorseDecoderCoreTests(unittest.TestCase):
             entry.value == "ロ"
             for entry in kana_fragment.resolution.filtered_candidates
         ))
+
+        # RATA is deliberately not configured as an automatic return signal.
+        for mark in "...-.":
+            decoder.process_sound_element(0.17 if mark == "-" else 0.08)
+        rata_fragment, _ = decoder.process_silence_gap_candidates(0.16)
+        self.assertIsNone(rata_fragment.mode_transition)
+        self.assertEqual(decoder.active_namespaces, AMATEUR_WABUN_RECEIVE_NAMESPACES)
+        self.assertEqual(decoder.active_profile, PROFILE_AMATEUR_JOINED)
+
+    def test_ambiguous_hore_candidate_does_not_switch_receive_mode(self):
+        base_catalog = build_receiver_catalog()
+        catalog = MorseCatalog(
+            base_catalog.entries + (
+                MorseEntry(
+                    "test:ambiguous-hore-code",
+                    "-..---",
+                    "TEST",
+                    NAMESPACE_INTERNATIONAL,
+                    KIND_CHARACTER,
+                ),
+            )
+        )
+        decoder = MorseDecoderCore(
+            catalog=catalog,
+            active_namespaces=INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+            },
+        )
+
+        for mark in "-..---":
+            decoder.process_sound_element(0.17 if mark == "-" else 0.08)
+        fragment, _ = decoder.process_silence_gap_candidates(0.16)
+
+        self.assertEqual(fragment.resolution.status, "AMBIGUOUS")
+        self.assertIsNone(fragment.mode_transition)
+        self.assertEqual(decoder.active_namespaces, INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertIsNone(decoder.active_profile)
 
     def test_hore_does_not_override_explicit_abbreviated_numeric_profile(self):
         decoder = MorseDecoderCore(
