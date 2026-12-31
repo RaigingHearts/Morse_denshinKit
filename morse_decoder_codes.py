@@ -15,7 +15,6 @@ RECEIVER_ONLY_MAPPINGS = {
     "(": "-.--.",
     ")": "-.--.-",
     "=": "-...-",
-    "+": ".-.-.",
     "@": ".--.-.",
     "“”": ".-..-.",
 }
@@ -34,14 +33,6 @@ RECEIVER_ONLY_SOURCE_REFS = {
             source_id="ITU_R_M1677_1",
             table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
             locator="Right-hand bracket (parenthesis) [)] — -.--.-",
-            verification_status="confirmed",
-        ),
-    ),
-    "+": (
-        SourceRef(
-            source_id="ITU_R_M1677_1",
-            table="Annex 1 / Part I / 1.1.3 Punctuation marks and miscellaneous signs",
-            locator="Cross or addition sign [+] — .-.-.",
             verification_status="confirmed",
         ),
     ),
@@ -89,6 +80,11 @@ REVERSE_MORSE_CODE_DICT = {
 # Prosign patterns are decoded separately from ordinary characters.
 # Bracketed CW notation is the text substitute for overline notation.
 # AA is rendered as a line break, not as the two letters A and A.
+# Alternate text notation for the same AR prosign; not a separate candidate.
+PROSIGN_ALIASES = {
+    "AR": ("+",),
+}
+
 PROSIGN_CODE_DICT = {
     "AA": ".-.-",
     "AR": ".-.-.",
