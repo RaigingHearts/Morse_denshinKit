@@ -258,5 +258,6 @@ Morse Code Worldの拡張ラテン文字表には、ITU基本文字表の範囲�
 - A1 CLUB FAQ「ホレとラタ」: https://www.a1club.org/faq/faq-22.htm
 - A1 CLUB「和文符号」練習ページ: https://a1club.org/info/wabun/rensyu.html
 - A1 CLUB CW HANDBOOK 2021, pp.93–94: https://a1club.org/info/CWHANDBOOK2021.pdf#page=94
+- A1 CLUB CW HANDBOOK 2024, p.102: https://a1club.org/info/CWHANDBOOK2024.pdf#page=102
 - Morse Code World, International Morse Code / Prosigns: https://morsecode.world/international/morse2.html
 
