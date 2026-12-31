@@ -204,7 +204,11 @@ IARU Ethics and Operating Procedures for the Radio Amateur, 4th Edition (2026) �
 
 作業順序は依存関係を示す。後続作業で仕様決定が必要な項目は、根拠と影響を記録してからコードを変更する。
 
-## 11. 作業1の初版成果物\n\n信号分類・一次出典・現行アプリ契約・ITU掲載信号・既知の同一物理符号衝突を [docs/signal-inventory.md](signal-inventory.md) に記録した。これは初版であり、送信パーサー・受信候補カタログ・GUIプリセットの全件照合は作業2で行う。信号の追加実装や既存意味の変更は行っていない。\n\n## 12. 参照資料
+## 11. 作業1の初版成果物
+
+信号分類・一次出典・現行アプリ契約・ITU掲載信号・既知の同一物理符号衝突を [信号インベントリ](signal-inventory.md) に記録した。これは初版であり、送信パーサー・受信候補カタログ・GUIプリセットの全件照合は作業2で行う。信号の追加実装や既存意味の変更は行っていない。
+
+## 12. 参照資料
 
 - IARU, *Ethics and Operating Procedures for the Radio Amateur*, 4th Edition, v4.2.0 (2026): https://www.iaru-r1.org/wp-content/uploads/2026/07/IARU-Ethics-and-Operating-Procedures-for-the-Radio-Amateur-4th-Ed-v4.2.0_F.pdf
 - ITU-R Recommendation M.1677-1, *International Morse code*: https://www.itu.int/rec/R-REC-M.1677-1-200910-I
