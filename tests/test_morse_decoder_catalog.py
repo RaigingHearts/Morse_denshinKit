@@ -111,7 +111,7 @@ class ReceiverCatalogTests(unittest.TestCase):
                 self.assertEqual(encode_playback_sequence(value), code)
                 self.assertEqual(
                     entry.standardization_status,
-                    "NOT_STANDARDIZED_BY_REGULATORS",
+                    "UNSPECIFIED",
                 )
                 self.assertTrue(entry.source_refs)
 
