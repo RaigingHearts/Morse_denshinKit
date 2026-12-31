@@ -54,6 +54,11 @@ from morse_amateur_numbers import AMATEUR_NUMERIC_ENTRIES
 from morse_wabun_abbreviated_numbers import WABUN_ABBREVIATED_NUMERIC_ENTRIES
 
 
+# Backward-compatible names for callers using the former receiver-only label.
+RECEIVER_ONLY_MAPPINGS = INTERNATIONAL_EXTENSION_MAPPINGS
+RECEIVER_ONLY_ALIASES = INTERNATIONAL_EXTENSION_ALIASES
+
+
 # Shared receive-mode namespace sets keep the GUI and catalog tests aligned.
 INTERNATIONAL_RECEIVE_NAMESPACES = (
     NAMESPACE_INTERNATIONAL,
