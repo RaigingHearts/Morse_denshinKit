@@ -3,10 +3,13 @@ import unittest
 from morse_common import MORSE_CODE
 from morse_decoder_codes import RECEIVER_ONLY_MAPPINGS
 from morse_catalog import (
-    KIND_CHARACTER, KIND_DAKUTEN, KIND_HANDAKUTEN, KIND_NUMBER, KIND_SYMBOL,
-    NAMESPACE_INTERNATIONAL, NAMESPACE_RECEIVER_ONLY, NAMESPACE_WABUN,
+    KIND_CHARACTER, KIND_CONTROL, KIND_DAKUTEN, KIND_HANDAKUTEN, KIND_NUMBER, KIND_SYMBOL,
+    NAMESPACE_INTERNATIONAL, NAMESPACE_PROSIGN, NAMESPACE_RECEIVER_ONLY, NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED, PROFILE_JP_LEGAL, STATUS_AMBIGUOUS,
     MorseCatalog, MorseEntry,
+)
+from morse_decoder_codes import (
+    PROSIGN_ALIASES, PROSIGN_CODE_DICT, PROSIGN_DISPLAY_VALUES, PROSIGN_SOURCE_REFS,
 )
 from morse_wabun_legal import (
     WABUN_LEGAL_ENTRIES, WABUN_LEGAL_CATALOG, WABUN_LEGAL_SOURCE_ID,
@@ -82,13 +85,24 @@ class WabunLegalCatalogTests(unittest.TestCase):
                        NAMESPACE_RECEIVER_ONLY, KIND_SYMBOL)
             for value, code in RECEIVER_ONLY_MAPPINGS.items()
         )
-        combined = MorseCatalog(international + receiver_only + WABUN_LEGAL_ENTRIES)
+        ar_prosign = MorseEntry(
+            "prosign:AR",
+            PROSIGN_CODE_DICT["AR"],
+            PROSIGN_DISPLAY_VALUES["AR"],
+            NAMESPACE_PROSIGN,
+            KIND_CONTROL,
+            source_refs=PROSIGN_SOURCE_REFS["AR"],
+            aliases=PROSIGN_ALIASES["AR"],
+        )
+        combined = MorseCatalog(
+            international + receiver_only + (ar_prosign,) + WABUN_LEGAL_ENTRIES
+        )
 
         checks = (
             (".-", ("A", "イ")),
             ("-...-", ("=", "メ", "＝")),
             (".-.-.-", (".", "、")),
-            (".-.-.", ("+", "ン", "＋")),
+            (".-.-.", ("[AR]（メッセージ終了）", "ン", "＋")),
             ("-.--.", ("(", "ル")),
             ("-.--.-", (")", "（")),
             # The quotation mark is independently present in both the receiver-only\n            # ITU source and the archival legal table; retain both source entries.\n            (".-..-.", ("“”", "）", "“”")),
