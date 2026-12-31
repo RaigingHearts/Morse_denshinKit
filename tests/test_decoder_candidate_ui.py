@@ -131,6 +131,8 @@ class CandidateSelectionUiTests(unittest.TestCase):
                 for target in node.targets:
                     if isinstance(target, ast.Name):
                         assignments[target.id] = node.value
+                    elif isinstance(target, ast.Attribute):
+                        assignments[target.attr] = node.value
             if (
                 isinstance(node, ast.Expr)
                 and isinstance(node.value, ast.Call)
