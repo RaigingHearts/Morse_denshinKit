@@ -54,6 +54,32 @@ class ReceiverCatalogTests(unittest.TestCase):
                     for ref in entry.source_refs
                 ))
 
+    def test_itu_colon_and_apostrophe_are_decodable_with_source_provenance(self):
+        for value, code in ((":", "---..."), ("'", ".----.")):
+            with self.subTest(value=value):
+                result = self.catalog.resolve(
+                    code, active_namespaces=(NAMESPACE_RECEIVER_ONLY,)
+                )
+                entry = next(
+                    item for item in result.filtered_candidates
+                    if item.value == value
+                    and item.namespace == NAMESPACE_RECEIVER_ONLY
+                )
+                self.assertEqual(entry.code, code)
+                self.assertEqual(entry.standardization_status, "ITU_SIGNAL_LISTED")
+                self.assertTrue(any(
+                    ref.source_id == "ITU_R_M1677_1"
+                    and ref.verification_status == "confirmed"
+                    for ref in entry.source_refs
+                ))
+        apostrophe = next(
+            item for item in self.catalog.resolve(
+                ".----.", active_namespaces=(NAMESPACE_RECEIVER_ONLY,)
+            ).filtered_candidates
+            if item.value == "'"
+        )
+        self.assertIn("’", apostrophe.aliases)
+
     def test_itu_accented_e_is_receive_only_and_collides_with_wabun_to(self):
         result = self.catalog.resolve("..-..")
         candidates = {
