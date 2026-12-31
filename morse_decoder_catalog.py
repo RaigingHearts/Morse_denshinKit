@@ -11,6 +11,8 @@ from morse_catalog import (
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_WABUN,
     STANDARDIZATION_UNSPECIFIED,
+    TRANSMISSION_FORM_CONTINUOUS,
+    TRANSMISSION_FORM_SINGLE_CHARACTER,
     NAMESPACE_WABUN_ABBREVIATED_NUMERIC,
     MorseCatalog,
     MorseEntry,
@@ -76,6 +78,7 @@ def build_receiver_catalog():
             value=value,
             namespace=NAMESPACE_INTERNATIONAL,
             kind=KIND_CHARACTER,
+            transmission_form=TRANSMISSION_FORM_SINGLE_CHARACTER,
         )
         for value, code in MORSE_CODE.items()
         if value not in "0123456789"
@@ -88,6 +91,10 @@ def build_receiver_catalog():
             namespace=NAMESPACE_RECEIVER_ONLY,
             kind=KIND_CHARACTER,
             source_refs=RECEIVER_ONLY_SOURCE_REFS.get(value, ()),
+            transmission_form=(
+                TRANSMISSION_FORM_CONTINUOUS if value == "="
+                else TRANSMISSION_FORM_SINGLE_CHARACTER
+            ),
         )
         for value, code in RECEIVER_ONLY_MAPPINGS.items()
     )
@@ -101,6 +108,7 @@ def build_receiver_catalog():
             source_refs=PROSIGN_SOURCE_REFS.get(value, ()),
             aliases=PROSIGN_ALIASES.get(value, ()),
             standardization_status=PROSIGN_STANDARDIZATION_STATUS.get(value, STANDARDIZATION_UNSPECIFIED),
+            transmission_form=TRANSMISSION_FORM_CONTINUOUS,
         )
         for value, code in PROSIGN_CODE_DICT.items()
     )
@@ -114,6 +122,10 @@ def build_receiver_catalog():
             source_refs=PROCEDURAL_SIGNAL_SOURCE_REFS.get(value, ()),
             aliases=PROCEDURAL_SIGNAL_ALIASES.get(value, ()),
             standardization_status=PROCEDURAL_SIGNAL_STANDARDIZATION_STATUS.get(value, STANDARDIZATION_UNSPECIFIED),
+            transmission_form=(
+                TRANSMISSION_FORM_SINGLE_CHARACTER if value == "K"
+                else TRANSMISSION_FORM_CONTINUOUS
+            ),
         )
         for value, code in PROCEDURAL_SIGNAL_CODE_DICT.items()
     )
