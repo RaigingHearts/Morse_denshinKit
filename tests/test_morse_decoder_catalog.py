@@ -127,8 +127,8 @@ class ReceiverCatalogTests(unittest.TestCase):
 
         self.assertEqual(result.status, STATUS_CONFIRMED)
         self.assertEqual(
-            tuple(entry.value for entry in result.original_candidates),
-            ("(", "ル"),
+            {entry.value for entry in result.original_candidates},
+            {"(", "ル", "KN（連続送信：指定局のみ応答）"},
         )
         self.assertEqual(
             tuple(entry.value for entry in result.filtered_candidates),
@@ -187,6 +187,47 @@ class ReceiverCatalogTests(unittest.TestCase):
             {ref.source_id for ref in ar.source_refs},
             {"IARU_R1_EOP_2026_4TH_EDITION", "ITU_R_M1677_1"},
         )
+
+    def test_kn_is_a_continuous_prosign_with_separate_regulatory_status(self):
+        result = self.catalog.resolve("-.--.")
+        kn = next(entry for entry in result.original_candidates if entry.entry_id == "prosign:KN")
+        self.assertEqual(kn.code, "-.--.")
+        self.assertEqual(kn.standardization_status, "NOT_STANDARDIZED_BY_REGULATORS")
+        self.assertEqual(
+            {(entry.value, entry.namespace) for entry in result.original_candidates},
+            {
+                ("(", NAMESPACE_RECEIVER_ONLY),
+                ("ル", NAMESPACE_WABUN),
+                ("KN（連続送信：指定局のみ応答）", NAMESPACE_PROSIGN),
+            },
+        )
+        self.assertEqual(encode_playback_sequence("KN"), "-.-" + "\\x01" + "-.")
+        self.assertNotIn("[KN]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
+
+    def test_cl_continuous_prosign_is_separate_from_spaced_abbreviation(self):
+        result = self.catalog.resolve("-.-..-..", active_namespaces=(NAMESPACE_PROSIGN,))
+        cl = next(entry for entry in result.filtered_candidates if entry.entry_id == "prosign:CL")
+        self.assertEqual(cl.standardization_status, "SOURCE_DEPENDENT_OPERATING_PRACTICE")
+        self.assertEqual(cl.code, "-.-..-..")
+        self.assertEqual(encode_playback_sequence("CL"), "-.-." + "\\x01" + ".-..")
+        self.assertNotIn("[CL]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
+        self.assertTrue(any(ref.source_id == "IARU_R1_EOP_2010_3RD_EDITION" for ref in cl.source_refs))
+
+    def test_understood_sn_ve_is_a_prosign_candidate_separate_from_wabun_rata(self):
+        result = self.catalog.resolve("...-.")
+        understood = next(entry for entry in result.original_candidates if entry.entry_id == "prosign:UNDERSTOOD")
+        rata = next(entry for entry in result.original_candidates if entry.value == "[ラタ]")
+        self.assertEqual(understood.aliases, ("SN", "VE"))
+        self.assertEqual(understood.standardization_status, "ITU_SIGNAL_LISTED")
+        self.assertNotEqual(understood.entry_id, rata.entry_id)
+        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        self.assertEqual(PROSIGN_ALIASES["UNDERSTOOD"], ("SN", "VE"))
+        self.assertEqual(encode_playback_sequence("SN"), "..." + "\\x01" + "-.")
+        self.assertNotIn("[SN]", __import__("morse_common").CONTROL_TOKEN_PATTERNS)
+
+    def test_bk_standardization_status_does_not_remove_existing_prosign_candidate(self):
+        bk = next(entry for entry in self.catalog.candidates_for("-...-.-") if entry.entry_id == "prosign:BK")
+        self.assertEqual(bk.standardization_status, "ABBREVIATION_STANDARDIZED_NOT_PROSIGN")
 
     def test_hh_is_an_eight_dit_receiver_control_candidate(self):
         result = self.catalog.resolve(
@@ -307,7 +348,11 @@ class ReceiverCatalogTests(unittest.TestCase):
                 ("ン", NAMESPACE_WABUN),
             },
             "-..-.": {("/", NAMESPACE_INTERNATIONAL), ("モ", NAMESPACE_WABUN)},
-            "-.--.": {("(", NAMESPACE_RECEIVER_ONLY), ("ル", NAMESPACE_WABUN)},
+            "-.--.": {
+                ("(", NAMESPACE_RECEIVER_ONLY),
+                ("ル", NAMESPACE_WABUN),
+                ("KN（連続送信：指定局のみ応答）", NAMESPACE_PROSIGN),
+            },
             "-.--.-": {(")", NAMESPACE_RECEIVER_ONLY), ("（", NAMESPACE_WABUN)},
             ".-..-.": {("“”", NAMESPACE_RECEIVER_ONLY), ("）", NAMESPACE_WABUN)},
             ".-.-": {("AA（改行）", NAMESPACE_PROSIGN), ("ロ", NAMESPACE_WABUN)},
