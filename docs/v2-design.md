@@ -680,7 +680,7 @@ ITU-R M.1677-1は国際モールスの文字と無線通信サービスにおけ
 | 信号・記号 | 受信カタログの登録元 | 登録状態 |
 |---|---|---|
 | 通常欧文文字 | `morse_common.MORSE_CODE` | `INTERNATIONAL` namespace |
-| International拡張記号 `(`、`)`、`:`,`'`,`=`、`@`、`“”` | `morse_decoder_codes.RECEIVER_ONLY_MAPPINGS`（旧変数名） | `INTERNATIONAL_EXTENSION` namespace |
+| International拡張記号 `(`、`)`、`:`,`'`,`;`,`_`,`=`、`@`、`“”` | `morse_decoder_codes.RECEIVER_ONLY_MAPPINGS`（旧変数名） | `INTERNATIONAL_EXTENSION` namespace |
 | AA、AR、BK、HH | `PROSIGN_CODE_DICT` | `PROSIGN` namespace |
 | K | `PROCEDURAL_SIGNAL_CODE_DICT` | `PROCEDURAL_SIGNAL` namespace |
 | 和文仮名・記号 | `AMATEUR_WABUN_ENTRIES`、拡張カタログ | `WABUN` namespace等 |
@@ -925,6 +925,8 @@ ITU-R M.1677-1およびIARU 2026はKを「Invitation to transmit」として説�
 | -..- | X（送信入力×はXへ正規化） | マ | XとWABUN候補を保持。×は独立候補にしない。 |
 | -.-..-.. | 連続CL [CL] | — | 出典依存の連続CL候補。裸のCLは通常のC・L。 |
 | -...-.- | 連続BK [BK] | — | 明示トークンで送信。標準化状態と実運用は別属性。 |
+| -.-.-. | セミコロン ; | — | 非ITUの慣用拡張。送受信対応、標準化状態はUNSPECIFIED。 |
+| ..--.- | アンダースコア _ | — | 非ITUの慣用拡張。送受信対応、標準化状態はUNSPECIFIED。 |
 | ...-.- | End of work / SK / VA | — | SKを正規候補、VAをaliasとして保持。 |
 | ........ | Error / HH | — | HHの連続信号候補を保持。 |
 | ...---... | SOS | — | DISTRESS_SIGNAL namespace。PROSIGNと統合しない。 |
@@ -932,7 +934,7 @@ ITU-R M.1677-1およびIARU 2026はKを「Invitation to transmit」として説�
 
 同じ物理符号を持つ候補は、選択中のモード・profileに応じて表示候補を絞り込めるが、元候補集合から削除しない。別表記aliasは同じ意味の候補を増やさず、異なる意味の候補は同じ符号であっても統合しない。
 
-Internationalのコロン・アポストロフィ・括弧・引用符・@等はINTERNATIONAL_EXTENSION namespaceで送受信対応する。セミコロンとアンダースコアは旧送信テーブル互換の非ITU拡張で、現行受信カタログには未登録。感嘆符・アンパサンド・ドル記号は符号の揺れまたは意味衝突があるため未対応とする。
+Internationalのコロン・アポストロフィ・括弧・引用符・@等はINTERNATIONAL_EXTENSION namespaceで送受信対応する。セミコロンとアンダースコアは旧送信テーブル互換の非ITU拡張として送受信カタログに登録し、標準化状態はUNSPECIFIEDとする。感嘆符・アンパサンド・ドル記号は符号の揺れまたは意味衝突があるため未対応とする。
 
 ## 12. 作業2の全件照合結果と残課題
 
@@ -1539,7 +1541,7 @@ ASは一般略語カテゴリから特殊信号カテゴリへ移した。KNは�
 - 旧CLI・GUI参照テーブルの左括弧誤割当てを修正した。
 - 既存の受信候補・意味衝突・出典メタデータは削除していない。
 
-この更新は送信入力・符号化経路と受信候補カタログの対応を追加したものである。ローカル全テスト357件成功はコード・テスト基準 `92b255d` の結果であり、現行 `d139d38` のコロン・アポストロフィ受信登録とnamespace変更後のテストは未実行。付録の過去の「送信トークンを追加しない」記述は調査当時の判断履歴として保持し、本更新以降の現行契約には適用しない。
+この更新は送信入力・符号化経路と受信候補カタログの対応を追加したものである。ローカル全テスト357件成功はコード・テスト基準 `92b255d` の結果であり、現行 `0f0dad7` のコロン・アポストロフィ受信登録とnamespace変更後のテストは未実行。付録の過去の「送信トークンを追加しない」記述は調査当時の判断履歴として保持し、本更新以降の現行契約には適用しない。
 
 ### 2026-12-31 International拡張受信候補
 
