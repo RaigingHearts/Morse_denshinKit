@@ -25,6 +25,10 @@ RECEIVER_ONLY_MAPPINGS = {
     "“”": ".-..-.",
 }
 
+RECEIVER_ONLY_ALIASES = {
+    "=": ("BT",),
+}
+
 RECEIVER_ONLY_SOURCE_REFS = {
     "(": (
         SourceRef(
