@@ -321,8 +321,8 @@ class MorseDecoderApp(tk.Tk):
             RECEIVE_EVENT_HORE_CONFIRMED: "ホレ確定",
             RECEIVE_EVENT_HORE_AMBIGUOUS: "ホレ曖昧",
             RECEIVE_EVENT_HORE_UNCERTAIN: "ホレ不確実",
-            RECEIVE_EVENT_RATA_OBSERVED: "ラタ観測",
-            RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ホレ未確認のラタ",
+            RECEIVE_EVENT_RATA_OBSERVED: "ラタ候補観測",
+            RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ラタ候補（ホレ未確認）",
             RECEIVE_EVENT_PARTIAL_SEQUENCE: "部分符号（制御符号prefix候補あり）",
         }
         if session_event.event_type in event_labels:
