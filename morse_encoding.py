@@ -4,6 +4,9 @@ from morse_wabun_text import encode_wabun_playback_sequence
 from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
 from morse_composite_mode import encode_composite_playback_sequence
 
+# Backward-compatible function alias for existing integrations.
+encode_mixed_mode_playback_sequence = encode_composite_playback_sequence
+
 MODE_INTERNATIONAL = "INTERNATIONAL"
 MODE_WABUN_AMATEUR_JOINED = "WABUN_AMATEUR_JOINED"
 MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC = "WABUN_AMATEUR_ABBREVIATED_NUMERIC"
