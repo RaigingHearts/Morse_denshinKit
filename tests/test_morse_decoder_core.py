@@ -20,7 +20,7 @@ from morse_decoder_core import (
     CandidateFragment,
     MorseDecoderCore,
     ReceiveSessionState,
-    RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE,
+    RECEIVE_EVENT_PARTIAL_SEQUENCE,
     RECEIVE_EVENT_HORE_AMBIGUOUS,
     RECEIVE_EVENT_HORE_CONFIRMED,
     RECEIVE_EVENT_HORE_UNCERTAIN,
@@ -388,21 +388,21 @@ class ReceiveSessionStateTests(unittest.TestCase):
         self.assertEqual(event.event_type, RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE)
         self.assertFalse(session.wabun_interval_open)
 
-    def test_incomplete_control_prefix_is_preserved_as_incomplete(self):
+    def test_uncertain_partial_code_records_possible_control_prefixes(self):
         session = ReceiveSessionState()
-        event = session.record(self.make_fragment("-..--", "FINAL"))
-        self.assertEqual(
-            event.event_type, RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE
+        event = session.record(
+            self.make_fragment("-..--", "FINAL"), uncertain=True
         )
+        self.assertEqual(event.event_type, RECEIVE_EVENT_PARTIAL_SEQUENCE)
         self.assertEqual(event.raw_code, "-..--")
+        self.assertEqual(event.possible_control_tokens, ("[ホレ]",))
         self.assertFalse(session.wabun_interval_open)
 
-    def test_unknown_control_prefix_at_character_boundary_is_not_called_incomplete(self):
+    def test_valid_wabun_character_prefix_is_not_mislabeled_as_partial_control(self):
         session = ReceiveSessionState()
         event = session.record(self.make_fragment("-..--", "CHARACTER"))
-        self.assertNotEqual(
-            event.event_type, RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE
-        )
+        self.assertEqual(event.event_type, "CONFIRMED")
+        self.assertEqual(event.possible_control_tokens, ("[ホレ]",))
 
     def test_reset_clears_session_history_and_interval(self):
         session = ReceiveSessionState()
