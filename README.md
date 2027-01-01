@@ -31,11 +31,11 @@ python morse_sound_generator\\main.py
 ```powershell
 python morse_sound_generator\\main.py -m amateur-joined
 python morse_sound_generator\\main.py -m wabun-abbreviated-numeric
-python morse_sound_generator\\main.py -m mixed
-python morse_sound_generator\\main.py -m mixed-abbreviated-numeric
+python morse_sound_generator\\main.py -m composite
+python morse_sound_generator\\main.py -m composite-abbreviated-numeric
 ```
 
-`-m wabun` はアマチュア和文連接モードの互換エイリアスです。法令表モードではありません。`mixed` は欧文で開始し、明示的な `[ホレ]` で和文へ入り、`[ラタ]` で欧文へ戻る混在送信です。`[ラタ:訂正]` は同じラタ符号を送り、和文状態を維持します。
+`-m wabun` はアマチュア和文連接モードの互換エイリアスです。法令表モードではありません。`composite`（旧 `mixed` / `mixed-abbreviated-numeric` も互換対応）は欧文で開始し、明示的な `[ホレ]` で和文へ入り、`[ラタ]` で欧文へ戻る欧文・和文複合電信です。`[ラタ:訂正]` は同じラタ符号を送り、和文状態を維持します。`[ラタ:訂正]` は同じラタ符号を送り、和文状態を維持します。
 
 入力中に **Ctrl+J** を押すとメッセージ内へ改行を挿入し、Enterで送信します。改行はAAプロサインへ変換します。周波数は `-f`、出力デバイスは `-d` で指定できます。利用可能な出力デバイスは `-l` で一覧表示します。
 
@@ -45,7 +45,7 @@ python morse_sound_generator\\main.py -m mixed-abbreviated-numeric
 python morse_sound_generator\\tk_main.py
 ```
 
-送信モードは「欧文」「和文（アマチュア連接）」「和文（数字略体）」に加え、「欧文・和文混在（アマチュア連接）」「欧文・和文混在（数字略体）」を選択できます。混在モードはメッセージ内の `[ホレ]`・`[ラタ]` に従って文字体系を切り替えます。通常の和文連接モードでは通常数字の符号を使用し、数字略体モードでは独立した略体数字符号を使用します。法令表は送信モードとして提供しません。
+送信モードは「欧文」「和文（アマチュア連接）」「和文（数字略体）」に加え、「欧文・和文複合電信（アマチュア連接）」「欧文・和文複合電信（数字略体）」を選択できます。複合電信モードはメッセージ内の `[ホレ]`・`[ラタ]` に従って文字体系を切り替えます。通常の和文連接モードでは通常数字の符号を使用し、数字略体モードでは独立した略体数字符号を使用します。法令表は送信モードとして提供しません。
 
 ひらがなは定義済みの規則でカタカナへ正規化し、小書き仮名は対応する大書き仮名へ変換します。濁音・半濁音は清音の符号と独立した濁点・半濁点符号を続けて送信します。未対応文字・不正な制御トークンは再生開始前に拒否します。
 
@@ -89,8 +89,9 @@ python morse_decoader\\main.py
 - `docs/amateur-numeric-conventions.md`: 通常数字
 - `docs/amateur-wabun-abbreviated-numeric-conventions.md`: 和文数字略体
 - `docs/control-token-conventions.md`: 制御トークンとprosign
-- `docs/sender-inline-mode-switching.md`: 送信側の欧文・和文混在入力と文中モード切替
-- `docs/mixed-mode-hardware-verification.md`: 混在モードのWindows実機ループバック確認手順
+- `docs/composite-telegraphy.md`: 欧文・和文複合電信の用語・送受信契約・状態遷移
+- `docs/sender-inline-mode-switching.md`: 欧文・和文複合電信の送信入力と文中切替
+- `docs/mixed-mode-hardware-verification.md`: 複合電信モードのWindows実機ループバック確認手順
 - `docs/tk-playback-verification.md`: 送信GUIの自動テストと実機確認
 - `docs/audio-device-verification.md`: Windows音声デバイスの検証範囲
 
