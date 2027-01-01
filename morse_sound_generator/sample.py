@@ -1,4 +1,7 @@
 #! /usr/bin/env python
+# Legacy standalone sample; not part of the current sender/receiver execution paths.
+# Archive/reference only: it depends on obsolete audiodev and silently skips unsupported input.
+# Do not use this file to infer current Morse mappings or current application behavior.
 
 # DAH should be three DOTs.
 # Space between DOTs and DAHs should be one DOT.
