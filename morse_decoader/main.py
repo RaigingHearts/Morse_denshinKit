@@ -408,6 +408,11 @@ class MorseDecoderApp(tk.Tk):
             "|---|---|",
             "| 受信モード | {} |".format(self._markdown_cell(self.receive_mode_variable.get())),
             "| 受信レコード数 | {} |".format(len(self.candidate_records)),
+            "| 和文区間状態 | {} |".format(
+                "継続中（[ホレ]確定後）"
+                if self.receive_session.wabun_interval_open
+                else "未開始／確定なし"
+            ),
             "",
             "## 受信符号・境界・判定",
             "",
