@@ -227,7 +227,15 @@ class CandidateSelectionUiTests(unittest.TestCase):
 
     def test_incomplete_control_prefix_is_labeled_and_exported(self):
         app = self.make_app()
-        resolution = app.decoder_core.catalog.resolve("-..--")
+        resolution = CandidateResolution(
+            raw_code="-..--",
+            original_candidates=(),
+            filtered_candidates=(),
+            active_namespaces=None,
+            active_profile=None,
+            active_state=None,
+            status="UNKNOWN",
+        )
         fragment = CandidateFragment(resolution, "FINAL")
 
         app._render_candidate_fragment(fragment)
