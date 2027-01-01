@@ -437,5 +437,78 @@ class DecoderLiveModeSwitchTests(unittest.TestCase):
         app.decoder_core.reset.assert_not_called()
 
 
+class DecoderCompositeModeTransitionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_decoder_module()
+
+    def test_ambiguous_rata_preserves_candidates_and_returns_to_international(self):
+        module = self.module
+        core = module.MorseDecoderCore(
+            catalog=module.build_receiver_catalog(),
+            active_namespaces=module.INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    module.PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+                "amateur-wabun:control:rata": (
+                    module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (module.PROFILE_AMATEUR_JOINED,),
+                ),
+            },
+        )
+
+        hore = core._resolve_candidate_fragment("-..---", "CHARACTER")
+        self.assertEqual(hore.mode_transition, "和文（アマチュア連接）")
+        self.assertEqual(core.active_profile, module.PROFILE_AMATEUR_JOINED)
+
+        rata = core._resolve_candidate_fragment("...-.", "CHARACTER")
+        candidate_ids = {entry.entry_id for entry in rata.resolution.filtered_candidates}
+        self.assertIn("amateur-wabun:control:rata", candidate_ids)
+        self.assertIn("prosign:Understood", candidate_ids)
+        self.assertEqual(rata.resolution.status, "AMBIGUOUS")
+        self.assertEqual(rata.mode_transition, "欧文")
+        self.assertEqual(core.active_namespaces, module.INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertIsNone(core.active_profile)
+
+        session = module.CompositeReceiveSessionState()
+        session.record(hore)
+        rata_event = session.record(rata)
+        self.assertEqual(rata_event.event_type, module.RECEIVE_EVENT_RATA_AUTO_RETURN)
+        self.assertFalse(session.wabun_interval_open)
+        self.assertEqual(session.wabun_interval_end_reason, "rata")
+
+        following = core._resolve_candidate_fragment("-...-", "CHARACTER")
+        self.assertNotIn(
+            "amateur-wabun:character:メ",
+            {entry.entry_id for entry in following.resolution.filtered_candidates},
+        )
+
+    def test_uncertain_rata_does_not_trigger_automatic_return(self):
+        module = self.module
+        core = module.MorseDecoderCore(
+            catalog=module.build_receiver_catalog(),
+            active_namespaces=module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+            active_profile=module.PROFILE_AMATEUR_JOINED,
+            mode_transitions={
+                "amateur-wabun:control:rata": (
+                    module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (module.PROFILE_AMATEUR_JOINED,),
+                ),
+            },
+        )
+        fragment = core._resolve_candidate_fragment(
+            "...-.", "FINAL", allow_mode_transition=False
+        )
+        self.assertIsNone(fragment.mode_transition)
+        self.assertEqual(core.active_profile, module.PROFILE_AMATEUR_JOINED)
+
+
 if __name__ == "__main__":
     unittest.main()
