@@ -190,7 +190,7 @@ def decode_wabun_sender_candidates(text, amplitude=0.2):
 
 
 def decode_composite_sender_codes(text, amplitude=0.2):
-    """Decode mixed-mode sender PCM while retaining physical code candidates."""
+    """Decode composite-telegraphy sender PCM while retaining physical code candidates."""
     from morse_decoder_catalog import build_receiver_catalog
 
     sample_rate = 44100
