@@ -94,7 +94,7 @@ class ExistingMorseTablesTests(unittest.TestCase):
     def test_receiver_only_extensions_are_recorded(self):
         decoder_only = set(self.decoder) - set(self.cli)
         self.assertEqual(
-            decoder_only, {"=", "“”", "accented e（アクセント付きe）"}
+            decoder_only, {"=", "“”"}
         )
 
     def test_parenthesis_sender_tables_match_itu_receiver_assignments(self):
@@ -172,7 +172,7 @@ class SharedMorseModelTests(unittest.TestCase):
         )
         self.assertEqual(
             set(self.decoder),
-            set(shared) | set(extensions) | {"accented e（アクセント付きe）"},
+            set(shared) | set(extensions),
         )
 
         # The receiver catalog is candidate-based: shared physical codes are
