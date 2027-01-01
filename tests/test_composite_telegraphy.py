@@ -2,8 +2,6 @@
 
 import unittest
 
-from morse_timing import LETTER_SEPARATOR
-
 from morse_composite_mode import (
     CompositeInputError,
     encode_composite_playback_sequence,
