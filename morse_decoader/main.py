@@ -418,8 +418,19 @@ class MorseDecoderApp(tk.Tk):
             fragment = record["fragment"]
             resolution = fragment.resolution
             selected = record["selected"]
+            event_labels = {
+                RECEIVE_EVENT_HORE_CONFIRMED: "ホレ確定",
+                RECEIVE_EVENT_HORE_AMBIGUOUS: "ホレ曖昧",
+                RECEIVE_EVENT_HORE_UNCERTAIN: "ホレ不確実",
+                RECEIVE_EVENT_RATA_OBSERVED: "ラタ観測",
+                RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ホレ未確認のラタ",
+                RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE: "制御符号不完全",
+            }
+            session_event_type = record["session_event"].event_type
             status = (
-                "受信不確実（候補選択）" if record["uncertain"] and selected is not None
+                event_labels[session_event_type]
+                if session_event_type in event_labels
+                else "受信不確実（候補選択）" if record["uncertain"] and selected is not None
                 else "受信不確実" if record["uncertain"]
                 else "利用者選択" if selected is not None and len(resolution.filtered_candidates) > 1
                 else "複数候補" if resolution.status == STATUS_AMBIGUOUS
@@ -427,7 +438,7 @@ class MorseDecoderApp(tk.Tk):
                 else "未解読"
             )
             lines.append(
-                "| {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+                "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
                     number, self._markdown_cell(resolution.raw_code),
                     self._markdown_cell(fragment.boundary), status,
                     "はい" if record["uncertain"] else "いいえ",
