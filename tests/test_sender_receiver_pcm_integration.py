@@ -225,7 +225,7 @@ def decode_composite_sender_codes(text, amplitude=0.2):
     return sequence, fragments
 
 
-class MixedModeSenderToReceiverPcmIntegrationTests(unittest.TestCase):
+class CompositeTelegraphySenderToReceiverPcmIntegrationTests(unittest.TestCase):
     def test_composite_telegraphy_tokens_survive_timing_and_synthetic_pcm(self):
         sequence, fragments = decode_composite_sender_codes(
             "A[ホレ]カ[ラタ]B"
