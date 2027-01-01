@@ -225,6 +225,10 @@ def decode_composite_sender_codes(text, amplitude=0.2):
     return sequence, fragments
 
 
+# Backward-compatible helper alias for historical test utilities.
+decode_mixed_sender_codes = decode_composite_sender_codes
+
+
 class CompositeTelegraphySenderToReceiverPcmIntegrationTests(unittest.TestCase):
     def test_composite_telegraphy_tokens_survive_timing_and_synthetic_pcm(self):
         sequence, fragments = decode_composite_sender_codes(
