@@ -2,13 +2,17 @@
 from morse_common import encode_playback_sequence as encode_international_playback_sequence
 from morse_wabun_text import encode_wabun_playback_sequence
 from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
-from morse_mixed_mode import encode_mixed_mode_playback_sequence
+from morse_composite_mode import encode_composite_playback_sequence
 
 MODE_INTERNATIONAL = "INTERNATIONAL"
 MODE_WABUN_AMATEUR_JOINED = "WABUN_AMATEUR_JOINED"
 MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC = "WABUN_AMATEUR_ABBREVIATED_NUMERIC"
-MODE_MIXED_AMATEUR_JOINED = "MIXED_AMATEUR_JOINED"
-MODE_MIXED_WABUN_ABBREVIATED_NUMERIC = "MIXED_WABUN_ABBREVIATED_NUMERIC"
+MODE_COMPOSITE_AMATEUR_JOINED = "COMPOSITE_AMATEUR_JOINED"
+MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC = "COMPOSITE_WABUN_ABBREVIATED_NUMERIC"
+
+# Backward-compatible names for callers using the former "mixed" terminology.
+MODE_MIXED_AMATEUR_JOINED = MODE_COMPOSITE_AMATEUR_JOINED
+MODE_MIXED_WABUN_ABBREVIATED_NUMERIC = MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC
 
 
 def encode_playback_sequence(text, mode=MODE_INTERNATIONAL):
@@ -21,10 +25,10 @@ def encode_playback_sequence(text, mode=MODE_INTERNATIONAL):
         return encode_wabun_playback_sequence(
             text, active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
         )
-    if mode == MODE_MIXED_AMATEUR_JOINED:
-        return encode_mixed_mode_playback_sequence(text)
-    if mode == MODE_MIXED_WABUN_ABBREVIATED_NUMERIC:
-        return encode_mixed_mode_playback_sequence(
+    if mode == MODE_COMPOSITE_AMATEUR_JOINED:
+        return encode_composite_playback_sequence(text)
+    if mode == MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC:
+        return encode_composite_playback_sequence(
             text,
             active_wabun_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
         )
