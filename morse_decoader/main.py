@@ -35,6 +35,7 @@ from morse_decoder_core import (
     RECEIVE_EVENT_HORE_CONFIRMED,
     RECEIVE_EVENT_HORE_UNCERTAIN,
     RECEIVE_EVENT_RATA_OBSERVED,
+    RECEIVE_EVENT_RATA_AUTO_RETURN,
     RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE,
 )
 from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
@@ -89,6 +90,12 @@ class MorseDecoderApp(tk.Tk):
                     PROFILE_AMATEUR_JOINED,
                     "和文（アマチュア連接）",
                 ),
+                "amateur-wabun:control:rata": (
+                    INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC),
+                ),
             },
         )
         self.candidate_records = {}
@@ -140,7 +147,7 @@ class MorseDecoderApp(tk.Tk):
 
         tk.Label(
             self,
-            text="複合受信: 確定したホレで和文へ切替。ラタ後の欧文復帰は手動。",
+            text="複合受信: 確定したホレで和文へ切替。ラタ候補を保持したまま欧文へ自動復帰。",
             anchor=tk.W,
         ).pack(anchor=tk.W, padx=16, pady=(0, 2))
 
@@ -257,7 +264,7 @@ class MorseDecoderApp(tk.Tk):
             return
         receive_session = self.__dict__.get("receive_session")
         if receive_session is not None:
-            receive_session.close_wabun_interval()
+            receive_session.close_wabun_interval(reason="manual")
 
     def _apply_pending_receive_mode_if_boundary(self, signal_tracker, boundary_reached=False):
         """Apply the newest manual mode request only between physical characters."""
@@ -396,7 +403,8 @@ class MorseDecoderApp(tk.Tk):
             RECEIVE_EVENT_HORE_CONFIRMED: "ホレ確定",
             RECEIVE_EVENT_HORE_AMBIGUOUS: "ホレ曖昧",
             RECEIVE_EVENT_HORE_UNCERTAIN: "ホレ不確実",
-            RECEIVE_EVENT_RATA_OBSERVED: "ラタ候補観測",
+            RECEIVE_EVENT_RATA_OBSERVED: "ラタ候補観測（復帰条件未成立）",
+            RECEIVE_EVENT_RATA_AUTO_RETURN: "ラタ候補保持・欧文自動復帰",
             RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ラタ候補（ホレ未確認）",
             RECEIVE_EVENT_PARTIAL_SEQUENCE: "部分符号（制御符号prefix候補あり）",
         }
@@ -486,6 +494,9 @@ class MorseDecoderApp(tk.Tk):
             "| 和文区間状態 | {} |".format(
                 "継続中（[ホレ]確定後）"
                 if self.receive_session.wabun_interval_open
+                else "終了（[ラタ]による欧文自動復帰）"
+                if self.receive_session.wabun_interval_started
+                and self.receive_session.wabun_interval_end_reason == "rata"
                 else "終了（利用者による欧文切替）"
                 if self.receive_session.wabun_interval_started
                 else "未開始／確定なし"
@@ -504,7 +515,8 @@ class MorseDecoderApp(tk.Tk):
                 RECEIVE_EVENT_HORE_CONFIRMED: "ホレ確定",
                 RECEIVE_EVENT_HORE_AMBIGUOUS: "ホレ曖昧",
                 RECEIVE_EVENT_HORE_UNCERTAIN: "ホレ不確実",
-                RECEIVE_EVENT_RATA_OBSERVED: "ラタ観測",
+                RECEIVE_EVENT_RATA_OBSERVED: "ラタ観測（復帰条件未成立）",
+                RECEIVE_EVENT_RATA_AUTO_RETURN: "ラタ候補保持・欧文自動復帰",
                 RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ホレ未確認のラタ",
                 RECEIVE_EVENT_PARTIAL_SEQUENCE: "部分符号（制御符号prefix候補あり）",
             }
