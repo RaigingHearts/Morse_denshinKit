@@ -396,8 +396,9 @@ class MorseDecoderApp(tk.Tk):
 
     def _entry_label(self, entry, resolution=None):
         value = self._entry_display_value(entry, resolution)
-        if entry.aliases:
-            value += "（別表記: {}）".format(", ".join(entry.aliases))
+        aliases = tuple(alias for alias in entry.aliases if alias != value)
+        if aliases:
+            value += "（別表記: {}）".format(", ".join(aliases))
         return "{} [{}]".format(value, entry.namespace)
 
     def _entry_output(self, entry, resolution=None):

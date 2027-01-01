@@ -347,6 +347,11 @@ class DecoderNumericPresentationTests(unittest.TestCase):
             app._entry_output(wabun.resolution.filtered_candidates[0], wabun.resolution),
             "１",
         )
+        self.assertEqual(
+            app._entry_label(wabun.resolution.filtered_candidates[0], wabun.resolution)
+            .split(" [", 1)[0],
+            "１",
+        )
 
         rata = core._resolve_candidate_fragment("...-.", "CHARACTER")
         self.assertEqual(rata.mode_transition, "欧文")
