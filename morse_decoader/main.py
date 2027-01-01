@@ -658,7 +658,7 @@ class MorseDecoderApp(tk.Tk):
                 self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
         else:
             self._queue_incomplete_receive_fragment(signal_tracker)
-        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\\n")
+        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
 
     def process_audio(self, device=None):
         """音声入力ワーカー。PCMサンプル位置で時間を測り、Tkinterには触れない。"""
