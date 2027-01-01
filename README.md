@@ -35,7 +35,7 @@ python morse_sound_generator\\main.py -m composite
 python morse_sound_generator\\main.py -m composite-abbreviated-numeric
 ```
 
-`-m wabun` はアマチュア和文連接モードの互換エイリアスです。法令表モードではありません。`composite`（旧 `mixed` / `mixed-abbreviated-numeric` も互換対応）は欧文で開始し、明示的な `[ホレ]` で和文へ入り、`[ラタ]` で欧文へ戻る欧文・和文複合電信です。`[ラタ:訂正]` は同じラタ符号を送り、和文状態を維持します。`[ラタ:訂正]` は同じラタ符号を送り、和文状態を維持します。
+`-m wabun` はアマチュア和文連接モードの互換エイリアスです。法令表モードではありません。`composite`（旧 `mixed` / `mixed-abbreviated-numeric` も互換対応）は欧文で開始し、明示的な `[ホレ]` で和文へ入り、`[ラタ]` で欧文へ戻る欧文・和文複合電信です。`[ラタ:訂正]` は同じラタ符号を送り、和文状態を維持します。
 
 入力中に **Ctrl+J** を押すとメッセージ内へ改行を挿入し、Enterで送信します。改行はAAプロサインへ変換します。周波数は `-f`、出力デバイスは `-d` で指定できます。利用可能な出力デバイスは `-l` で一覧表示します。
 
