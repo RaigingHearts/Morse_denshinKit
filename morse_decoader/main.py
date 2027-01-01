@@ -29,7 +29,7 @@ from morse_decoder_catalog import (
 from morse_decoder_core import (
     CandidateFragment,
     MorseDecoderCore,
-    ReceiveSessionState,
+    CompositeReceiveSessionState,
     RECEIVE_EVENT_PARTIAL_SEQUENCE,
     RECEIVE_EVENT_HORE_AMBIGUOUS,
     RECEIVE_EVENT_HORE_CONFIRMED,
@@ -88,7 +88,7 @@ class MorseDecoderApp(tk.Tk):
             },
         )
         self.candidate_records = {}
-        self.receive_session = ReceiveSessionState()
+        self.receive_session = CompositeReceiveSessionState()
         self._candidate_sequence = 0
         self._worker_finished = False
         self._closing = False
