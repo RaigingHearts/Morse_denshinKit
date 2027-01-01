@@ -650,7 +650,7 @@ class MorseDecoderApp(tk.Tk):
     def _queue_incomplete_receive_fragment(self, signal_tracker):
         """Queue a final/interrupted physical code without confirming it."""
         fragment = flush_incomplete_receive_fragment(
-            self.decoder_core, signal_tracker, SAMPLE_RATE
+            self.decoder_core, signal_tracker, signal_tracker.sample_rate
         )
         if fragment is not None:
             self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
