@@ -91,7 +91,7 @@ class MorseTelegraphApp:
         # 送信モード。既存の欧文を既定値として維持する。
         self.morse_mode_variable = tk.StringVar(master, value="欧文")
         self.morse_mode_frame = tk.LabelFrame(
-            self.top_section_frame, text="送信モード"
+            self.top_section_frame, text="送信方式"
         )
         self.morse_mode_frame.grid(
             row=0, column=2, padx=5, pady=3, sticky="n"
@@ -107,7 +107,7 @@ class MorseTelegraphApp:
                 "欧文・和文複合電信（数字略体）",
             ),
             state="readonly",
-            width=27,
+            width=34,
         )
         self.morse_mode_combobox.pack(padx=5, pady=5)
         # 縦に並ぶクリアと再生ボタン用のフレーム
