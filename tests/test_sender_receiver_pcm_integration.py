@@ -4,10 +4,11 @@ import math
 import unittest
 
 from morse_common import encode_playback_sequence
+from morse_mixed_mode import encode_mixed_mode_playback_sequence
 from morse_decoder_codes import MORSE_CODE_DICT, PROSIGN_DECODE_DICT
 from morse_decoder_core import MorseDecoderCore
 from morse_signal import AdaptiveSignalDetector, PcmSignalTracker
-from morse_timing import build_playback_events
+from morse_timing import LETTER_SEPARATOR, build_playback_events
 
 
 def iter_pcm_chunks(events, sample_rate, chunk_size, amplitude=0.2):
@@ -186,6 +187,57 @@ def decode_wabun_sender_candidates(text, amplitude=0.2):
     if final_fragment is not None:
         fragments.append(final_fragment)
     return fragments
+
+
+
+
+def decode_mixed_sender_codes(text, amplitude=0.2):
+    """Decode mixed-mode sender PCM while retaining physical code candidates."""
+    from morse_decoder_catalog import build_receiver_catalog
+
+    sample_rate = 44100
+    chunk_size = 256
+    sequence = encode_mixed_mode_playback_sequence(text)
+    events = build_playback_events(sequence)
+    tracker = PcmSignalTracker(sample_rate)
+    decoder = MorseDecoderCore(catalog=build_receiver_catalog())
+    fragments = []
+
+    for chunk in iter_pcm_chunks(events, sample_rate, chunk_size, amplitude):
+        transition = tracker.process_chunk(chunk)
+        if transition is None:
+            continue
+        previous_state, duration_samples = transition
+        duration = duration_samples / float(sample_rate)
+        if previous_state == PcmSignalTracker.SILENCE:
+            fragment, _ = decoder.process_silence_gap_candidates(duration)
+            if fragment is not None:
+                fragments.append(fragment)
+        else:
+            decoder.process_sound_element(duration)
+
+    if tracker.state == PcmSignalTracker.SOUND:
+        decoder.process_sound_element(
+            tracker.elapsed_samples() / float(sample_rate)
+        )
+
+    final_fragment = decoder.flush_candidates()
+    if final_fragment is not None:
+        fragments.append(final_fragment)
+    return sequence, fragments
+
+
+class MixedModeSenderToReceiverPcmIntegrationTests(unittest.TestCase):
+    def test_mixed_mode_tokens_survive_timing_and_synthetic_pcm(self):
+        sequence, fragments = decode_mixed_sender_codes(
+            "A[ホレ]カ[ラタ]B"
+        )
+        expected_codes = (".-", "-..---", ".-..", "...-.", "-...")
+        self.assertEqual(sequence.split(LETTER_SEPARATOR), list(expected_codes))
+        self.assertEqual(
+            tuple(fragment.resolution.raw_code for fragment in fragments),
+            expected_codes,
+        )
 
 
 class WabunSenderToReceiverPcmIntegrationTests(unittest.TestCase):
