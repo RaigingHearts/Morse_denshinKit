@@ -408,13 +408,13 @@ CW資料におけるオーバーライン付きプロサイン表記（例: over
 | HORE_UNCERTAIN | [ホレ]候補を含むが受信不確実 | 履歴のみ。区間を開かず、モード変更しない。 |
 | RATA_OBSERVED | 確定済みHORE後に[ラタ]候補を観測 | 観測履歴のみ。和文区間は閉じず、Internationalへ戻さない。 |
 | RATA_WITHOUT_CONFIRMED_HORE | 確定済みHOREのない状態で[ラタ]候補を観測 | 観測履歴のみ。モード変更しない。 |
-| CONTROL_SEQUENCE_INCOMPLETE | 未認識符号列がHORE/RATAの物理符号の真のprefix | 不完全な物理符号列を保持し、制御符号として補完しない。 |
-| UNKNOWN_CODE | 候補がなく、制御符号prefixでもない | 未認識符号として保持する。 |
+| PARTIAL_SEQUENCE | 音声overflow等で物理列が不確実で、列がHORE/RATA符号の真のprefixにも一致 | 部分列を保持し、可能性のある制御トークン（[ホレ]/[ラタ]）を記録する。ただし同じprefixが通常文字として成立し得るため、制御符号と断定しない。 |
+| UNKNOWN_CODE | 候補がない | 未認識符号として保持する。通常の文字境界やFINAL flushだけでは制御符号prefixと判定しない。 |
 | AMBIGUOUS / CONFIRMED / UNCERTAIN | 上記制御イベント以外 | 通常候補の解決状態を記録する。 |
 
-ReceiveSessionStateは受信モードやdecoderのnamespace/profileを変更しない。RATAを観測してもwabun_interval_openは維持する。状態は受信データ消去または新しい受信セッション開始時にリセットする。候補の利用者選択は物理候補の解釈に対する操作であり、制御符号の不足部分を補完する操作ではない。
+ReceiveSessionStateは受信モードやdecoderのnamespace/profileを変更しない。RATAを観測してもwabun_interval_openは維持する。状態は受信データ消去または新しい受信セッション開始時にリセットする。候補の利用者選択は物理候補の解釈に対する操作であり、制御符号の不足部分を補完する操作ではない。なお、HORE/RATAのprefixは通常の和文文字・欧文文字と衝突し得る。例えば -..-- は和文「ユ」としても成立するため、正常な文字境界で受信した場合は通常候補を優先し、prefix一致だけで部分制御符号とは分類しない。
 
-GUIの候補一覧では制御イベントを判定欄に表示し、Markdownエクスポートでは各受信レコードにセッションイベント名を追加する。未認識・曖昧・不確実・不完全を混同しない。
+GUIの候補一覧では制御イベントを判定欄に表示し、Markdownエクスポートでは各受信レコードにセッションイベント名と可能性のある制御トークンを追加する。未認識・曖昧・不確実・部分列を混同しない。
 
 ## 10. 実施境界・次工程
 
