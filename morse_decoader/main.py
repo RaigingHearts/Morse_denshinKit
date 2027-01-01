@@ -130,14 +130,15 @@ class MorseDecoderApp(tk.Tk):
             width=20,
         )
         self.receive_mode_combobox.pack(side=tk.LEFT, padx=5)
-        tk.Label(
-            mode_frame,
-            text="複合受信: 確定したホレで和文へ切替。ラタ後の欧文復帰は手動。",
-            anchor=tk.W,
-        ).pack(side=tk.LEFT, padx=8)
         self.receive_mode_combobox.bind(
             "<<ComboboxSelected>>", self.on_receive_mode_changed
         )
+
+        tk.Label(
+            self,
+            text="複合受信: 確定したホレで和文へ切替。ラタ後の欧文復帰は手動。",
+            anchor=tk.W,
+        ).pack(anchor=tk.W, padx=16, pady=(0, 2))
 
         top_frame = tk.Frame(self)
         top_frame.pack(pady=8, fill=tk.X)
