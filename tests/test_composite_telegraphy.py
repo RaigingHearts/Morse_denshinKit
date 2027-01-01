@@ -11,6 +11,7 @@ from morse_mixed_mode import (
     encode_mixed_mode_playback_sequence,
 )
 from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
+from morse_decoder_core import CompositeReceiveSessionState, ReceiveSessionState
 from morse_encoding import (
     MODE_COMPOSITE_AMATEUR_JOINED,
     MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
@@ -57,6 +58,9 @@ class CompositeTelegraphyContractTests(unittest.TestCase):
             MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
             MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
         )
+
+    def test_receiver_session_uses_composite_telegraphy_name_with_legacy_alias(self):
+        self.assertIs(CompositeReceiveSessionState, ReceiveSessionState)
 
     def test_invalid_repeated_hore_is_rejected(self):
         with self.assertRaises(CompositeInputError):
