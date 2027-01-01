@@ -131,7 +131,7 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         )
         self.assertEqual(result, "HANAKO DE TARO FM NAGAOKA")
 
-    def test_gui_mode_selector_exposes_both_mixed_profiles(self):
+    def test_gui_mode_selector_exposes_both_composite_profiles(self):
         from morse_encoding import (
             MODE_COMPOSITE_AMATEUR_JOINED,
             MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
