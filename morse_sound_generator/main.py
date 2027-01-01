@@ -238,11 +238,7 @@ def main():
 
             try:
                 mline = morse(user_input, mode)
-            except (
-                UnsupportedMorseCharacter,
-                UnsupportedWabunCharacter,
-                AmbiguousWabunCharacter,
-            ) as error:
+            except ValueError as error:
                 sys.stderr.write(
                     "未対応または曖昧な文字のため送信できません: {}\n".format(error)
                 )
