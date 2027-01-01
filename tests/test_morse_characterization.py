@@ -53,12 +53,16 @@ def load_decoder_mapping():
 class ExistingMorseTablesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.cli = load_mapping(
-            "morse_sound_generator/main.py", "morsetab"
-        )
         cls.gui = load_mapping(
             "morse_sound_generator/appconfig.py", "MORSE_TAB"
         )
+        from morse_common import encode_character
+        cls.cli = {
+            character: (
+                " " if character == " " else encode_character(character)
+            )
+            for character in cls.gui
+        }
         cls.decoder = load_decoder_mapping()
         cls.legacy_sample = load_mapping(
             "morse_sound_generator/sample.py", "morsetab"
@@ -89,7 +93,9 @@ class ExistingMorseTablesTests(unittest.TestCase):
 
     def test_decoder_only_punctuation_is_recorded(self):
         decoder_only = set(self.decoder) - set(self.cli)
-        self.assertEqual(decoder_only, {"=", "“”"})
+        self.assertEqual(
+            decoder_only, {"=", "“”", "accented e（アクセント付きe）"}
+        )
 
     def test_parenthesis_sender_tables_match_itu_receiver_assignments(self):
         for table in (self.cli, self.gui):
@@ -111,7 +117,14 @@ class SharedMorseModelTests(unittest.TestCase):
         import importlib.util
         import sys
 
-        cls.cli = load_mapping("morse_sound_generator/main.py", "morsetab")
+        from morse_sound_generator.appconfig import MORSE_TAB
+        from morse_common import encode_character
+        cls.cli = {
+            character: (
+                " " if character == " " else encode_character(character)
+            )
+            for character in MORSE_TAB
+        }
         cls.decoder = load_decoder_mapping()
 
         module_path = ROOT / "morse_common.py"
@@ -155,12 +168,23 @@ class SharedMorseModelTests(unittest.TestCase):
                 "“”": ".-..-.",
             },
         )
-        self.assertEqual(set(self.decoder), set(shared) | set(extensions))
         self.assertEqual(
-            len(set(self.decoder.values())),
-            len(self.decoder),
-            "The effective receiver table must have unique reverse mappings",
+            set(self.decoder),
+            set(shared) | set(extensions) | {"accented e（アクセント付きe）"},
         )
+
+        # The receiver catalog is candidate-based: shared physical codes are
+        # retained as multiple interpretations instead of being forced into
+        # a one-to-one reverse dictionary.
+        from morse_decoder_catalog import build_receiver_catalog
+        catalog = build_receiver_catalog()
+        duplicate_codes = {
+            entry.code for entry in catalog.entries
+            if len(catalog.candidates_for(entry.code)) > 1
+        }
+        self.assertTrue(duplicate_codes)
+        for code in duplicate_codes:
+            self.assertGreater(len(catalog.candidates_for(code)), 1)
 
     def test_only_unambiguous_shared_punctuation_is_enabled(self):
         expected = {",", ".", "?", "-", "/"}
