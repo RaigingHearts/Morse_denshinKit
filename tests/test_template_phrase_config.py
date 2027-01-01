@@ -133,20 +133,20 @@ class TemplatePhraseConfigTests(unittest.TestCase):
 
     def test_gui_mode_selector_exposes_both_mixed_profiles(self):
         from morse_encoding import (
-            MODE_MIXED_AMATEUR_JOINED,
-            MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+            MODE_COMPOSITE_AMATEUR_JOINED,
+            MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
         )
 
         app = self.make_app()
         app.morse_mode_variable = FakeVariable(
-            "欧文・和文混在（アマチュア連接）"
+            "欧文・和文複合電信（アマチュア連接）"
         )
-        self.assertEqual(app._get_selected_mode(), MODE_MIXED_AMATEUR_JOINED)
+        self.assertEqual(app._get_selected_mode(), MODE_COMPOSITE_AMATEUR_JOINED)
 
-        app.morse_mode_variable.set("欧文・和文混在（数字略体）")
+        app.morse_mode_variable.set("欧文・和文複合電信（数字略体）")
         self.assertEqual(
             app._get_selected_mode(),
-            MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+            MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
         )
 
     def test_weather_and_temperature_choices_are_resolved(self):
