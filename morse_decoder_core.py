@@ -19,6 +19,104 @@ WORD_GAP_FACTOR_MIN = 5.0
 INTRA_CHAR_GAP_FACTOR_MAX = 1.8
 
 
+RECEIVE_EVENT_HORE_CONFIRMED = "HORE_CONFIRMED"
+RECEIVE_EVENT_HORE_AMBIGUOUS = "HORE_AMBIGUOUS"
+RECEIVE_EVENT_HORE_UNCERTAIN = "HORE_UNCERTAIN"
+RECEIVE_EVENT_RATA_OBSERVED = "RATA_OBSERVED"
+RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE = "RATA_WITHOUT_CONFIRMED_HORE"
+RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE = "CONTROL_SEQUENCE_INCOMPLETE"
+RECEIVE_EVENT_UNKNOWN_CODE = "UNKNOWN_CODE"
+RECEIVE_EVENT_AMBIGUOUS = "AMBIGUOUS"
+RECEIVE_EVENT_CONFIRMED = "CONFIRMED"
+RECEIVE_EVENT_UNCERTAIN = "UNCERTAIN"
+
+
+@dataclass(frozen=True)
+class ReceiveSessionEvent:
+    """A session-level observation; it never changes the active receive mode."""
+
+    event_type: str
+    raw_code: str
+    boundary: str
+    uncertain: bool = False
+
+
+class ReceiveSessionState:
+    """Track HORE/RATA observations without inferring a completed pair.
+
+    Candidate resolution remains responsible for physical-code interpretation.
+    This class records what was observed and deliberately does not switch the
+    decoder's namespace/profile or close a Wabun interval on RATA.
+    """
+
+    HORE_ENTRY_ID = "amateur-wabun:control:hore"
+    RATA_ENTRY_ID = "amateur-wabun:control:rata"
+    CONTROL_CODES = ("-..---", "...-.")
+
+    def __init__(self):
+        self.events = []
+        self.wabun_interval_open = False
+
+    def reset(self):
+        self.events[:] = []
+        self.wabun_interval_open = False
+
+    @classmethod
+    def _is_incomplete_control_prefix(cls, code):
+        return any(
+            len(code) < len(control_code) and control_code.startswith(code)
+            for control_code in cls.CONTROL_CODES
+        )
+
+    def record(self, fragment, uncertain=False):
+        """Record one resolved fragment and return its event classification."""
+        resolution = fragment.resolution
+        entries = resolution.filtered_candidates
+        entry_ids = {entry.entry_id for entry in entries}
+        code = resolution.raw_code
+
+        if uncertain:
+            if self._is_incomplete_control_prefix(code):
+                event_type = RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE
+            elif self.HORE_ENTRY_ID in entry_ids:
+                event_type = RECEIVE_EVENT_HORE_UNCERTAIN
+            else:
+                event_type = RECEIVE_EVENT_UNCERTAIN
+        elif self.HORE_ENTRY_ID in entry_ids:
+            event_type = (
+                RECEIVE_EVENT_HORE_CONFIRMED
+                if resolution.status == "CONFIRMED"
+                else RECEIVE_EVENT_HORE_AMBIGUOUS
+            )
+            if event_type == RECEIVE_EVENT_HORE_CONFIRMED:
+                self.wabun_interval_open = True
+        elif self.RATA_ENTRY_ID in entry_ids:
+            event_type = (
+                RECEIVE_EVENT_RATA_OBSERVED
+                if self.wabun_interval_open
+                else RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE
+            )
+        elif resolution.status == "UNKNOWN":
+            event_type = (
+                RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE
+                if self._is_incomplete_control_prefix(code)
+                else RECEIVE_EVENT_UNKNOWN_CODE
+            )
+        elif resolution.status == "AMBIGUOUS":
+            event_type = RECEIVE_EVENT_AMBIGUOUS
+        else:
+            event_type = RECEIVE_EVENT_CONFIRMED
+
+        event = ReceiveSessionEvent(
+            event_type=event_type,
+            raw_code=code,
+            boundary=fragment.boundary,
+            uncertain=bool(uncertain),
+        )
+        self.events.append(event)
+        return event
+
+
 @dataclass(frozen=True)
 class CandidateFragment:
     """One decoded physical code with an explicit boundary type."""
