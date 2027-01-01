@@ -2,6 +2,8 @@
 
 import unittest
 
+from morse_timing import LETTER_SEPARATOR
+
 from morse_composite_mode import (
     CompositeInputError,
     encode_composite_playback_sequence,
@@ -31,7 +33,6 @@ class CompositeTelegraphyContractTests(unittest.TestCase):
         )
         sequence = encode_composite_playback_sequence(message)
         self.assertTrue(sequence)
-        from morse_timing import LETTER_SEPARATOR
         segments = [part.strip() for part in sequence.split(LETTER_SEPARATOR)]
         self.assertEqual(segments.count("-..---"), 2)
         self.assertEqual(segments.count("...-."), 2)
