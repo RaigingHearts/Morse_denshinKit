@@ -58,6 +58,7 @@ _DIGITS = (
 
 
 def _entry(value, code):
+    fullwidth = chr(ord(value) + 0xFEE0)
     return MorseEntry(
         entry_id="amateur-numeric:{}".format(value),
         code=code,
@@ -66,6 +67,7 @@ def _entry(value, code):
         kind=KIND_NUMBER,
         profile_ids=(PROFILE_AMATEUR_NUMERIC,),
         source_refs=AMATEUR_NUMERIC_SOURCE_REFS,
+        aliases=(fullwidth,),
     )
 
 

@@ -367,7 +367,8 @@ def encode_wabun_text(
             and active_state not in entry.state_constraints
         ):
             continue
-        by_value.setdefault(entry.value, []).append(entry)
+        for input_value in (entry.value,) + entry.aliases:
+            by_value.setdefault(input_value, []).append(entry)
 
     code_sequence = []
     for token, span in zip(normalized.send_tokens, normalized.source_spans):

@@ -45,6 +45,7 @@ _ABBREVIATED_DIGITS = (
 
 
 def _entry(value, code):
+    fullwidth = chr(ord(value) + 0xFEE0)
     return MorseEntry(
         entry_id="wabun-abbreviated-numeric:{}".format(value),
         code=code,
@@ -53,6 +54,7 @@ def _entry(value, code):
         kind=KIND_NUMBER,
         profile_ids=(PROFILE_WABUN_ABBREVIATED_NUMERIC,),
         source_refs=WABUN_ABBREVIATED_NUMERIC_SOURCE_REFS,
+        aliases=(fullwidth,),
     )
 
 

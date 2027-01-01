@@ -26,10 +26,11 @@ from morse_wabun_text import (
 
 class AmateurNumericCatalogTests(unittest.TestCase):
     def test_numeric_entries_are_direct_digits_with_separate_provenance(self):
-        self.assertEqual(len(AMATEUR_NUMERIC_ENTRIES), 20)
+        self.assertEqual(len(AMATEUR_NUMERIC_ENTRIES), 10)
         by_value = {entry.value: entry for entry in AMATEUR_NUMERIC_ENTRIES}
-        self.assertEqual(set(by_value), set("0123456789") | set("０１２３４５６７８９"))
+        self.assertEqual(set(by_value), set("0123456789"))
         for value, entry in by_value.items():
+            self.assertEqual(entry.aliases, (chr(ord(value) + 0xFEE0),))
             with self.subTest(value=value):
                 self.assertEqual(entry.value, value)
                 self.assertEqual(entry.kind, KIND_NUMBER)
@@ -83,7 +84,7 @@ class AmateurNumericCatalogTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     {entry.value for entry in result.filtered_candidates},
-                    {digit, fullwidth},
+                    {digit},
                 )
                 self.assertEqual(
                     {entry.namespace for entry in result.filtered_candidates},
@@ -107,7 +108,7 @@ class AmateurNumericCatalogTests(unittest.TestCase):
         )
         self.assertEqual(
             {entry.value for entry in result.filtered_candidates},
-            {"1", "１"},
+            {"1"},
         )
         self.assertEqual(
             {entry.namespace for entry in result.filtered_candidates},
