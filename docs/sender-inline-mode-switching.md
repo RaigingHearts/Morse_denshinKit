@@ -139,3 +139,10 @@
 本書の機能名は「欧文・和文複合電信」に統一する。文字列に欧文と和文が含まれるという表層だけでなく、異なる符号体系・制御信号・状態遷移を一つの通信として組み合わせるためである。実装上の正式CLI名は `composite` / `composite-abbreviated-numeric`、Python定数は `MODE_COMPOSITE_*`、エンコーダーは `morse_composite_mode.py` とする。旧 `mixed` CLI値、`MODE_MIXED_*`、`morse_mixed_mode.py` は既存利用者・テストとの互換のため残す。
 
 受信側は送信側と同じ自動状態遷移を仮定しない。確定したホレによる和文移行と、ラタ後に利用者が明示的に欧文へ戻す現行契約は `docs/composite-telegraphy.md` を正とする。
+
+
+## 11. 用語/API整理後の検証状態
+
+この用語・API整理では、新しい `morse_composite_mode.py` と互換 shim、複合電信モード名、受信セッション名を追加・変更し、`tests/test_composite_telegraphy.py` を追加した。**この整理後のHEADでのpytest全件実行は未実施・未確認**である。
+
+本文§9に記載した **394 passed** は、用語/API整理前の当時のHEADに対するユーザー提供ログであり、現在のHEADに対する合格結果として扱わない。今回追加した複合電信契約テストも未実行である。Windows 7 / Python 3.8.10で再実行した結果を別途記録する。
