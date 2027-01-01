@@ -11,6 +11,7 @@ from typing import Tuple
 
 from morse_catalog import (
     KIND_DAKUTEN,
+    KIND_NUMBER,
     KIND_HANDAKUTEN,
     NAMESPACE_APPLICATION_CONTROL,
     NAMESPACE_AMATEUR_NUMERIC,
@@ -367,7 +368,10 @@ def encode_wabun_text(
             and active_state not in entry.state_constraints
         ):
             continue
-        for input_value in (entry.value,) + entry.aliases:
+        input_values = (entry.value,)
+        if entry.kind == KIND_NUMBER:
+            input_values += entry.aliases
+        for input_value in input_values:
             by_value.setdefault(input_value, []).append(entry)
 
     code_sequence = []
