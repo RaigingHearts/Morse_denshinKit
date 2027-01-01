@@ -90,6 +90,7 @@ python morse_decoader\\main.py
 - `docs/amateur-wabun-abbreviated-numeric-conventions.md`: 和文数字略体
 - `docs/control-token-conventions.md`: 制御トークンとprosign
 - `docs/sender-inline-mode-switching.md`: 送信側の欧文・和文混在入力と文中モード切替
+- `docs/mixed-mode-hardware-verification.md`: 混在モードのWindows実機ループバック確認手順
 - `docs/tk-playback-verification.md`: 送信GUIの自動テストと実機確認
 - `docs/audio-device-verification.md`: Windows音声デバイスの検証範囲
 
