@@ -14,7 +14,7 @@ from morse_catalog import (
     STATUS_AMBIGUOUS,
     MorseEntry,
 )
-from morse_decoder_core import CandidateFragment
+from morse_decoder_core import CandidateFragment, ReceiveSessionState
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -173,6 +173,7 @@ class CandidateSelectionUiTests(unittest.TestCase):
             self.module.MorseDecoderApp
         )
         app.candidate_records = {}
+        app.receive_session = ReceiveSessionState()
         app._candidate_sequence = 0
         app.candidate_tree = FakeTree()
         app.candidate_listbox = FakeListbox()
@@ -223,6 +224,20 @@ class CandidateSelectionUiTests(unittest.TestCase):
             "複数候補",
         )
         self.assertIn("未選択", app.result_area.value)
+
+    def test_incomplete_control_prefix_is_labeled_and_exported(self):
+        app = self.make_app()
+        resolution = app.decoder_core.catalog.resolve("-..--")
+        fragment = CandidateFragment(resolution, "FINAL")
+
+        app._render_candidate_fragment(fragment)
+
+        self.assertEqual(
+            app.candidate_tree.rows["candidate-1"]["status"],
+            "制御符号不完全",
+        )
+        exported = app.build_received_data_export()
+        self.assertIn("CONTROL_SEQUENCE_INCOMPLETE", exported)
 
     def test_ar_alias_is_shown_with_one_candidate_and_exported_as_alias(self):
         app = self.make_app()
