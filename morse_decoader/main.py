@@ -251,7 +251,7 @@ class MorseDecoderApp(tk.Tk):
             self.decoder_core.active_namespaces = INTERNATIONAL_RECEIVE_NAMESPACES
             self.decoder_core.active_profile = None
 
-    def _apply_pending_receive_mode_if_boundary(self, signal_tracker):
+    def _apply_pending_receive_mode_if_boundary(self, signal_tracker, boundary_reached=False):
         """Apply the newest manual mode request only between physical characters."""
         while True:
             try:
@@ -262,7 +262,7 @@ class MorseDecoderApp(tk.Tk):
         if self._pending_receive_mode is None:
             return False
         if (
-            signal_tracker.state != PcmSignalTracker.SILENCE
+            (not boundary_reached and signal_tracker.state != PcmSignalTracker.SILENCE)
             or self.decoder_core.current_sequence
         ):
             return False
@@ -275,9 +275,12 @@ class MorseDecoderApp(tk.Tk):
 
     def _apply_queued_receive_mode_after_worker(self):
         """Apply a deferred selection after the worker has safely stopped."""
+        requests = getattr(self, "receive_mode_requests", None)
+        if requests is None:
+            return
         while True:
             try:
-                self._pending_receive_mode = self.receive_mode_requests.get_nowait()
+                self._pending_receive_mode = requests.get_nowait()
             except queue.Empty:
                 break
         if self._pending_receive_mode is not None:
@@ -787,6 +790,11 @@ class MorseDecoderApp(tk.Tk):
                             duration = duration_samples / float(SAMPLE_RATE)
                             if previous_state == PcmSignalTracker.SILENCE:
                                 self.process_silence_gap(duration)
+                                # This silence completed the previous character.
+                                # Apply before the newly detected tone is decoded.
+                                self._apply_pending_receive_mode_if_boundary(
+                                    signal_tracker, boundary_reached=True
+                                )
                             else:
                                 self.process_sound_element(duration)
 

@@ -361,6 +361,24 @@ class DecoderLiveModeSwitchTests(unittest.TestCase):
         self.assertIs(message[0], self.module._RECEIVE_MODE_APPLIED)
         self.assertEqual(message[1], "和文（アマチュア連接）")
 
+    def test_completed_silence_boundary_applies_before_next_tone(self):
+        app = self.make_app()
+        app.receive_mode_requests.put("和文（アマチュア連接）")
+        tracker = mock.Mock()
+        # The signal tracker has already detected the next tone, but the
+        # previous character's silence has just been consumed.
+        tracker.state = self.module.PcmSignalTracker.SOUND
+
+        self.assertTrue(
+            app._apply_pending_receive_mode_if_boundary(
+                tracker, boundary_reached=True
+            )
+        )
+        self.assertEqual(
+            app.decoder_core.active_namespaces,
+            self.module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+        )
+
     def test_mode_change_does_not_apply_while_tone_is_in_progress(self):
         app = self.make_app()
         app.receive_mode_requests.put("和文（数字略体）")
