@@ -95,6 +95,7 @@ class MorseDecoderApp(tk.Tk):
                     None,
                     "欧文",
                     (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC),
+                    True,
                 ),
             },
         )
