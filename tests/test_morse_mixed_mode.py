@@ -56,7 +56,7 @@ class MixedModeEncodingTests(unittest.TestCase):
     def test_hore_while_already_in_wabun_is_rejected(self):
         with self.assertRaises(MixedModeInputError) as caught:
             encode_mixed_mode_playback_sequence("[ホレ]カ[ホレ]")
-        self.assertEqual(caught.exception.index, 4)
+        self.assertEqual(caught.exception.index, 5)
 
     def test_rata_correction_outside_wabun_is_rejected(self):
         with self.assertRaises(MixedModeInputError) as caught:
