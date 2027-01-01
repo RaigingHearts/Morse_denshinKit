@@ -128,7 +128,7 @@
 - pytest: 8.3.5
 - PySide2: 5.15.2.1 / Qt 5.15.2
 - 収集・実行: **394件、394 passed in 200.96s（3分20秒）**
-- `test_mixed_mode_tokens_survive_timing_and_synthetic_pcm` を含む。
+- `test_composite_telegraphy_tokens_survive_timing_and_synthetic_pcm` を含む。
 - GitHub Actionsは実行していない。実機の音声入出力・無線交信もこのテスト結果には含まれない。
 
 この結果はユーザーがローカルで実行した検証ログに基づく。コミット `abcbcf4` が当時の作業ブランチHEADであり、作業ツリーはclean・originと同期済みと報告された。
