@@ -26,7 +26,17 @@ from morse_decoder_catalog import (
     INTERNATIONAL_RECEIVE_NAMESPACES,
     build_receiver_catalog,
 )
-from morse_decoder_core import CandidateFragment, MorseDecoderCore
+from morse_decoder_core import (
+    CandidateFragment,
+    MorseDecoderCore,
+    ReceiveSessionState,
+    RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE,
+    RECEIVE_EVENT_HORE_AMBIGUOUS,
+    RECEIVE_EVENT_HORE_CONFIRMED,
+    RECEIVE_EVENT_HORE_UNCERTAIN,
+    RECEIVE_EVENT_RATA_OBSERVED,
+    RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE,
+)
 from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
 from morse_signal import AdaptiveSignalDetector, DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 from morse_audio_devices import format_device_label, query_audio_devices
@@ -70,6 +80,7 @@ class MorseDecoderApp(tk.Tk):
             },
         )
         self.candidate_records = {}
+        self.receive_session = ReceiveSessionState()
         self._candidate_sequence = 0
         self._worker_finished = False
         self._closing = False
@@ -230,6 +241,7 @@ class MorseDecoderApp(tk.Tk):
         )
 
     def _clear_candidate_view(self):
+        self.receive_session.reset()
         self.candidate_records.clear()
         self._candidate_sequence = 0
         self.clear_received_data_button.config(state=tk.DISABLED)
@@ -302,9 +314,20 @@ class MorseDecoderApp(tk.Tk):
             return
         resolution = fragment.resolution
         entries = resolution.filtered_candidates
+        session_event = self.receive_session.record(fragment, uncertain=uncertain)
         if fragment.mode_transition and not uncertain:
             self.receive_mode_variable.set(fragment.mode_transition)
-        if uncertain:
+        event_labels = {
+            RECEIVE_EVENT_HORE_CONFIRMED: "ホレ確定",
+            RECEIVE_EVENT_HORE_AMBIGUOUS: "ホレ曖昧",
+            RECEIVE_EVENT_HORE_UNCERTAIN: "ホレ不確実",
+            RECEIVE_EVENT_RATA_OBSERVED: "ラタ観測",
+            RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ホレ未確認のラタ",
+            RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE: "制御符号不完全",
+        }
+        if session_event.event_type in event_labels:
+            status = event_labels[session_event.event_type]
+        elif uncertain:
             status = "受信不確実"
         elif resolution.status == STATUS_AMBIGUOUS:
             status = "複数候補"
@@ -324,6 +347,7 @@ class MorseDecoderApp(tk.Tk):
             "entries": entries,
             "selected": selected,
             "uncertain": uncertain,
+            "session_event": session_event,
         }
         self.clear_received_data_button.config(state=tk.NORMAL)
         self.candidate_tree.insert(
@@ -387,8 +411,8 @@ class MorseDecoderApp(tk.Tk):
             "",
             "## 受信符号・境界・判定",
             "",
-            "| No. | 受信符号 | 境界 | 判定 | 不確実 | 有効namespace | profile | state | 確定・選択結果 |",
-            "|---:|---|---|---|:---:|---|---|---|---|",
+            "| No. | 受信符号 | 境界 | 判定 | 不確実 | セッション状態 | 有効namespace | profile | state | 確定・選択結果 |",
+            "|---:|---|---|---|:---:|---|---|---|---|---|",
         ]
         for number, record in enumerate(self.candidate_records.values(), 1):
             fragment = record["fragment"]
@@ -407,6 +431,7 @@ class MorseDecoderApp(tk.Tk):
                     number, self._markdown_cell(resolution.raw_code),
                     self._markdown_cell(fragment.boundary), status,
                     "はい" if record["uncertain"] else "いいえ",
+                    self._markdown_cell(record["session_event"].event_type),
                     self._markdown_cell(", ".join(resolution.active_namespaces or ())),
                     self._markdown_cell(resolution.active_profile),
                     self._markdown_cell(resolution.active_state),
