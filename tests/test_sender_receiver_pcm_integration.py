@@ -4,7 +4,7 @@ import math
 import unittest
 
 from morse_common import encode_playback_sequence
-from morse_mixed_mode import encode_mixed_mode_playback_sequence
+from morse_composite_mode import encode_composite_playback_sequence
 from morse_decoder_codes import MORSE_CODE_DICT, PROSIGN_DECODE_DICT
 from morse_decoder_core import MorseDecoderCore
 from morse_signal import AdaptiveSignalDetector, PcmSignalTracker
@@ -195,7 +195,7 @@ def decode_composite_sender_codes(text, amplitude=0.2):
 
     sample_rate = 44100
     chunk_size = 256
-    sequence = encode_mixed_mode_playback_sequence(text)
+    sequence = encode_composite_playback_sequence(text)
     events = build_playback_events(sequence)
     tracker = PcmSignalTracker(sample_rate)
     decoder = MorseDecoderCore(catalog=build_receiver_catalog())
