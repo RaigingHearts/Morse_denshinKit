@@ -45,6 +45,14 @@ _STATUS_UPDATE = object()
 _AUDIO_THREAD_FINISHED = object()
 _CANDIDATE_MESSAGE = object()
 
+
+def flush_incomplete_receive_fragment(decoder_core, signal_tracker, sample_rate):
+    """Preserve a signal interrupted before a character boundary as uncertain."""
+    if signal_tracker.state == PcmSignalTracker.SOUND:
+        duration = signal_tracker.elapsed_samples() / float(sample_rate)
+        decoder_core.process_sound_element(duration)
+    return decoder_core.flush_candidates()
+
 # --- 定数 ---
 # オーディオ設定 (環境に合わせて調整)
 SAMPLE_RATE = 44100       # サンプリングレート (Hz)
@@ -633,12 +641,17 @@ class MorseDecoderApp(tk.Tk):
         if fragment is not None:
             self.output_queue.put((_CANDIDATE_MESSAGE, fragment, False))
 
-    def _handle_input_overflow(self):
-        """Preserve a partial code but prevent automatic confirmation."""
-        fragment = self.decoder_core.flush_candidates()
+    def _handle_input_overflow(self, signal_tracker=None):
+        """Preserve any interrupted tone and pending code as uncertain."""
+        if signal_tracker is None:
+            fragment = self.decoder_core.flush_candidates()
+        else:
+            fragment = flush_incomplete_receive_fragment(
+                self.decoder_core, signal_tracker, SAMPLE_RATE
+            )
         if fragment is not None:
             self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
-        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
+        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\\n")
 
     def process_audio(self, device=None):
         """音声入力ワーカー。PCMサンプル位置で時間を測り、Tkinterには触れない。"""
@@ -678,7 +691,7 @@ class MorseDecoderApp(tk.Tk):
                     audio_buffer, overflowed = stream.read(STREAM_BLOCK_SIZE)
                     if overflowed:
                         overflow_count += 1
-                        self._handle_input_overflow()
+                        self._handle_input_overflow(signal_tracker)
                         previous_processing = (
                             "未計測" if last_processing_ms is None
                             else "{:.2f}ms".format(last_processing_ms)
@@ -730,11 +743,21 @@ class MorseDecoderApp(tk.Tk):
             traceback.print_exc()
             self.output_queue.put("\n予期せぬエラー: {}\n".format(error))
         finally:
-            if signal_tracker.state == PcmSignalTracker.SOUND:
-                duration = signal_tracker.elapsed_samples() / float(SAMPLE_RATE)
-                self.process_sound_element(duration)
-            print("オーディオストリーム終了")
-            self.output_queue.put(_AUDIO_THREAD_FINISHED)
+            try:
+                # Stream stop/error is not a Morse character boundary. Keep the
+                # final physical code visible, but never auto-confirm it.
+                fragment = flush_incomplete_receive_fragment(
+                    self.decoder_core, signal_tracker, SAMPLE_RATE
+                )
+                if fragment is not None:
+                    self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
+            except Exception as error:
+                self.output_queue.put(
+                    "\\n受信終了時の部分符号処理エラー: {}\\n".format(error)
+                )
+            finally:
+                print("オーディオストリーム終了")
+                self.output_queue.put(_AUDIO_THREAD_FINISHED)
 
 
 
@@ -796,12 +819,9 @@ class MorseDecoderApp(tk.Tk):
         self.is_decoding = False
         self.stop_event.set()
 
-        final_fragment = self.decoder_core.flush_candidates()
         if self._closing:
             self.destroy()
             return
-        if final_fragment is not None:
-            self._render_candidate_fragment(final_fragment)
 
         self.text_area.config(state=tk.NORMAL)
         self.text_area.insert(tk.END, "\n--- デコード停止 ---\n")
