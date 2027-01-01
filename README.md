@@ -87,6 +87,7 @@ python morse_decoader\\main.py
 - `docs/amateur-numeric-conventions.md`: 通常数字
 - `docs/amateur-wabun-abbreviated-numeric-conventions.md`: 和文数字略体
 - `docs/control-token-conventions.md`: 制御トークンとprosign
+- `docs/sender-inline-mode-switching.md`: 送信側の欧文・和文混在入力と文中モード切替
 - `docs/tk-playback-verification.md`: 送信GUIの自動テストと実機確認
 - `docs/audio-device-verification.md`: Windows音声デバイスの検証範囲
 
