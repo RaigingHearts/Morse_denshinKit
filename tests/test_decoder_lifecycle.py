@@ -458,6 +458,7 @@ class DecoderCompositeModeTransitionTests(unittest.TestCase):
                     None,
                     "欧文",
                     (module.PROFILE_AMATEUR_JOINED,),
+                    True,
                 ),
             },
         )
