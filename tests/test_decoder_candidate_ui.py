@@ -14,7 +14,7 @@ from morse_catalog import (
     STATUS_AMBIGUOUS,
     MorseEntry,
 )
-from morse_decoder_core import CandidateFragment, ReceiveSessionState
+from morse_decoder_core import CandidateFragment, ReceiveSessionState, RECEIVE_EVENT_PARTIAL_SEQUENCE
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -225,7 +225,7 @@ class CandidateSelectionUiTests(unittest.TestCase):
         )
         self.assertIn("未選択", app.result_area.value)
 
-    def test_incomplete_control_prefix_is_labeled_and_exported(self):
+    def test_uncertain_partial_control_prefix_is_labeled_and_exported(self):
         app = self.make_app()
         resolution = CandidateResolution(
             raw_code="-..--",
@@ -238,14 +238,15 @@ class CandidateSelectionUiTests(unittest.TestCase):
         )
         fragment = CandidateFragment(resolution, "FINAL")
 
-        app._render_candidate_fragment(fragment)
+        app._render_candidate_fragment(fragment, uncertain=True)
 
         self.assertEqual(
             app.candidate_tree.rows["candidate-1"]["status"],
-            "制御符号不完全",
+            "部分符号（制御符号prefix候補あり）",
         )
         exported = app.build_received_data_export()
-        self.assertIn("CONTROL_SEQUENCE_INCOMPLETE", exported)
+        self.assertIn(RECEIVE_EVENT_PARTIAL_SEQUENCE, exported)
+        self.assertIn("[ホレ]", exported)
 
     def test_ar_alias_is_shown_with_one_candidate_and_exported_as_alias(self):
         app = self.make_app()
