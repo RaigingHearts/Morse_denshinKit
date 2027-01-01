@@ -10,6 +10,7 @@ from morse_decoder_catalog import (
 from morse_decoder_core import MorseDecoderCore
 from morse_decoader.main import (
     MorseDecoderApp,
+    _CANDIDATE_MESSAGE,
     flush_incomplete_receive_fragment,
 )
 from morse_signal import PcmSignalTracker
@@ -85,7 +86,7 @@ class InterruptedReceiveFlushTests(unittest.TestCase):
         app._handle_input_overflow(tracker)
 
         message = app.output_queue.get_nowait()
-        self.assertEqual(message[0], "_candidate_message" if False else message[0])
+        self.assertIs(message[0], _CANDIDATE_MESSAGE)
         self.assertEqual(message[1].resolution.raw_code, ".")
         self.assertTrue(message[2])
         self.assertIn("オーバーフロー", app.output_queue.get_nowait())
