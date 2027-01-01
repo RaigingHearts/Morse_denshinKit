@@ -211,7 +211,7 @@ def encode_composite_playback_sequence(
 
         if token == "[ホレ]" or token in ("[DO]", "[NJ]"):
             if state != INTERNATIONAL:
-                raise MixedModeInputError(
+                raise CompositeInputError(
                     "[ホレ] is only valid in INTERNATIONAL mode",
                     position,
                     token,
@@ -220,7 +220,7 @@ def encode_composite_playback_sequence(
             state = WABUN
         elif token == "[ラタ:訂正]":
             if state != WABUN:
-                raise MixedModeInputError(
+                raise CompositeInputError(
                     "[ラタ:訂正] is only valid in WABUN mode",
                     position,
                     token,
@@ -228,7 +228,7 @@ def encode_composite_playback_sequence(
             patterns.extend(_control_pattern(token, active_wabun_profile))
         else:
             if state != WABUN:
-                raise MixedModeInputError(
+                raise CompositeInputError(
                     "[ラタ] is only valid in WABUN mode",
                     position,
                     token,
