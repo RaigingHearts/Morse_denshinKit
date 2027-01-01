@@ -17,6 +17,8 @@ from morse_encoding import (
     MODE_INTERNATIONAL,
     MODE_WABUN_AMATEUR_JOINED,
     MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC,
+    MODE_MIXED_AMATEUR_JOINED,
+    MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
     encode_playback_sequence,
 )
 from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
@@ -152,7 +154,7 @@ def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'f:d:lm:')
     except getopt.error as err:
-        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ] [ -m international|amateur-joined|wabun-abbreviated-numeric ]\n')
+        sys.stderr.write(f'使用法: {sys.argv[0]} [ -f frequency ] [ -d device ] [ -l ] [ -m international|amateur-joined|wabun-abbreviated-numeric|mixed|mixed-abbreviated-numeric ]\n')
         sys.stderr.write(f'エラー: {err}\n')
         sys.exit(1)
 
@@ -185,9 +187,13 @@ def main():
                 mode = MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC
             elif mode_name in ("wabun", "amateur", "amateur-joined", "wabun-amateur"):
                 mode = MODE_WABUN_AMATEUR_JOINED
+            elif mode_name in ("mixed", "mixed-amateur-joined"):
+                mode = MODE_MIXED_AMATEUR_JOINED
+            elif mode_name in ("mixed-abbreviated-numeric", "mixed-wabun-abbreviated-numeric"):
+                mode = MODE_MIXED_WABUN_ABBREVIATED_NUMERIC
             else:
                 sys.stderr.write(
-                    "エラー: モードは international、wabun、amateur-joined、wabun-abbreviated-numeric のいずれかを指定してください: {}\n".format(argument)
+                    "エラー: モードは international、amateur-joined、wabun-abbreviated-numeric、mixed、mixed-abbreviated-numeric のいずれかを指定してください: {}\n".format(argument)
                 )
                 sys.exit(1)
 
