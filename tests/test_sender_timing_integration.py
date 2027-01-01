@@ -138,21 +138,21 @@ class SenderTimingIntegrationTests(unittest.TestCase):
         for option, mode, message in cases:
             with self.subTest(option=option):
                 player = mock.Mock()
-                with (
-                    mock.patch.object(
-                        self.cli.sys, "argv", ["morse-sender", "-m", option]
-                    ),
-                    mock.patch.object(
+                with mock.patch.object(
+                    self.cli.sys, "argv", ["morse-sender", "-m", option]
+                ):
+                    with mock.patch.object(
                         self.cli,
                         "interruptible_input",
                         side_effect=[message, KeyboardInterrupt],
-                    ),
-                    mock.patch.object(
-                        self.cli, "MorsePlayer", return_value=player
-                    ),
-                    mock.patch.object(self.cli, "play") as play,
-                ):
-                    self.cli.main()
+                    ):
+                        with mock.patch.object(
+                            self.cli, "MorsePlayer", return_value=player
+                        ):
+                            with mock.patch.object(
+                                self.cli, "play"
+                            ) as play:
+                                self.cli.main()
 
                 play.assert_called_once_with(self.cli.morse(message, mode), player)
                 player.close.assert_called_once_with()
