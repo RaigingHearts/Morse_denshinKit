@@ -15,8 +15,8 @@ from morse_encoding import (
     MODE_INTERNATIONAL,
     MODE_WABUN_AMATEUR_JOINED,
     MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC,
-    MODE_MIXED_AMATEUR_JOINED,
-    MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+    MODE_COMPOSITE_AMATEUR_JOINED,
+    MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
     encode_playback_sequence,
 )
 from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
@@ -186,9 +186,9 @@ def main():
             elif mode_name in ("wabun", "amateur", "amateur-joined", "wabun-amateur"):
                 mode = MODE_WABUN_AMATEUR_JOINED
             elif mode_name in ("composite", "composite-amateur-joined", "mixed", "mixed-amateur-joined"):
-                mode = MODE_MIXED_AMATEUR_JOINED
+                mode = MODE_COMPOSITE_AMATEUR_JOINED
             elif mode_name in ("composite-abbreviated-numeric", "composite-wabun-abbreviated-numeric", "mixed-abbreviated-numeric", "mixed-wabun-abbreviated-numeric"):
-                mode = MODE_MIXED_WABUN_ABBREVIATED_NUMERIC
+                mode = MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC
             else:
                 sys.stderr.write(
                     "エラー: モードは international、amateur-joined、wabun-abbreviated-numeric、composite、composite-abbreviated-numeric（旧mixed表記も互換対応） のいずれかを指定してください: {}\n".format(argument)
