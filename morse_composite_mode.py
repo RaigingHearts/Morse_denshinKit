@@ -35,7 +35,7 @@ CONTROL_TOKENS = (
 )
 
 
-class MixedModeInputError(ValueError):
+class CompositeInputError(ValueError):
     """Invalid control transition or text for the active mixed-mode segment."""
 
     def __init__(self, message, index, token=None):
@@ -74,7 +74,7 @@ def _encode_segment(segment, state, active_wabun_profile, source_offset):
         AmbiguousWabunCharacter,
     ) as error:
         local_index = getattr(error, "index", 0)
-        raise MixedModeInputError(
+        raise CompositeInputError(
             str(error), source_offset + local_index
         ) from error
 
@@ -239,3 +239,7 @@ def encode_composite_playback_sequence(
         cursor = position + len(token)
 
     return _patterns_to_playback_sequence(patterns)
+
+
+# Backward-compatible exception name for the former mixed-mode API.
+MixedModeInputError = CompositeInputError
