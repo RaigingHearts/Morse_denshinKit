@@ -21,6 +21,8 @@ from morse_encoding import (
     MODE_INTERNATIONAL,
     MODE_WABUN_AMATEUR_JOINED,
     MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC,
+    MODE_MIXED_AMATEUR_JOINED,
+    MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
     encode_playback_sequence,
 )
 from morse_timing import DEFAULT_DOT_DURATION_MS, play_sequence as play_timing_sequence
@@ -97,9 +99,15 @@ class MorseTelegraphApp:
         self.morse_mode_combobox = ttk.Combobox(
             self.morse_mode_frame,
             textvariable=self.morse_mode_variable,
-            values=("欧文", "和文（アマチュア連接）", "和文（数字略体）"),
+            values=(
+                "欧文",
+                "和文（アマチュア連接）",
+                "和文（数字略体）",
+                "欧文・和文混在（アマチュア連接）",
+                "欧文・和文混在（数字略体）",
+            ),
             state="readonly",
-            width=16,
+            width=27,
         )
         self.morse_mode_combobox.pack(padx=5, pady=5)
         # 縦に並ぶクリアと再生ボタン用のフレーム
@@ -619,6 +627,8 @@ class MorseTelegraphApp:
             "欧文": MODE_INTERNATIONAL,
             "和文（アマチュア連接）": MODE_WABUN_AMATEUR_JOINED,
             "和文（数字略体）": MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC,
+            "欧文・和文混在（アマチュア連接）": MODE_MIXED_AMATEUR_JOINED,
+            "欧文・和文混在（数字略体）": MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
         }
         if selected not in modes:
             raise ValueError("送信モードの選択値が不正です: {}".format(selected))
