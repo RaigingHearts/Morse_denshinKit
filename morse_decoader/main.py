@@ -275,7 +275,10 @@ class MorseDecoderApp(tk.Tk):
 
     def _apply_queued_receive_mode_after_worker(self):
         """Apply a deferred selection after the worker has safely stopped."""
-        requests = getattr(self, "receive_mode_requests", None)
+        # Tkinter widgets route missing attributes through Misc.__getattr__,
+        # which may recurse on instances created with __new__ in lifecycle tests.
+        # This is application-owned state, so inspect the instance dictionary.
+        requests = self.__dict__.get("receive_mode_requests")
         if requests is None:
             return
         while True:
