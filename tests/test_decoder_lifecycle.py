@@ -129,6 +129,8 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         app._closing = False
         app.is_decoding = True
         app.stop_event = FakeEvent()
+        app.decoder_core = mock.Mock()
+        app._render_candidate_fragment = mock.Mock()
         app.candidate_records = {}
         app.text_area = FakeWidget()
         app.start_button = FakeWidget()
@@ -156,6 +158,8 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         )
         # The worker queues the interrupted fragment as uncertain before its
         # completion marker; GUI cleanup must not flush or render it again.
+        app.decoder_core.flush_candidates.assert_not_called()
+        app._render_candidate_fragment.assert_not_called()
 
     def test_close_during_decode_defers_destroy_until_worker_finishes(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
