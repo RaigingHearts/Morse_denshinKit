@@ -189,7 +189,7 @@ def decode_wabun_sender_candidates(text, amplitude=0.2):
     return fragments
 
 
-def decode_mixed_sender_codes(text, amplitude=0.2):
+def decode_composite_sender_codes(text, amplitude=0.2):
     """Decode mixed-mode sender PCM while retaining physical code candidates."""
     from morse_decoder_catalog import build_receiver_catalog
 
@@ -226,8 +226,8 @@ def decode_mixed_sender_codes(text, amplitude=0.2):
 
 
 class MixedModeSenderToReceiverPcmIntegrationTests(unittest.TestCase):
-    def test_mixed_mode_tokens_survive_timing_and_synthetic_pcm(self):
-        sequence, fragments = decode_mixed_sender_codes(
+    def test_composite_telegraphy_tokens_survive_timing_and_synthetic_pcm(self):
+        sequence, fragments = decode_composite_sender_codes(
             "A[ホレ]カ[ラタ]B"
         )
         expected_codes = (".-", "-..---", ".-..", "...-.", "-...")
