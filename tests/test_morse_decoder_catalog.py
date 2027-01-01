@@ -8,8 +8,11 @@ from morse_catalog import (
     NAMESPACE_PROSIGN,
     NAMESPACE_PROCEDURAL_SIGNAL,
     NAMESPACE_INTERNATIONAL,
+    NAMESPACE_AMATEUR_NUMERIC,
     NAMESPACE_WABUN,
+    NAMESPACE_WABUN_ABBREVIATED_NUMERIC,
     PROFILE_AMATEUR_JOINED,
+    PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
     PROFILE_AMATEUR_JOINED_EXTENDED,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
@@ -38,6 +41,50 @@ from morse_decoder_catalog import (
 class ReceiverCatalogTests(unittest.TestCase):
     def setUp(self):
         self.catalog = build_receiver_catalog()
+
+    def test_ordinary_digits_are_single_semantic_candidates_in_both_text_spaces(self):
+        digits = (
+            ("0", "-----"), ("1", ".----"), ("2", "..---"),
+            ("3", "...--"), ("4", "....-"), ("5", "....."),
+            ("6", "-...."), ("7", "--..."), ("8", "---.."),
+            ("9", "----."),
+        )
+        for value, code in digits:
+            for profile in (None, PROFILE_AMATEUR_JOINED):
+                with self.subTest(value=value, profile=profile):
+                    result = self.catalog.resolve(
+                        code,
+                        active_namespaces=(NAMESPACE_AMATEUR_NUMERIC,),
+                        active_profile=profile,
+                    )
+                    self.assertEqual(result.status, STATUS_CONFIRMED)
+                    self.assertEqual(len(result.filtered_candidates), 1)
+                    entry = result.filtered_candidates[0]
+                    self.assertEqual(entry.value, value)
+                    self.assertTrue(entry.source_refs)
+                    self.assertFalse(any(
+                        character in "０１２３４５６７８９"
+                        for character in entry.value
+                    ))
+
+    def test_wabun_abbreviated_digits_are_single_ascii_catalog_entries(self):
+        digits = (
+            ("0", "-"), ("1", ".-"), ("2", "..-"), ("3", "...-"),
+            ("4", "....-"), ("5", "....."), ("6", "-...."),
+            ("7", "-..."), ("8", "-.."), ("9", "-."),
+        )
+        for value, code in digits:
+            with self.subTest(value=value):
+                result = self.catalog.resolve(
+                    code,
+                    active_namespaces=(NAMESPACE_WABUN_ABBREVIATED_NUMERIC,),
+                    active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+                )
+                self.assertEqual(result.status, STATUS_CONFIRMED)
+                self.assertEqual(len(result.filtered_candidates), 1)
+                entry = result.filtered_candidates[0]
+                self.assertEqual(entry.value, value)
+                self.assertTrue(entry.source_refs)
 
     def test_international_extension_punctuation_has_source_provenance(self):
         for value, code in INTERNATIONAL_EXTENSION_MAPPINGS.items():

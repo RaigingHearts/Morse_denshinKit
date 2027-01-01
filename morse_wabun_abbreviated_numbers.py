@@ -1,7 +1,8 @@
 """Japanese Wabun abbreviated numeral assignments.
 
 The abbreviated forms are kept separate from ordinary Arabic numerals.
-They are opt-in only and never inherited by AMATEUR_JOINED.
+They are opt-in only and never inherited by AMATEUR_JOINED. Entries retain
+ASCII digit identity; Wabun text-space rendering supplies fullwidth digits.
 """
 
 from morse_catalog import (
@@ -57,8 +58,5 @@ def _entry(value, code):
 
 WABUN_ABBREVIATED_NUMERIC_ENTRIES = tuple(
     _entry(value, code)
-    for value, code in _ABBREVIATED_DIGITS
-) + tuple(
-    _entry(chr(ord(value) + 0xFEE0), code)
     for value, code in _ABBREVIATED_DIGITS
 )

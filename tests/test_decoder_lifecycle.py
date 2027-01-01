@@ -310,6 +310,73 @@ class DecoderWorkerSourceTests(unittest.TestCase):
 
 
 
+class DecoderNumericPresentationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_decoder_module()
+
+    def test_ordinary_digit_width_tracks_hore_and_rata_text_space_transitions(self):
+        module = self.module
+        app = module.MorseDecoderApp.__new__(module.MorseDecoderApp)
+        catalog = module.build_receiver_catalog()
+        core = module.MorseDecoderCore(
+            catalog=catalog,
+            active_namespaces=module.INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    module.PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+                "amateur-wabun:control:rata": (
+                    module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (module.PROFILE_AMATEUR_JOINED,),
+                    True,
+                ),
+            },
+        )
+
+        hore = core._resolve_candidate_fragment("-..---", "CHARACTER")
+        self.assertEqual(hore.mode_transition, "和文（アマチュア連接）")
+        wabun = core._resolve_candidate_fragment(".----", "CHARACTER")
+        self.assertEqual(wabun.resolution.status, module.STATUS_CONFIRMED)
+        self.assertEqual(wabun.resolution.filtered_candidates[0].value, "1")
+        self.assertEqual(
+            app._entry_output(wabun.resolution.filtered_candidates[0], wabun.resolution),
+            "１",
+        )
+
+        rata = core._resolve_candidate_fragment("...-.", "CHARACTER")
+        self.assertEqual(rata.mode_transition, "欧文")
+        international = core._resolve_candidate_fragment(".----", "CHARACTER")
+        self.assertEqual(international.resolution.status, module.STATUS_CONFIRMED)
+        self.assertEqual(international.resolution.filtered_candidates[0].value, "1")
+        self.assertEqual(
+            app._entry_output(
+                international.resolution.filtered_candidates[0],
+                international.resolution,
+            ),
+            "1",
+        )
+
+    def test_abbreviated_wabun_digit_output_is_fullwidth(self):
+        module = self.module
+        app = module.MorseDecoderApp.__new__(module.MorseDecoderApp)
+        catalog = module.build_receiver_catalog()
+        resolution = catalog.resolve(
+            "....-",
+            active_namespaces=module.AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+            active_profile=module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+        numeric = next(
+            entry for entry in resolution.filtered_candidates
+            if entry.entry_id == "wabun-abbreviated-numeric:4"
+        )
+        self.assertEqual(app._entry_output(numeric, resolution), "４")
+
+
 class DecoderLiveModeSwitchTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

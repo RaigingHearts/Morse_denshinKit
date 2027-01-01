@@ -16,6 +16,8 @@ import time
 from tkinter import messagebox
 
 from morse_catalog import (
+    KIND_NUMBER,
+    NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
@@ -381,16 +383,27 @@ class MorseDecoderApp(tk.Tk):
         self.input_device_variable.set(selected_label)
         self.input_device_index = self.input_device_by_label[selected_label]
 
-    def _entry_label(self, entry):
+    def _entry_display_value(self, entry, resolution=None):
+        """Format numeric digits for the text space active at reception time."""
         value = entry.value
+        if (
+            entry.kind == KIND_NUMBER
+            and resolution is not None
+            and NAMESPACE_WABUN in (resolution.active_namespaces or ())
+        ):
+            return value.translate(str.maketrans("0123456789", "０１２３４５６７８９"))
+        return value
+
+    def _entry_label(self, entry, resolution=None):
+        value = self._entry_display_value(entry, resolution)
         if entry.aliases:
             value += "（別表記: {}）".format(", ".join(entry.aliases))
         return "{} [{}]".format(value, entry.namespace)
 
-    def _entry_output(self, entry):
+    def _entry_output(self, entry, resolution=None):
         if entry.entry_id == "prosign:AA":
             return "\n"
-        return entry.value
+        return self._entry_display_value(entry, resolution)
 
     def _render_candidate_fragment(self, fragment, uncertain=False):
         if not isinstance(fragment, CandidateFragment):
@@ -421,7 +434,7 @@ class MorseDecoderApp(tk.Tk):
             status = "未解読"
 
         selected = entries[0] if len(entries) == 1 and not uncertain else None
-        labels = " / ".join(self._entry_label(entry) for entry in entries)
+        labels = " / ".join(self._entry_label(entry, resolution) for entry in entries)
         if not labels:
             labels = "候補なし"
         self._candidate_sequence += 1
@@ -442,7 +455,7 @@ class MorseDecoderApp(tk.Tk):
                 fragment.boundary,
                 status,
                 labels,
-                self._entry_label(selected) if selected is not None else "",
+                self._entry_label(selected, resolution) if selected is not None else "",
             ),
         )
         self._refresh_candidate_result()
@@ -455,11 +468,11 @@ class MorseDecoderApp(tk.Tk):
             if selected is None:
                 parts.append("〔未選択:{}〕".format(fragment.resolution.raw_code))
             elif record["uncertain"]:
-                parts.append("〔受信不確実:{}〕".format(self._entry_output(selected)))
+                parts.append("〔受信不確実:{}〕".format(self._entry_output(selected, fragment.resolution)))
             else:
-                parts.append(self._entry_output(selected))
+                parts.append(self._entry_output(selected, fragment.resolution))
             if fragment.boundary == "WORD":
-                if selected is None or self._entry_output(selected) != "\n":
+                if selected is None or self._entry_output(selected, fragment.resolution) != "\n":
                     parts.append(" ")
         self.result_area.config(state=tk.NORMAL)
         self.result_area.delete("1.0", tk.END)
@@ -542,7 +555,7 @@ class MorseDecoderApp(tk.Tk):
                     self._markdown_cell(", ".join(resolution.active_namespaces or ())),
                     self._markdown_cell(resolution.active_profile),
                     self._markdown_cell(resolution.active_state),
-                    self._markdown_cell(self._entry_label(selected) if selected is not None else "(未選択)"),
+                    self._markdown_cell(self._entry_label(selected, resolution) if selected is not None else "(未選択)"),
                 )
             )
         lines.extend(("", "## 候補データ", "",
@@ -592,8 +605,9 @@ class MorseDecoderApp(tk.Tk):
         if record is None or not record["entries"]:
             self.candidate_confirm_button.config(state=tk.DISABLED)
             return
+        resolution = record["fragment"].resolution
         for entry in record["entries"]:
-            self.candidate_listbox.insert(tk.END, self._entry_label(entry))
+            self.candidate_listbox.insert(tk.END, self._entry_label(entry, resolution))
         selected = record["selected"]
         if selected is not None:
             for index, entry in enumerate(record["entries"]):
@@ -616,7 +630,7 @@ class MorseDecoderApp(tk.Tk):
             return
         selected = record["entries"][index]
         record["selected"] = selected
-        self.candidate_tree.set(iid, "selected", self._entry_label(selected))
+        self.candidate_tree.set(iid, "selected", self._entry_label(selected, record["fragment"].resolution))
         status = (
             "受信不確実（候補選択）"
             if record["uncertain"] else "利用者選択"
