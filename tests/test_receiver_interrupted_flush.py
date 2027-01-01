@@ -76,6 +76,22 @@ class InterruptedReceiveFlushTests(unittest.TestCase):
         )
         self.assertIsNone(decoder.active_profile)
 
+    def test_stream_end_path_queues_interrupted_fragment_as_uncertain(self):
+        app = MorseDecoderApp.__new__(MorseDecoderApp)
+        app.decoder_core = self.make_decoder()
+        app.output_queue = queue.Queue()
+        tracker = PcmSignalTracker(sample_rate=1000)
+        tracker.process_chunk([0.0] * 10)
+        tracker.process_chunk([0.1] * 80)
+
+        fragment = app._queue_incomplete_receive_fragment(tracker)
+
+        self.assertEqual(fragment.resolution.raw_code, ".")
+        message = app.output_queue.get_nowait()
+        self.assertIs(message[0], _CANDIDATE_MESSAGE)
+        self.assertEqual(message[1], fragment)
+        self.assertTrue(message[2])
+
     def test_overflow_path_queues_interrupted_fragment_as_uncertain(self):
         app = MorseDecoderApp.__new__(MorseDecoderApp)
         app.decoder_core = self.make_decoder()
