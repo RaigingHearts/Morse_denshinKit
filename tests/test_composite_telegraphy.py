@@ -10,6 +10,7 @@ from morse_mixed_mode import (
     MixedModeInputError,
     encode_mixed_mode_playback_sequence,
 )
+from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
 from morse_encoding import (
     MODE_COMPOSITE_AMATEUR_JOINED,
     MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
@@ -40,7 +41,7 @@ class CompositeTelegraphyContractTests(unittest.TestCase):
             ),
             encode_composite_playback_sequence(
                 message,
-                active_wabun_profile="AMATEUR_WABUN_ABBREVIATED_NUMERIC",
+                active_wabun_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
             ),
         )
 
