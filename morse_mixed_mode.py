@@ -4,6 +4,7 @@ from morse_composite_mode import (
     INTERNATIONAL,
     WABUN,
     CONTROL_TOKENS,
+    CompositeInputError,
     MixedModeInputError,
     encode_composite_playback_sequence,
 )
@@ -15,6 +16,7 @@ __all__ = (
     "INTERNATIONAL",
     "WABUN",
     "CONTROL_TOKENS",
+    "CompositeInputError",
     "MixedModeInputError",
     "encode_composite_playback_sequence",
     "encode_mixed_mode_playback_sequence",
