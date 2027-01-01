@@ -36,13 +36,13 @@ CONTROL_TOKENS = (
 
 
 class CompositeInputError(ValueError):
-    """Invalid control transition or text for the active mixed-mode segment."""
+    """Invalid control transition or text for the active composite-telegraphy segment."""
 
     def __init__(self, message, index, token=None):
         self.index = index
         self.token = token
         super().__init__(
-            "Mixed-mode input at index {}: {}".format(index, message)
+            "Composite telegraphy input at index {}: {}".format(index, message)
         )
 
 
@@ -177,7 +177,7 @@ def encode_composite_playback_sequence(
         PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
     ):
         raise ValueError(
-            "unsupported Wabun profile for mixed mode: {}".format(
+            "unsupported Wabun profile for composite mode: {}".format(
                 active_wabun_profile
             )
         )
