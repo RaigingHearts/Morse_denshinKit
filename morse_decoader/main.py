@@ -251,6 +251,14 @@ class MorseDecoderApp(tk.Tk):
             self.decoder_core.active_namespaces = INTERNATIONAL_RECEIVE_NAMESPACES
             self.decoder_core.active_profile = None
 
+    def _close_wabun_interval_for_manual_mode(self, selected_mode):
+        """Close a confirmed Wabun interval only after explicit International selection."""
+        if selected_mode != "欧文":
+            return
+        receive_session = self.__dict__.get("receive_session")
+        if receive_session is not None:
+            receive_session.close_wabun_interval()
+
     def _apply_pending_receive_mode_if_boundary(self, signal_tracker, boundary_reached=False):
         """Apply the newest manual mode request only between physical characters."""
         while True:
@@ -290,6 +298,7 @@ class MorseDecoderApp(tk.Tk):
             selected_mode = self._pending_receive_mode
             self._pending_receive_mode = None
             self._set_decoder_receive_mode(selected_mode)
+            self._close_wabun_interval_for_manual_mode(selected_mode)
             self.receive_mode_variable.set(selected_mode)
 
     def on_receive_mode_changed(self, event=None):
@@ -477,6 +486,8 @@ class MorseDecoderApp(tk.Tk):
             "| 和文区間状態 | {} |".format(
                 "継続中（[ホレ]確定後）"
                 if self.receive_session.wabun_interval_open
+                else "終了（利用者による欧文切替）"
+                if self.receive_session.wabun_interval_started
                 else "未開始／確定なし"
             ),
             "",
@@ -868,6 +879,7 @@ class MorseDecoderApp(tk.Tk):
                     and message[0] is _RECEIVE_MODE_APPLIED
                 ):
                     self.receive_mode_variable.set(message[1])
+                    self._close_wabun_interval_for_manual_mode(message[1])
                 elif (
                     isinstance(message, tuple)
                     and len(message) == 3

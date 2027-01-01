@@ -325,6 +325,7 @@ class DecoderLiveModeSwitchTests(unittest.TestCase):
         app._pending_receive_mode = None
         app.output_queue = queue.Queue()
         app.decoder_core = mock.Mock()
+        app.receive_session = self.module.CompositeReceiveSessionState()
         app.decoder_core.current_sequence = ""
         app.decoder_core.active_namespaces = self.module.INTERNATIONAL_RECEIVE_NAMESPACES
         app.decoder_core.active_profile = None
@@ -390,6 +391,8 @@ class DecoderLiveModeSwitchTests(unittest.TestCase):
 
     def test_deferred_mode_is_applied_after_worker_stops_without_clearing_records(self):
         app = self.make_app()
+        app.receive_session.wabun_interval_open = True
+        app.receive_session.wabun_interval_started = True
         app.receive_mode_requests.put("和文（数字略体）")
         app._apply_queued_receive_mode_after_worker()
 
@@ -401,7 +404,36 @@ class DecoderLiveModeSwitchTests(unittest.TestCase):
             app.decoder_core.active_profile,
             self.module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
         )
+        self.assertTrue(app.receive_session.wabun_interval_open)
         app.receive_mode_variable.set.assert_called_once_with("和文（数字略体）")
+        app.decoder_core.reset.assert_not_called()
+
+    def test_worker_applied_international_mode_closes_wabun_interval(self):
+        app = self.make_app()
+        app.is_decoding = False
+        app._worker_finished = False
+        app.audio_thread = None
+        app.receive_session.wabun_interval_open = True
+        app.receive_session.wabun_interval_started = True
+        app.output_queue.put((self.module._RECEIVE_MODE_APPLIED, "欧文"))
+
+        app.check_queue()
+
+        self.assertFalse(app.receive_session.wabun_interval_open)
+        self.assertTrue(app.receive_session.wabun_interval_started)
+        app.receive_mode_variable.set.assert_called_once_with("欧文")
+
+    def test_deferred_international_mode_closes_wabun_interval_without_resetting_history(self):
+        app = self.make_app()
+        app.receive_session.wabun_interval_open = True
+        app.receive_session.wabun_interval_started = True
+        app.receive_mode_requests.put("欧文")
+
+        app._apply_queued_receive_mode_after_worker()
+
+        self.assertFalse(app.receive_session.wabun_interval_open)
+        self.assertTrue(app.receive_session.wabun_interval_started)
+        app.receive_mode_variable.set.assert_called_once_with("欧文")
         app.decoder_core.reset.assert_not_called()
 
 

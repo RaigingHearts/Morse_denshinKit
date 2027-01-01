@@ -47,7 +47,8 @@ class CompositeReceiveSessionState:
 
     Candidate resolution remains responsible for physical-code interpretation.
     This class records what was observed and deliberately does not switch the
-    decoder's namespace/profile or close a Wabun interval on RATA.
+    decoder's namespace/profile or close a Wabun interval on RATA. The GUI may
+    close the interval only after an explicit user selection of International.
     """
 
     HORE_ENTRY_ID = "amateur-wabun:control:hore"
@@ -57,9 +58,15 @@ class CompositeReceiveSessionState:
     def __init__(self):
         self.events = []
         self.wabun_interval_open = False
+        self.wabun_interval_started = False
 
     def reset(self):
         self.events[:] = []
+        self.wabun_interval_open = False
+        self.wabun_interval_started = False
+
+    def close_wabun_interval(self):
+        """Close an observed Wabun interval after an explicit manual mode change."""
         self.wabun_interval_open = False
 
     @classmethod
@@ -93,6 +100,7 @@ class CompositeReceiveSessionState:
             )
             if event_type == RECEIVE_EVENT_HORE_CONFIRMED:
                 self.wabun_interval_open = True
+                self.wabun_interval_started = True
         elif self.RATA_ENTRY_ID in entry_ids:
             event_type = (
                 RECEIVE_EVENT_RATA_OBSERVED
