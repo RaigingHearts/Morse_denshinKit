@@ -10,6 +10,7 @@ from unittest import mock
 
 from morse_sound_generator import appconfig
 from morse_common import encode_text
+from morse_mixed_mode import encode_mixed_mode_playback_sequence
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -222,6 +223,25 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         self.assertEqual(len(appconfig.TEMPLATE_PHRASE_BUTTONS) - len(mixed), 23)
         self.assertTrue(all(item.get("sendable", True) for item in mixed))
         self.assertTrue(all(item["template"] for item in mixed))
+
+    def test_mixed_mode_templates_keep_their_text_and_are_encodable(self):
+        expected_templates = (
+            "{their_callsign} DE {my_callsign} UR RST 599 599 [BT] [ホレ] コンニチハ テンキ ハ アメ デス [ラタ] [K]",
+            "{their_callsign} DE {my_callsign} QTH IS [ホレ] ニイガタケン サドシ [ラタ] [BT] NAME IS [ホレ] ショウタ [ラタ] HW? [K]",
+            "[ホレ] リグ ハ [ラタ] IC-7300 [ホレ] アンテナ ハ [ラタ] 7MHZ [ホレ] ダイポール デス [ラタ] [BK]",
+            "TEST 123 [ホレ] テスト １２３ [ラタ] 456 [BT] [ホレ] ４５６ デス [ラタ] [AR]",
+        )
+        actual_templates = tuple(
+            item["template"] for item in appconfig.TEMPLATE_PHRASE_BUTTONS[23:27]
+        )
+        self.assertEqual(actual_templates, expected_templates)
+
+        app = self.make_app()
+        for item in appconfig.TEMPLATE_PHRASE_BUTTONS[23:27]:
+            with self.subTest(label=item["label"]):
+                message = app._resolve_template_phrase(item["template"])
+                sequence = encode_mixed_mode_playback_sequence(message)
+                self.assertTrue(sequence)
 
     def test_selecting_counterpart_callsign_autofills_name_and_location(self):
         app = self.make_app()
