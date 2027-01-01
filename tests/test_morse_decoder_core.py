@@ -196,6 +196,36 @@ class MorseDecoderCoreTests(unittest.TestCase):
         self.assertEqual(decoder.active_namespaces, AMATEUR_WABUN_RECEIVE_NAMESPACES)
         self.assertEqual(decoder.active_profile, PROFILE_AMATEUR_JOINED)
 
+    def test_idle_timeout_flush_after_hore_keeps_wabun_receive_mode(self):
+        decoder = MorseDecoderCore(
+            catalog=build_receiver_catalog(),
+            active_namespaces=INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+            },
+        )
+
+        for mark in "-..---":
+            decoder.process_sound_element(0.17 if mark == "-" else 0.08)
+        hore_fragment, _ = decoder.process_silence_gap_candidates(0.16)
+
+        self.assertEqual(hore_fragment.mode_transition, "和文（アマチュア連接）")
+        self.assertEqual(decoder.active_namespaces, AMATEUR_WABUN_RECEIVE_NAMESPACES)
+        self.assertEqual(decoder.active_profile, PROFILE_AMATEUR_JOINED)
+
+        # Simulate the pending character being flushed by the receiver's idle timeout.
+        decoder.process_sound_element(0.08)
+        idle_fragment = decoder.flush_candidates()
+
+        self.assertEqual(idle_fragment.boundary, "FINAL")
+        self.assertIsNone(idle_fragment.mode_transition)
+        self.assertEqual(decoder.active_namespaces, AMATEUR_WABUN_RECEIVE_NAMESPACES)
+        self.assertEqual(decoder.active_profile, PROFILE_AMATEUR_JOINED)
+
     def test_ambiguous_hore_candidate_does_not_switch_receive_mode(self):
         base_catalog = build_receiver_catalog()
         catalog = MorseCatalog(
