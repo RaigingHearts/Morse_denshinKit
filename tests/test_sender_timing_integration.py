@@ -8,7 +8,11 @@ from pathlib import Path
 from unittest import mock
 
 from morse_timing import LETTER_SEPARATOR, build_playback_events
-from morse_encoding import MODE_WABUN_AMATEUR_JOINED
+from morse_encoding import (
+    MODE_WABUN_AMATEUR_JOINED,
+    MODE_MIXED_AMATEUR_JOINED,
+    MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,6 +95,32 @@ class SenderTimingIntegrationTests(unittest.TestCase):
         expected = "-..---" + LETTER_SEPARATOR + "...-."
         self.assertEqual(cli_sequence, expected)
         self.assertEqual(gui_sequence, expected)
+        self.assertEqual(
+            build_playback_events(cli_sequence),
+            build_playback_events(gui_sequence),
+        )
+
+    def test_cli_and_gui_encode_mixed_mode_identically(self):
+        message = "A [ホレ] カ [ラタ] B"
+        cli_sequence = self.cli.morse(message, MODE_MIXED_AMATEUR_JOINED)
+        gui_sequence = self.gui.morse(message, MODE_MIXED_AMATEUR_JOINED)
+
+        self.assertEqual(cli_sequence, gui_sequence)
+        self.assertEqual(
+            build_playback_events(cli_sequence),
+            build_playback_events(gui_sequence),
+        )
+
+    def test_cli_and_gui_encode_mixed_abbreviated_numeric_mode_identically(self):
+        message = "A[ホレ]１２３[ラタ]B"
+        cli_sequence = self.cli.morse(
+            message, MODE_MIXED_WABUN_ABBREVIATED_NUMERIC
+        )
+        gui_sequence = self.gui.morse(
+            message, MODE_MIXED_WABUN_ABBREVIATED_NUMERIC
+        )
+
+        self.assertEqual(cli_sequence, gui_sequence)
         self.assertEqual(
             build_playback_events(cli_sequence),
             build_playback_events(gui_sequence),
