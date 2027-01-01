@@ -91,7 +91,7 @@ python morse_decoader\\main.py
 - `docs/control-token-conventions.md`: 制御トークンとprosign
 - `docs/composite-telegraphy.md`: 欧文・和文複合電信の用語・送受信契約・状態遷移
 - `docs/sender-inline-mode-switching.md`: 欧文・和文複合電信の送信入力と文中切替
-- `docs/mixed-mode-hardware-verification.md`: 複合電信モードのWindows実機ループバック確認手順
+- `docs/composite-telegraphy-hardware-verification.md`: 複合電信モードのWindows実機ループバック確認手順
 - `docs/tk-playback-verification.md`: 送信GUIの自動テストと実機確認
 - `docs/audio-device-verification.md`: Windows音声デバイスの検証範囲
 
