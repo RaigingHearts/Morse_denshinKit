@@ -810,7 +810,7 @@ class MorseDecoderApp(tk.Tk):
             self.after(50, self.check_queue)
 
     def _finish_decoding(self):
-        """ワーカー終了後に最終文字を排出し、GUI状態を戻す。"""
+        """ワーカー終了後にGUI状態を戻す。部分符号はワーカー側で不確実記録済み。"""
         if self.audio_thread is not None and self.audio_thread.is_alive():
             self.after(20, self.check_queue)
             return
