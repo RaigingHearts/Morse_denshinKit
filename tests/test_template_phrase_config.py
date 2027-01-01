@@ -195,14 +195,14 @@ class TemplatePhraseConfigTests(unittest.TestCase):
             self.assertIn("[ホレ]", template)
             self.assertIn("[ラタ]", template)
 
-    def test_mixed_mode_templates_are_retained_but_not_sendable(self):
+    def test_mixed_mode_templates_are_available_for_sending(self):
         mixed = [
             item for item in appconfig.TEMPLATE_PHRASE_BUTTONS
             if item["label"].startswith(("和文電信テスト4", "和文電信テスト5", "和文電信テスト6", "和文電信テスト7"))
         ]
         self.assertEqual(len(mixed), 4)
         self.assertEqual(len(appconfig.TEMPLATE_PHRASE_BUTTONS) - len(mixed), 23)
-        self.assertTrue(all(item.get("sendable") is False for item in mixed))
+        self.assertTrue(all(item.get("sendable", True) for item in mixed))
         self.assertTrue(all(item["template"] for item in mixed))
 
     def test_selecting_counterpart_callsign_autofills_name_and_location(self):
