@@ -19,6 +19,7 @@ from morse_encoding import (
     MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
     LEGACY_MODE_MIXED_AMATEUR_JOINED,
     LEGACY_MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+    encode_mixed_mode_playback_sequence as legacy_facade_encoder,
     encode_playback_sequence,
 )
 
@@ -52,6 +53,7 @@ class CompositeTelegraphyContractTests(unittest.TestCase):
 
     def test_legacy_mixed_api_and_constants_remain_compatible(self):
         message = "A[ホレ]カ[ラタ]B"
+        self.assertEqual(legacy_facade_encoder(message), encode_composite_playback_sequence(message))
         self.assertEqual(
             encode_mixed_mode_playback_sequence(message),
             encode_composite_playback_sequence(message),
