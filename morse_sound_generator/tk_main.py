@@ -103,8 +103,8 @@ class MorseTelegraphApp:
                 "欧文",
                 "和文（アマチュア連接）",
                 "和文（数字略体）",
-                "欧文・和文混在（アマチュア連接）",
-                "欧文・和文混在（数字略体）",
+                "欧文・和文複合電信（アマチュア連接）",
+                "欧文・和文複合電信（数字略体）",
             ),
             state="readonly",
             width=27,
@@ -341,7 +341,7 @@ class MorseTelegraphApp:
 
         # 電信定型文の挿入ボタンは appconfig の定義から生成する。
         for button_config in appconfig.TEMPLATE_PHRASE_BUTTONS:
-            # Mixed-mode templates use the explicit inline-switching encoder.
+            # Composite-telegraphy templates use the explicit inline-switching encoder.
             if not button_config.get("sendable", True):
                 continue
             button = tk.Button(
@@ -627,8 +627,8 @@ class MorseTelegraphApp:
             "欧文": MODE_INTERNATIONAL,
             "和文（アマチュア連接）": MODE_WABUN_AMATEUR_JOINED,
             "和文（数字略体）": MODE_WABUN_AMATEUR_ABBREVIATED_NUMERIC,
-            "欧文・和文混在（アマチュア連接）": MODE_MIXED_AMATEUR_JOINED,
-            "欧文・和文混在（数字略体）": MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+            "欧文・和文複合電信（アマチュア連接）": MODE_MIXED_AMATEUR_JOINED,
+            "欧文・和文複合電信（数字略体）": MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
         }
         if selected not in modes:
             raise ValueError("送信モードの選択値が不正です: {}".format(selected))
