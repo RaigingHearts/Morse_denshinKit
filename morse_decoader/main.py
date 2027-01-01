@@ -641,17 +641,24 @@ class MorseDecoderApp(tk.Tk):
         if fragment is not None:
             self.output_queue.put((_CANDIDATE_MESSAGE, fragment, False))
 
+    def _queue_incomplete_receive_fragment(self, signal_tracker):
+        """Queue a final/interrupted physical code without confirming it."""
+        fragment = flush_incomplete_receive_fragment(
+            self.decoder_core, signal_tracker, SAMPLE_RATE
+        )
+        if fragment is not None:
+            self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
+        return fragment
+
     def _handle_input_overflow(self, signal_tracker=None):
         """Preserve any interrupted tone and pending code as uncertain."""
         if signal_tracker is None:
             fragment = self.decoder_core.flush_candidates()
+            if fragment is not None:
+                self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
         else:
-            fragment = flush_incomplete_receive_fragment(
-                self.decoder_core, signal_tracker, SAMPLE_RATE
-            )
-        if fragment is not None:
-            self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
-        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
+            self._queue_incomplete_receive_fragment(signal_tracker)
+        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\\n")
 
     def process_audio(self, device=None):
         """音声入力ワーカー。PCMサンプル位置で時間を測り、Tkinterには触れない。"""
@@ -746,11 +753,7 @@ class MorseDecoderApp(tk.Tk):
             try:
                 # Stream stop/error is not a Morse character boundary. Keep the
                 # final physical code visible, but never auto-confirm it.
-                fragment = flush_incomplete_receive_fragment(
-                    self.decoder_core, signal_tracker, SAMPLE_RATE
-                )
-                if fragment is not None:
-                    self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
+                self._queue_incomplete_receive_fragment(signal_tracker)
             except Exception as error:
                 self.output_queue.put(
                     "\n受信終了時の部分符号処理エラー: {}\n".format(error)
