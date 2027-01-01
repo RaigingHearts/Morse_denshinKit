@@ -248,6 +248,28 @@ class CandidateSelectionUiTests(unittest.TestCase):
         self.assertIn(RECEIVE_EVENT_PARTIAL_SEQUENCE, exported)
         self.assertIn("[ホレ]", exported)
 
+    def test_confirmed_hore_interval_is_summarized_in_export(self):
+        app = self.make_app()
+        hore = MorseEntry(
+            "amateur-wabun:control:hore", "-..---", "[ホレ]",
+            "APPLICATION_CONTROL", "CONTROL",
+        )
+        resolution = CandidateResolution(
+            raw_code="-..---",
+            original_candidates=(hore,),
+            filtered_candidates=(hore,),
+            active_namespaces=("APPLICATION_CONTROL",),
+            active_profile=None,
+            active_state=None,
+            status="CONFIRMED",
+        )
+        app._render_candidate_fragment(CandidateFragment(resolution, "CHARACTER"))
+
+        exported = app.build_received_data_export()
+
+        self.assertIn("継続中（[ホレ]確定後）", exported)
+        self.assertIn("HORE_CONFIRMED", exported)
+
     def test_ar_alias_is_shown_with_one_candidate_and_exported_as_alias(self):
         app = self.make_app()
         ar = MorseEntry(
