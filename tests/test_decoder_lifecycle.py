@@ -469,7 +469,7 @@ class DecoderCompositeModeTransitionTests(unittest.TestCase):
         rata = core._resolve_candidate_fragment("...-.", "CHARACTER")
         candidate_ids = {entry.entry_id for entry in rata.resolution.filtered_candidates}
         self.assertIn("amateur-wabun:control:rata", candidate_ids)
-        self.assertIn("prosign:Understood", candidate_ids)
+        self.assertIn("prosign:UNDERSTOOD", candidate_ids)
         self.assertEqual(rata.resolution.status, "AMBIGUOUS")
         self.assertEqual(rata.mode_transition, "欧文")
         self.assertEqual(core.active_namespaces, module.INTERNATIONAL_RECEIVE_NAMESPACES)
@@ -484,7 +484,7 @@ class DecoderCompositeModeTransitionTests(unittest.TestCase):
 
         following = core._resolve_candidate_fragment("-...-", "CHARACTER")
         self.assertNotIn(
-            "amateur-wabun:character:メ",
+            "amateur-wabun:メ",
             {entry.entry_id for entry in following.resolution.filtered_candidates},
         )
 
