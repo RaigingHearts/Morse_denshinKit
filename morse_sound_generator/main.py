@@ -11,8 +11,6 @@ import time
 import getopt
 import msvcrt # Windows固有のキーボード入力を扱うためにインポート
 
-from morse_common import UnsupportedMorseCharacter
-from morse_wabun_text import AmbiguousWabunCharacter, UnsupportedWabunCharacter
 from morse_encoding import (
     MODE_INTERNATIONAL,
     MODE_WABUN_AMATEUR_JOINED,
