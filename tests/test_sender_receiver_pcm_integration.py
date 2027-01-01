@@ -189,8 +189,6 @@ def decode_wabun_sender_candidates(text, amplitude=0.2):
     return fragments
 
 
-
-
 def decode_mixed_sender_codes(text, amplitude=0.2):
     """Decode mixed-mode sender PCM while retaining physical code candidates."""
     from morse_decoder_catalog import build_receiver_catalog
