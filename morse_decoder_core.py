@@ -24,7 +24,7 @@ RECEIVE_EVENT_HORE_AMBIGUOUS = "HORE_AMBIGUOUS"
 RECEIVE_EVENT_HORE_UNCERTAIN = "HORE_UNCERTAIN"
 RECEIVE_EVENT_RATA_OBSERVED = "RATA_OBSERVED"
 RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE = "RATA_WITHOUT_CONFIRMED_HORE"
-RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE = "CONTROL_SEQUENCE_INCOMPLETE"
+RECEIVE_EVENT_PARTIAL_SEQUENCE = "PARTIAL_SEQUENCE"
 RECEIVE_EVENT_UNKNOWN_CODE = "UNKNOWN_CODE"
 RECEIVE_EVENT_AMBIGUOUS = "AMBIGUOUS"
 RECEIVE_EVENT_CONFIRMED = "CONFIRMED"
@@ -39,6 +39,7 @@ class ReceiveSessionEvent:
     raw_code: str
     boundary: str
     uncertain: bool = False
+    possible_control_tokens: tuple = ()
 
 
 class ReceiveSessionState:
@@ -51,7 +52,7 @@ class ReceiveSessionState:
 
     HORE_ENTRY_ID = "amateur-wabun:control:hore"
     RATA_ENTRY_ID = "amateur-wabun:control:rata"
-    CONTROL_CODES = ("-..---", "...-.")
+    CONTROL_CODES = (("[ホレ]", "-..---"), ("[ラタ]", "...-."))
 
     def __init__(self):
         self.events = []
@@ -62,10 +63,11 @@ class ReceiveSessionState:
         self.wabun_interval_open = False
 
     @classmethod
-    def _is_incomplete_control_prefix(cls, code):
-        return any(
-            len(code) < len(control_code) and control_code.startswith(code)
-            for control_code in cls.CONTROL_CODES
+    def _matching_control_prefixes(cls, code):
+        """Return possible control tokens, without asserting their intent."""
+        return tuple(
+            token for token, control_code in cls.CONTROL_CODES
+            if len(code) < len(control_code) and control_code.startswith(code)
         )
 
     def record(self, fragment, uncertain=False):
@@ -74,10 +76,11 @@ class ReceiveSessionState:
         entries = resolution.filtered_candidates
         entry_ids = {entry.entry_id for entry in entries}
         code = resolution.raw_code
+        possible_control_tokens = self._matching_control_prefixes(code)
 
         if uncertain:
-            if self._is_incomplete_control_prefix(code):
-                event_type = RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE
+            if possible_control_tokens:
+                event_type = RECEIVE_EVENT_PARTIAL_SEQUENCE
             elif self.HORE_ENTRY_ID in entry_ids:
                 event_type = RECEIVE_EVENT_HORE_UNCERTAIN
             else:
@@ -97,11 +100,7 @@ class ReceiveSessionState:
                 else RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE
             )
         elif resolution.status == "UNKNOWN":
-            event_type = (
-                RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE
-                if fragment.boundary == "FINAL" and self._is_incomplete_control_prefix(code)
-                else RECEIVE_EVENT_UNKNOWN_CODE
-            )
+            event_type = RECEIVE_EVENT_UNKNOWN_CODE
         elif resolution.status == "AMBIGUOUS":
             event_type = RECEIVE_EVENT_AMBIGUOUS
         else:
@@ -112,6 +111,7 @@ class ReceiveSessionState:
             raw_code=code,
             boundary=fragment.boundary,
             uncertain=bool(uncertain),
+            possible_control_tokens=possible_control_tokens,
         )
         self.events.append(event)
         return event
