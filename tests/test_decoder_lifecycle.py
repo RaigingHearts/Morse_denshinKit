@@ -309,5 +309,83 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         self.assertIn("audio_buffer[chunk_start:chunk_start + CHUNK_SIZE]", source)
 
 
+
+class DecoderLiveModeSwitchTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_decoder_module()
+
+    def make_app(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.is_decoding = True
+        app.receive_mode_variable = mock.Mock()
+        app.receive_mode_variable.get.return_value = "欧文"
+        app.receive_mode_variable.set = mock.Mock()
+        app.receive_mode_requests = queue.Queue()
+        app._pending_receive_mode = None
+        app.output_queue = queue.Queue()
+        app.decoder_core = mock.Mock()
+        app.decoder_core.current_sequence = ""
+        app.decoder_core.active_namespaces = self.module.INTERNATIONAL_RECEIVE_NAMESPACES
+        app.decoder_core.active_profile = None
+        return app
+
+    def test_mode_change_during_decode_is_queued_without_resetting_or_clearing(self):
+        app = self.make_app()
+        app.on_receive_mode_changed()
+
+        self.assertEqual(app.receive_mode_requests.get_nowait(), "欧文")
+        app.decoder_core.reset.assert_not_called()
+
+    def test_manual_mode_change_waits_until_current_character_boundary(self):
+        app = self.make_app()
+        app.receive_mode_requests.put("和文（アマチュア連接）")
+        app.decoder_core.current_sequence = "."
+        tracker = mock.Mock()
+        tracker.state = self.module.PcmSignalTracker.SILENCE
+
+        self.assertFalse(app._apply_pending_receive_mode_if_boundary(tracker))
+        self.assertEqual(app._pending_receive_mode, "和文（アマチュア連接）")
+        app.decoder_core.current_sequence = ""
+
+        self.assertTrue(app._apply_pending_receive_mode_if_boundary(tracker))
+        self.assertEqual(
+            app.decoder_core.active_namespaces,
+            self.module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+        )
+        self.assertEqual(
+            app.decoder_core.active_profile,
+            self.module.PROFILE_AMATEUR_JOINED,
+        )
+        message = app.output_queue.get_nowait()
+        self.assertIs(message[0], self.module._RECEIVE_MODE_APPLIED)
+        self.assertEqual(message[1], "和文（アマチュア連接）")
+
+    def test_mode_change_does_not_apply_while_tone_is_in_progress(self):
+        app = self.make_app()
+        app.receive_mode_requests.put("和文（数字略体）")
+        tracker = mock.Mock()
+        tracker.state = self.module.PcmSignalTracker.SOUND
+
+        self.assertFalse(app._apply_pending_receive_mode_if_boundary(tracker))
+        app.decoder_core.reset.assert_not_called()
+
+    def test_deferred_mode_is_applied_after_worker_stops_without_clearing_records(self):
+        app = self.make_app()
+        app.receive_mode_requests.put("和文（数字略体）")
+        app._apply_queued_receive_mode_after_worker()
+
+        self.assertEqual(
+            app.decoder_core.active_namespaces,
+            self.module.AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+        )
+        self.assertEqual(
+            app.decoder_core.active_profile,
+            self.module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+        app.receive_mode_variable.set.assert_called_once_with("和文（数字略体）")
+        app.decoder_core.reset.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
