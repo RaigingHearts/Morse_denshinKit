@@ -483,10 +483,10 @@ class DecoderCompositeModeTransitionTests(unittest.TestCase):
         self.assertEqual(session.wabun_interval_end_reason, "rata")
 
         following = core._resolve_candidate_fragment("-...-", "CHARACTER")
-        self.assertNotIn(
-            "amateur-wabun:メ",
-            {entry.entry_id for entry in following.resolution.filtered_candidates},
-        )
+        following_ids = {entry.entry_id for entry in following.resolution.filtered_candidates}
+        self.assertIn("international-extension:=", following_ids)
+        self.assertIn("prosign:UNDERSTOOD", candidate_ids)
+        self.assertNotIn("amateur-wabun:メ", following_ids)
 
     def test_uncertain_rata_does_not_trigger_automatic_return(self):
         module = self.module
