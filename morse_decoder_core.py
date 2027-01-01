@@ -42,7 +42,7 @@ class ReceiveSessionEvent:
     possible_control_tokens: tuple = ()
 
 
-class ReceiveSessionState:
+class CompositeReceiveSessionState:
     """Track HORE/RATA observations without inferring a completed pair.
 
     Candidate resolution remains responsible for physical-code interpretation.
@@ -115,6 +115,10 @@ class ReceiveSessionState:
         )
         self.events.append(event)
         return event
+
+
+# Backward-compatible name retained for existing receiver integrations.
+ReceiveSessionState = CompositeReceiveSessionState
 
 
 @dataclass(frozen=True)
