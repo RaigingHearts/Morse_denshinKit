@@ -106,10 +106,12 @@ class MixedModeEncodingTests(unittest.TestCase):
         )
         expected_patterns = (
             encode_text("A")
-            + encode_wabun_text(
-                "[ホレ]１２３[ラタ]",
-                active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
-            ).code_sequence
+            + list(
+                encode_wabun_text(
+                    "[ホレ]１２３[ラタ]",
+                    active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+                ).code_sequence
+            )
             + encode_text("B")
         )
         expected = []
