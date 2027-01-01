@@ -16,7 +16,17 @@ from morse_decoder_catalog import (
     INTERNATIONAL_RECEIVE_NAMESPACES,
     build_receiver_catalog,
 )
-from morse_decoder_core import MorseDecoderCore
+from morse_decoder_core import (
+    CandidateFragment,
+    MorseDecoderCore,
+    ReceiveSessionState,
+    RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE,
+    RECEIVE_EVENT_HORE_AMBIGUOUS,
+    RECEIVE_EVENT_HORE_CONFIRMED,
+    RECEIVE_EVENT_HORE_UNCERTAIN,
+    RECEIVE_EVENT_RATA_OBSERVED,
+    RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE,
+)
 
 
 MORSE = {
@@ -309,6 +319,91 @@ class MorseDecoderCoreTests(unittest.TestCase):
         self.assertIsNone(fragment.mode_transition)
         self.assertEqual(decoder.active_namespaces, INTERNATIONAL_RECEIVE_NAMESPACES)
         self.assertIsNone(decoder.active_profile)
+
+
+class ReceiveSessionStateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = build_receiver_catalog()
+
+    def make_fragment(self, code, boundary="CHARACTER"):
+        resolution = self.catalog.resolve(
+            code,
+            active_namespaces=(
+                "INTERNATIONAL", "APPLICATION_CONTROL", "PROSIGN",
+                "PROCEDURAL_SIGNAL", "INTERNATIONAL_EXTENSION", "WABUN",
+                "AMATEUR_NUMERIC",
+            ),
+            active_profile=PROFILE_AMATEUR_JOINED,
+        )
+        return CandidateFragment(resolution, boundary)
+
+    def test_confirmed_hore_opens_wabun_interval(self):
+        session = ReceiveSessionState()
+        event = session.record(self.make_fragment("-..---"))
+        self.assertEqual(event.event_type, RECEIVE_EVENT_HORE_CONFIRMED)
+        self.assertTrue(session.wabun_interval_open)
+
+    def test_ambiguous_hore_is_recorded_without_opening_interval(self):
+        base = self.catalog
+        ambiguous = MorseCatalog(base.entries + (
+            MorseEntry(
+                "test:ambiguous-hore",
+                "-..---",
+                "TEST",
+                NAMESPACE_INTERNATIONAL,
+                KIND_CHARACTER,
+            ),
+        ))
+        resolution = ambiguous.resolve(
+            "-..---",
+            active_namespaces=(
+                "INTERNATIONAL", "APPLICATION_CONTROL", "PROSIGN",
+                "PROCEDURAL_SIGNAL", "INTERNATIONAL_EXTENSION", "WABUN",
+                "AMATEUR_NUMERIC",
+            ),
+            active_profile=PROFILE_AMATEUR_JOINED,
+        )
+        session = ReceiveSessionState()
+        event = session.record(CandidateFragment(resolution, "CHARACTER"))
+        self.assertEqual(event.event_type, RECEIVE_EVENT_HORE_AMBIGUOUS)
+        self.assertFalse(session.wabun_interval_open)
+
+    def test_uncertain_hore_is_recorded_without_opening_interval(self):
+        session = ReceiveSessionState()
+        event = session.record(self.make_fragment("-..---", "FINAL"), uncertain=True)
+        self.assertEqual(event.event_type, RECEIVE_EVENT_HORE_UNCERTAIN)
+        self.assertFalse(session.wabun_interval_open)
+
+    def test_rata_is_observed_but_does_not_close_wabun_interval(self):
+        session = ReceiveSessionState()
+        session.record(self.make_fragment("-..---"))
+        event = session.record(self.make_fragment("...-."))
+        self.assertEqual(event.event_type, RECEIVE_EVENT_RATA_OBSERVED)
+        self.assertTrue(session.wabun_interval_open)
+
+    def test_rata_without_confirmed_hore_is_only_an_observation(self):
+        session = ReceiveSessionState()
+        event = session.record(self.make_fragment("...-."))
+        self.assertEqual(event.event_type, RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE)
+        self.assertFalse(session.wabun_interval_open)
+
+    def test_incomplete_control_prefix_is_preserved_as_incomplete(self):
+        session = ReceiveSessionState()
+        event = session.record(self.make_fragment("-..--", "FINAL"))
+        self.assertEqual(
+            event.event_type, RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE
+        )
+        self.assertEqual(event.raw_code, "-..--")
+        self.assertFalse(session.wabun_interval_open)
+
+    def test_reset_clears_session_history_and_interval(self):
+        session = ReceiveSessionState()
+        session.record(self.make_fragment("-..---"))
+        session.record(self.make_fragment("...-."))
+        session.reset()
+        self.assertEqual(session.events, [])
+        self.assertFalse(session.wabun_interval_open)
 
 
 if __name__ == "__main__":
