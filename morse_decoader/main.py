@@ -65,7 +65,7 @@ RMS_THRESHOLD = DEFAULT_RMS_THRESHOLD  # 起動時校正中の暫定閾値
 class MorseDecoderApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("モールス信号デコーダー")
+        self.title("モールス信号デコーダー（欧文・和文複合電信対応）")
         self.geometry("600x400")
 
         # 状態変数
@@ -120,7 +120,7 @@ class MorseDecoderApp(tk.Tk):
 
         mode_frame = tk.Frame(self)
         mode_frame.pack(pady=(5, 0), padx=10, fill=tk.X)
-        tk.Label(mode_frame, text="受信モード:").pack(side=tk.LEFT, padx=5)
+        tk.Label(mode_frame, text="受信符号体系:").pack(side=tk.LEFT, padx=5)
         self.receive_mode_variable = tk.StringVar(self, value="欧文")
         self.receive_mode_combobox = ttk.Combobox(
             mode_frame,
@@ -130,6 +130,11 @@ class MorseDecoderApp(tk.Tk):
             width=20,
         )
         self.receive_mode_combobox.pack(side=tk.LEFT, padx=5)
+        tk.Label(
+            mode_frame,
+            text="複合受信: 確定したホレで和文へ切替。ラタ後の欧文復帰は手動。",
+            anchor=tk.W,
+        ).pack(side=tk.LEFT, padx=8)
         self.receive_mode_combobox.bind(
             "<<ComboboxSelected>>", self.on_receive_mode_changed
         )
