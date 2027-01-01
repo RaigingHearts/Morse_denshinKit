@@ -651,7 +651,7 @@ class MorseDecoderApp(tk.Tk):
             )
         if fragment is not None:
             self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
-        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\\n")
+        self.output_queue.put("警告: オーディオ入力がオーバーフローしました\n")
 
     def process_audio(self, device=None):
         """音声入力ワーカー。PCMサンプル位置で時間を測り、Tkinterには触れない。"""
@@ -753,7 +753,7 @@ class MorseDecoderApp(tk.Tk):
                     self.output_queue.put((_CANDIDATE_MESSAGE, fragment, True))
             except Exception as error:
                 self.output_queue.put(
-                    "\\n受信終了時の部分符号処理エラー: {}\\n".format(error)
+                    "\n受信終了時の部分符号処理エラー: {}\n".format(error)
                 )
             finally:
                 print("オーディオストリーム終了")
