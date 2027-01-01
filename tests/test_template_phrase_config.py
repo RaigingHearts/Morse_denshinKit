@@ -130,6 +130,24 @@ class TemplatePhraseConfigTests(unittest.TestCase):
         )
         self.assertEqual(result, "HANAKO DE TARO FM NAGAOKA")
 
+    def test_gui_mode_selector_exposes_both_mixed_profiles(self):
+        from morse_encoding import (
+            MODE_MIXED_AMATEUR_JOINED,
+            MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+        )
+
+        app = self.make_app()
+        app.morse_mode_variable = FakeVariable(
+            "欧文・和文混在（アマチュア連接）"
+        )
+        self.assertEqual(app._get_selected_mode(), MODE_MIXED_AMATEUR_JOINED)
+
+        app.morse_mode_variable.set("欧文・和文混在（数字略体）")
+        self.assertEqual(
+            app._get_selected_mode(),
+            MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+        )
+
     def test_weather_and_temperature_choices_are_resolved(self):
         app = self.make_app()
         result = app._resolve_template_phrase(
