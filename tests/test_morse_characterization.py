@@ -1,4 +1,4 @@
-"""Characterization tests for the Morse tables in the initial application."""
+"""Characterization tests for the current shared Morse model and catalog."""
 
 import ast
 import importlib.util
@@ -91,7 +91,7 @@ class ExistingMorseTablesTests(unittest.TestCase):
         self.assertEqual(self.cli[" "], " ")
         self.assertNotIn(" ", self.decoder)
 
-    def test_decoder_only_punctuation_is_recorded(self):
+    def test_receiver_only_extensions_are_recorded(self):
         decoder_only = set(self.decoder) - set(self.cli)
         self.assertEqual(
             decoder_only, {"=", "“”", "accented e（アクセント付きe）"}
@@ -117,7 +117,9 @@ class SharedMorseModelTests(unittest.TestCase):
         import importlib.util
         import sys
 
-        from morse_sound_generator.appconfig import MORSE_TAB
+        MORSE_TAB = load_mapping(
+            "morse_sound_generator/appconfig.py", "MORSE_TAB"
+        )
         from morse_common import encode_character
         cls.cli = {
             character: (
