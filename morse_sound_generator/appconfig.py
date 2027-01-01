@@ -274,28 +274,24 @@ TEMPLATE_PHRASE_BUTTONS = [
     },
     {
         "label": "和文電信テスト4（欧文から和文への切り替わり）",
-        "sendable": False,
         "template": "{their_callsign} DE {my_callsign} UR RST 599 599 [BT] [ホレ] コンニチハ テンキ ハ アメ デス [ラタ] [K]",
         "row": 6,
         "column": 1,
     },
     {
         "label": "和文電信テスト5（欧文の中に和文を挟む）",
-        "sendable": False,
         "template": "{their_callsign} DE {my_callsign} QTH IS [ホレ] ニイガタケン サドシ [ラタ] [BT] NAME IS [ホレ] ショウタ [ラタ] HW? [K]",
         "row": 6,
         "column": 2,
     },
     {
         "label": "和文電信テスト6（和文の中に欧文を挟む）",
-        "sendable": False,
         "template": "[ホレ] リグ ハ [ラタ] IC-7300 [ホレ] アンテナ ハ [ラタ] 7MHZ [ホレ] ダイポール デス [ラタ] [BK]",
         "row": 6,
         "column": 3,
     },
     {
         "label": "和文電信テスト7（ストレステスト）",
-        "sendable": False,
         "template": "TEST 123 [ホレ] テスト １２３ [ラタ] 456 [BT] [ホレ] ４５６ デス [ラタ] [AR]",
         "row": 7,
         "column": 0,
