@@ -99,7 +99,7 @@ class ReceiveSessionState:
         elif resolution.status == "UNKNOWN":
             event_type = (
                 RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE
-                if self._is_incomplete_control_prefix(code)
+                if fragment.boundary == "FINAL" and self._is_incomplete_control_prefix(code)
                 else RECEIVE_EVENT_UNKNOWN_CODE
             )
         elif resolution.status == "AMBIGUOUS":
