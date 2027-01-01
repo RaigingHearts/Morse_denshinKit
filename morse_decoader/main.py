@@ -30,7 +30,7 @@ from morse_decoder_core import (
     CandidateFragment,
     MorseDecoderCore,
     ReceiveSessionState,
-    RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE,
+    RECEIVE_EVENT_PARTIAL_SEQUENCE,
     RECEIVE_EVENT_HORE_AMBIGUOUS,
     RECEIVE_EVENT_HORE_CONFIRMED,
     RECEIVE_EVENT_HORE_UNCERTAIN,
@@ -323,7 +323,7 @@ class MorseDecoderApp(tk.Tk):
             RECEIVE_EVENT_HORE_UNCERTAIN: "ホレ不確実",
             RECEIVE_EVENT_RATA_OBSERVED: "ラタ観測",
             RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ホレ未確認のラタ",
-            RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE: "制御符号不完全",
+            RECEIVE_EVENT_PARTIAL_SEQUENCE: "部分符号（制御符号prefix候補あり）",
         }
         if session_event.event_type in event_labels:
             status = event_labels[session_event.event_type]
@@ -411,8 +411,8 @@ class MorseDecoderApp(tk.Tk):
             "",
             "## 受信符号・境界・判定",
             "",
-            "| No. | 受信符号 | 境界 | 判定 | 不確実 | セッション状態 | 有効namespace | profile | state | 確定・選択結果 |",
-            "|---:|---|---|---|:---:|---|---|---|---|---|",
+            "| No. | 受信符号 | 境界 | 判定 | 不確実 | セッション状態 | 制御符号prefix候補 | 有効namespace | profile | state | 確定・選択結果 |",
+            "|---:|---|---|---|:---:|---|---|---|---|---|---|",
         ]
         for number, record in enumerate(self.candidate_records.values(), 1):
             fragment = record["fragment"]
@@ -424,7 +424,7 @@ class MorseDecoderApp(tk.Tk):
                 RECEIVE_EVENT_HORE_UNCERTAIN: "ホレ不確実",
                 RECEIVE_EVENT_RATA_OBSERVED: "ラタ観測",
                 RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ホレ未確認のラタ",
-                RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE: "制御符号不完全",
+                RECEIVE_EVENT_PARTIAL_SEQUENCE: "部分符号（制御符号prefix候補あり）",
             }
             session_event_type = record["session_event"].event_type
             status = (
@@ -438,11 +438,12 @@ class MorseDecoderApp(tk.Tk):
                 else "未解読"
             )
             lines.append(
-                "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+                "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
                     number, self._markdown_cell(resolution.raw_code),
                     self._markdown_cell(fragment.boundary), status,
                     "はい" if record["uncertain"] else "いいえ",
                     self._markdown_cell(record["session_event"].event_type),
+                    self._markdown_cell(", ".join(record["session_event"].possible_control_tokens)),
                     self._markdown_cell(", ".join(resolution.active_namespaces or ())),
                     self._markdown_cell(resolution.active_profile),
                     self._markdown_cell(resolution.active_state),
