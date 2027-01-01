@@ -121,7 +121,7 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         self.assertEqual(thread.join_calls, 0)
         self.assertEqual(app.stop_button.config_calls[-1]["state"], self.module.tk.DISABLED)
 
-    def test_finish_decoding_joins_completed_worker_and_flushes_final_character(self):
+    def test_finish_decoding_joins_completed_worker_and_restores_gui_state(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
         thread = FakeThread(alive=False)
         app.audio_thread = thread
@@ -129,10 +129,6 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         app._closing = False
         app.is_decoding = True
         app.stop_event = FakeEvent()
-        app.decoder_core = mock.Mock()
-        final_fragment = object()
-        app.decoder_core.flush_candidates.return_value = final_fragment
-        app._render_candidate_fragment = mock.Mock()
         app.candidate_records = {}
         app.text_area = FakeWidget()
         app.start_button = FakeWidget()
@@ -151,7 +147,6 @@ class DecoderWorkerSourceTests(unittest.TestCase):
             [text for _, text in app.text_area.insert_calls],
             ["\n--- デコード停止 ---\n"],
         )
-        app._render_candidate_fragment.assert_called_once_with(final_fragment)
         self.assertEqual(app.start_button.config_calls[-1]["state"], self.module.tk.NORMAL)
         self.assertEqual(app.stop_button.config_calls[-1]["state"], self.module.tk.DISABLED)
         self.assertEqual(app.receive_mode_combobox.config_calls[-1]["state"], "readonly")
@@ -159,7 +154,8 @@ class DecoderWorkerSourceTests(unittest.TestCase):
             app.clear_received_data_button.config_calls[-1]["state"],
             self.module.tk.NORMAL,
         )
-        app.decoder_core.flush_candidates.assert_called_once_with()
+        # The worker queues the interrupted fragment as uncertain before its
+        # completion marker; GUI cleanup must not flush or render it again.
 
     def test_close_during_decode_defers_destroy_until_worker_finishes(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
