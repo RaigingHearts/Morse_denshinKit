@@ -17,6 +17,8 @@ from morse_encoding import (
     MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
     MODE_MIXED_AMATEUR_JOINED,
     MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+    LEGACY_MODE_MIXED_AMATEUR_JOINED,
+    LEGACY_MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
     encode_playback_sequence,
 )
 
@@ -59,8 +61,22 @@ class CompositeTelegraphyContractTests(unittest.TestCase):
         self.assertIs(MixedModeInputError, CompositeInputError)
         self.assertEqual(MODE_MIXED_AMATEUR_JOINED, MODE_COMPOSITE_AMATEUR_JOINED)
         self.assertEqual(
+            encode_playback_sequence(message, LEGACY_MODE_MIXED_AMATEUR_JOINED),
+            encode_composite_playback_sequence(message),
+        )
+        self.assertEqual(
             MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
             MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
+        )
+        self.assertEqual(
+            encode_playback_sequence(
+                "A[ホレ]123[ラタ]B",
+                LEGACY_MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+            ),
+            encode_playback_sequence(
+                "A[ホレ]123[ラタ]B",
+                MODE_COMPOSITE_WABUN_ABBREVIATED_NUMERIC,
+            ),
         )
 
     def test_receiver_session_uses_composite_telegraphy_name_with_legacy_alias(self):
