@@ -397,6 +397,13 @@ class ReceiveSessionStateTests(unittest.TestCase):
         self.assertEqual(event.raw_code, "-..--")
         self.assertFalse(session.wabun_interval_open)
 
+    def test_unknown_control_prefix_at_character_boundary_is_not_called_incomplete(self):
+        session = ReceiveSessionState()
+        event = session.record(self.make_fragment("-..--", "CHARACTER"))
+        self.assertNotEqual(
+            event.event_type, RECEIVE_EVENT_CONTROL_SEQUENCE_INCOMPLETE
+        )
+
     def test_reset_clears_session_history_and_interval(self):
         session = ReceiveSessionState()
         session.record(self.make_fragment("-..---"))
