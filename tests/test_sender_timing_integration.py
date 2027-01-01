@@ -126,6 +126,37 @@ class SenderTimingIntegrationTests(unittest.TestCase):
             build_playback_events(gui_sequence),
         )
 
+    def test_cli_mixed_mode_flags_select_the_matching_wabun_profile(self):
+        cases = (
+            ("mixed", MODE_MIXED_AMATEUR_JOINED, "A[ホレ]カ[ラタ]B"),
+            (
+                "mixed-abbreviated-numeric",
+                MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+                "A[ホレ]１２３[ラタ]B",
+            ),
+        )
+        for option, mode, message in cases:
+            with self.subTest(option=option):
+                player = mock.Mock()
+                with (
+                    mock.patch.object(
+                        self.cli.sys, "argv", ["morse-sender", "-m", option]
+                    ),
+                    mock.patch.object(
+                        self.cli,
+                        "interruptible_input",
+                        side_effect=[message, KeyboardInterrupt],
+                    ),
+                    mock.patch.object(
+                        self.cli, "MorsePlayer", return_value=player
+                    ),
+                    mock.patch.object(self.cli, "play") as play,
+                ):
+                    self.cli.main()
+
+                play.assert_called_once_with(self.cli.morse(message, mode), player)
+                player.close.assert_called_once_with()
+
     def test_cli_and_gui_emit_identical_timing_events(self):
         sequence = ".-" + "\001" + "... " + "-."
         cli_player = RecordingPlayer()
