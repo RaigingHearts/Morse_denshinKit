@@ -302,19 +302,24 @@ class MorseDecoderCore:
             entry for entry in resolution.filtered_candidates
             if entry.entry_id in self.mode_transitions
         ]
-        # Candidate interpretation and state transitions are separate. A
-        # single eligible control candidate may drive a transition even when
-        # other meanings of the same physical code remain visible.
+        # Candidate interpretation and state transitions are separate, but
+        # ambiguous transitions are opt-in per control. HORE remains strict:
+        # an ambiguous HORE code must not switch modes. RATA may opt in while
+        # the receiver is inside its confirmed Wabun profile.
         if allow_mode_transition and len(transition_candidates) == 1:
             candidate = transition_candidates[0]
             transition = self.mode_transitions[candidate.entry_id]
             allowed_source_profiles = transition[3] if len(transition) > 3 else None
+            allow_ambiguous = bool(transition[4]) if len(transition) > 4 else False
             transition_is_eligible = (
                 self.active_profile in allowed_source_profiles
                 if allowed_source_profiles is not None
                 else self.active_profile is None
             )
-            if transition_is_eligible:
+            transition_is_unambiguous = (
+                len(resolution.filtered_candidates) == 1 or allow_ambiguous
+            )
+            if transition_is_eligible and transition_is_unambiguous:
                 namespaces, profile, mode_label = transition[:3]
                 self.active_namespaces = tuple(namespaces)
                 self.active_profile = profile
