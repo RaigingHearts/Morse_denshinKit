@@ -186,11 +186,14 @@ class MorseDecoderCore:
         self.reset()
 
     def reset(self):
-        """Clear the current character and timing history."""
+        """Clear the current character, timing history, and signal-derived interval."""
         self.current_sequence = ""
         self.dit_duration = self.initial_dit_duration
         self.recent_dit_durations.clear()
         self.recent_intra_char_gap_durations.clear()
+        # A manually selected Wabun profile is not evidence of a HORE-opened
+        # composite interval. Only a confirmed HORE transition opens this gate.
+        self._wabun_interval_open = False
 
     def _validate_duration(self, duration):
         if isinstance(duration, bool) or not isinstance(duration, (int, float)):
@@ -319,11 +322,22 @@ class MorseDecoderCore:
             transition_is_unambiguous = (
                 len(resolution.filtered_candidates) == 1 or allow_ambiguous
             )
+            # RATA may share its physical code with another meaning, but
+            # it can end only an interval opened by a confirmed HORE signal.
+            # Merely selecting a Wabun profile manually is not sufficient.
+            if candidate.entry_id == CompositeReceiveSessionState.RATA_ENTRY_ID:
+                transition_is_eligible = (
+                    transition_is_eligible and self._wabun_interval_open
+                )
             if transition_is_eligible and transition_is_unambiguous:
                 namespaces, profile, mode_label = transition[:3]
                 self.active_namespaces = tuple(namespaces)
                 self.active_profile = profile
                 mode_transition = mode_label
+                if candidate.entry_id == CompositeReceiveSessionState.HORE_ENTRY_ID:
+                    self._wabun_interval_open = True
+                elif candidate.entry_id == CompositeReceiveSessionState.RATA_ENTRY_ID:
+                    self._wabun_interval_open = False
         return CandidateFragment(resolution, boundary, mode_transition)
 
     def process_silence_gap_candidates(self, duration):
