@@ -383,7 +383,7 @@ class DecoderNumericPresentationTests(unittest.TestCase):
 
 
 class DecoderModeSelectionLifecycleTests(unittest.TestCase):
-    def test_mode_selector_is_disabled_for_the_entire_active_receive_session(self):
+    def test_mode_selector_is_locked_only_during_signal_controlled_wabun_interval(self):
         source = DECODER_PATH.read_text(encoding="utf-8")
         tree = ast.parse(source)
         app_class = next(
@@ -394,13 +394,16 @@ class DecoderModeSelectionLifecycleTests(unittest.TestCase):
             node.name: node for node in app_class.body
             if isinstance(node, ast.FunctionDef)
         }
-        start_source = ast.get_source_segment(
-            source, methods["start_decoding"]
+        start_source = ast.get_source_segment(source, methods["start_decoding"])
+        render_source = ast.get_source_segment(
+            source, methods["_render_candidate_fragment"]
         )
         finish_source = ast.get_source_segment(
             source, methods["_finish_decoding"]
         )
-        self.assertIn("self.receive_mode_combobox.config(state=tk.DISABLED)", start_source)
+        self.assertIn('self.receive_mode_combobox.config(state="readonly")', start_source)
+        self.assertIn("state=tk.DISABLED", render_source)
+        self.assertIn('state="readonly"', render_source)
         self.assertIn('self.receive_mode_combobox.config(state="readonly")', finish_source)
 
     def test_manual_mode_change_is_not_queued_during_decode(self):
