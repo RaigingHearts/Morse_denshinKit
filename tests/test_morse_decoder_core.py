@@ -24,7 +24,7 @@ from morse_decoder_core import (
     RECEIVE_EVENT_HORE_AMBIGUOUS,
     RECEIVE_EVENT_HORE_CONFIRMED,
     RECEIVE_EVENT_HORE_UNCERTAIN,
-    RECEIVE_EVENT_RATA_OBSERVED,
+    RECEIVE_EVENT_RATA_AUTO_RETURN,
     RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE,
 )
 
@@ -326,7 +326,7 @@ class ReceiveSessionStateTests(unittest.TestCase):
     def setUpClass(cls):
         cls.catalog = build_receiver_catalog()
 
-    def make_fragment(self, code, boundary="CHARACTER"):
+    def make_fragment(self, code, boundary="CHARACTER", mode_transition=None):
         resolution = self.catalog.resolve(
             code,
             active_namespaces=(
@@ -336,7 +336,7 @@ class ReceiveSessionStateTests(unittest.TestCase):
             ),
             active_profile=PROFILE_AMATEUR_JOINED,
         )
-        return CandidateFragment(resolution, boundary)
+        return CandidateFragment(resolution, boundary, mode_transition)
 
     def test_confirmed_hore_opens_wabun_interval(self):
         session = ReceiveSessionState()
@@ -375,12 +375,15 @@ class ReceiveSessionStateTests(unittest.TestCase):
         self.assertEqual(event.event_type, RECEIVE_EVENT_HORE_UNCERTAIN)
         self.assertFalse(session.wabun_interval_open)
 
-    def test_rata_is_observed_but_does_not_close_wabun_interval(self):
+    def test_confirmed_rata_transition_closes_wabun_interval_automatically(self):
         session = ReceiveSessionState()
         session.record(self.make_fragment("-..---"))
-        event = session.record(self.make_fragment("...-."))
-        self.assertEqual(event.event_type, RECEIVE_EVENT_RATA_OBSERVED)
-        self.assertTrue(session.wabun_interval_open)
+        event = session.record(
+            self.make_fragment("...-.", mode_transition="欧文")
+        )
+        self.assertEqual(event.event_type, RECEIVE_EVENT_RATA_AUTO_RETURN)
+        self.assertFalse(session.wabun_interval_open)
+        self.assertEqual(session.wabun_interval_end_reason, "rata")
 
     def test_rata_without_confirmed_hore_is_only_an_observation(self):
         session = ReceiveSessionState()
