@@ -67,8 +67,8 @@ class CompositeReceiveSessionState:
         self.wabun_interval_started = False
         self.wabun_interval_end_reason = None
 
-    def close_wabun_interval(self, reason="manual"):
-        """Close the interval and retain whether return was automatic or manual."""
+    def close_wabun_interval(self, reason):
+        """Close the interval and retain the signal-derived return reason."""
         self.wabun_interval_open = False
         self.wabun_interval_end_reason = reason
 
