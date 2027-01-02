@@ -561,6 +561,132 @@ class DecoderCompositeModeTransitionTests(unittest.TestCase):
         self.assertIn("prosign:UNDERSTOOD", candidate_ids)
         self.assertNotIn("amateur-wabun:メ", following_ids)
 
+    def test_two_complete_hore_rata_cycles_preserve_live_numeric_text_space(self):
+        module = self.module
+        app = module.MorseDecoderApp.__new__(module.MorseDecoderApp)
+        core = module.MorseDecoderCore(
+            catalog=module.build_receiver_catalog(),
+            active_namespaces=module.INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    module.PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+                "amateur-wabun:control:rata": (
+                    module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (
+                        module.PROFILE_AMATEUR_JOINED,
+                        module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+                    ),
+                    True,
+                ),
+            },
+        )
+        session = module.CompositeReceiveSessionState()
+        trace = (
+            ("-", "CHARACTER"),
+            (".", "CHARACTER"),
+            ("...", "CHARACTER"),
+            ("-", "WORD"),
+            (".----", "CHARACTER"),
+            ("..---", "CHARACTER"),
+            ("...--", "WORD"),
+            ("-..---", "WORD"),
+            (".-.--", "CHARACTER"),
+            ("---.-", "CHARACTER"),
+            ("..-..", "WORD"),
+            (".----", "CHARACTER"),
+            ("..---", "CHARACTER"),
+            ("...--", "WORD"),
+            ("...-.", "WORD"),
+            ("....-", "CHARACTER"),
+            (".....", "CHARACTER"),
+            ("-....", "WORD"),
+            ("-...-", "WORD"),
+            ("-..---", "WORD"),
+            ("....-", "CHARACTER"),
+            (".....", "CHARACTER"),
+            ("-....", "WORD"),
+            (".-.--", "CHARACTER"),
+            ("..", "CHARACTER"),
+            ("---.-", "WORD"),
+            ("...-.", "WORD"),
+            (".-.-.", "FINAL"),
+        )
+
+        fragments = []
+        events = []
+        for code, boundary in trace:
+            fragment = core._resolve_candidate_fragment(code, boundary)
+            fragments.append(fragment)
+            events.append(session.record(fragment))
+
+        self.assertEqual(len(fragments), 28)
+        self.assertEqual(
+            tuple(fragment.resolution.status for fragment in fragments[14:15]),
+            (module.STATUS_AMBIGUOUS,),
+        )
+        self.assertEqual(
+            tuple(fragment.resolution.status for fragment in fragments[26:27]),
+            (module.STATUS_AMBIGUOUS,),
+        )
+        for index in (14, 26):
+            candidate_ids = {
+                entry.entry_id
+                for entry in fragments[index].resolution.filtered_candidates
+            }
+            self.assertEqual(
+                candidate_ids,
+                {"amateur-wabun:control:rata", "prosign:UNDERSTOOD"},
+            )
+            self.assertEqual(
+                events[index].event_type,
+                module.RECEIVE_EVENT_RATA_AUTO_RETURN,
+            )
+
+        self.assertEqual(
+            events[7].event_type,
+            module.RECEIVE_EVENT_HORE_CONFIRMED,
+        )
+        self.assertEqual(
+            events[19].event_type,
+            module.RECEIVE_EVENT_HORE_CONFIRMED,
+        )
+        self.assertEqual(
+            tuple(
+                app._entry_output(
+                    fragments[index].resolution.filtered_candidates[0],
+                    fragments[index].resolution,
+                )
+                for index in (4, 5, 6, 11, 12, 13, 15, 16, 17, 20, 21, 22)
+            ),
+            ("1", "2", "3", "１", "２", "３", "4", "5", "6", "４", "５", "６"),
+        )
+        self.assertEqual(
+            fragments[18].resolution.filtered_candidates[0].value,
+            "=",
+        )
+        self.assertEqual(
+            tuple(
+                fragments[index].resolution.filtered_candidates[0].value
+                for index in (23, 24, 25)
+            ),
+            ("テ", "゛", "ス"),
+        )
+        self.assertEqual(
+            fragments[27].resolution.filtered_candidates[0].entry_id,
+            "prosign:AR",
+        )
+        self.assertEqual(
+            core.active_namespaces,
+            module.INTERNATIONAL_RECEIVE_NAMESPACES,
+        )
+        self.assertFalse(session.wabun_interval_open)
+        self.assertEqual(session.wabun_interval_end_reason, "rata")
+
     def test_uncertain_rata_does_not_trigger_automatic_return(self):
         module = self.module
         core = module.MorseDecoderCore(
