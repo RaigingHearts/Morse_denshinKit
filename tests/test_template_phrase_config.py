@@ -243,6 +243,58 @@ class TemplatePhraseConfigTests(unittest.TestCase):
                 sequence = encode_mixed_mode_playback_sequence(message)
                 self.assertTrue(sequence)
 
+    def test_template_phrase_visibility_button_hides_and_restores_templates(self):
+        class FakeFrame:
+            def __init__(self, manager="pack"):
+                self.manager = manager
+                self.pack_options = None
+
+            def winfo_manager(self):
+                return self.manager
+
+            def pack_forget(self):
+                self.manager = ""
+
+            def pack(self, **kwargs):
+                self.manager = "pack"
+                self.pack_options = kwargs
+
+        class FakeContainer:
+            def __init__(self, children):
+                self.children = children
+
+            def winfo_children(self):
+                return self.children
+
+        class FakeButton:
+            def __init__(self):
+                self.text = None
+
+            def config(self, **kwargs):
+                self.text = kwargs.get("text", self.text)
+
+        app = self.module.MorseTelegraphApp.__new__(
+            self.module.MorseTelegraphApp
+        )
+        category_frame = object()
+        app.template_phrase_frame = FakeFrame("pack")
+        app.phrase_scroll_content = FakeContainer([category_frame])
+        app.template_phrase_toggle_button = FakeButton()
+        app._update_phrase_scroll_region = lambda: None
+
+        app.toggle_template_phrase_visibility()
+        self.assertEqual(app.template_phrase_frame.winfo_manager(), "")
+        self.assertEqual(app.template_phrase_toggle_button.text, "電信定型文を表示")
+
+        app.toggle_template_phrase_visibility()
+        self.assertEqual(app.template_phrase_frame.winfo_manager(), "pack")
+        self.assertEqual(
+            app.template_phrase_frame.pack_options["before"], category_frame
+        )
+        self.assertEqual(
+            app.template_phrase_toggle_button.text, "電信定型文を非表示"
+        )
+
     def test_selecting_counterpart_callsign_autofills_name_and_location(self):
         app = self.make_app()
         app.their_callsign_entry = FakeEntry()

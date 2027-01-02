@@ -16,6 +16,8 @@ import time
 from tkinter import messagebox
 
 from morse_catalog import (
+    KIND_NUMBER,
+    NAMESPACE_WABUN,
     PROFILE_AMATEUR_JOINED,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
@@ -35,15 +37,19 @@ from morse_decoder_core import (
     RECEIVE_EVENT_HORE_CONFIRMED,
     RECEIVE_EVENT_HORE_UNCERTAIN,
     RECEIVE_EVENT_RATA_OBSERVED,
+    RECEIVE_EVENT_RATA_AUTO_RETURN,
     RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE,
 )
 from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
 from morse_signal import AdaptiveSignalDetector, DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 from morse_audio_devices import format_device_label, query_audio_devices
+from morse_error_dialog import show_copyable_error
 
 _STATUS_UPDATE = object()
 _AUDIO_THREAD_FINISHED = object()
 _CANDIDATE_MESSAGE = object()
+_RECEIVE_MODE_APPLIED = object()
+_ERROR_MESSAGE = object()
 
 
 def flush_incomplete_receive_fragment(decoder_core, signal_tracker, sample_rate):
@@ -73,6 +79,8 @@ class MorseDecoderApp(tk.Tk):
         self.audio_thread = None
         self.stop_event = threading.Event()
         self.output_queue = queue.Queue()
+        self.receive_mode_requests = queue.Queue()
+        self._pending_receive_mode = None
 
         # ハードウェアに依存しない符号・タイミング解析状態
         self.decoder_catalog = build_receiver_catalog()
@@ -84,6 +92,13 @@ class MorseDecoderApp(tk.Tk):
                     AMATEUR_WABUN_RECEIVE_NAMESPACES,
                     PROFILE_AMATEUR_JOINED,
                     "和文（アマチュア連接）",
+                ),
+                "amateur-wabun:control:rata": (
+                    INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC),
+                    True,
                 ),
             },
         )
@@ -136,7 +151,7 @@ class MorseDecoderApp(tk.Tk):
 
         tk.Label(
             self,
-            text="複合受信: 確定したホレで和文へ切替。ラタ後の欧文復帰は手動。",
+            text="複合受信: 確定したホレで和文へ切替。ラタ候補を保持したまま欧文へ自動復帰。",
             anchor=tk.W,
         ).pack(anchor=tk.W, padx=16, pady=(0, 2))
 
@@ -235,10 +250,8 @@ class MorseDecoderApp(tk.Tk):
         self.result_area.pack(pady=(2, 8), padx=10, fill=tk.X)
         self.result_area.config(state=tk.DISABLED)
 
-    def on_receive_mode_changed(self, event=None):
-        if self.is_decoding:
-            return
-        selected_mode = self.receive_mode_variable.get()
+    def _set_decoder_receive_mode(self, selected_mode):
+        """Change candidate filtering without clearing timing or receive history."""
         if selected_mode == "和文（アマチュア連接）":
             self.decoder_core.active_namespaces = AMATEUR_WABUN_RECEIVE_NAMESPACES
             self.decoder_core.active_profile = PROFILE_AMATEUR_JOINED
@@ -248,6 +261,60 @@ class MorseDecoderApp(tk.Tk):
         else:
             self.decoder_core.active_namespaces = INTERNATIONAL_RECEIVE_NAMESPACES
             self.decoder_core.active_profile = None
+
+    def _apply_pending_receive_mode_if_boundary(self, signal_tracker, boundary_reached=False):
+        """Apply a queued profile/filter change only between physical characters."""
+        while True:
+            try:
+                self._pending_receive_mode = self.receive_mode_requests.get_nowait()
+            except queue.Empty:
+                break
+        if self._pending_receive_mode is None:
+            return False
+        if (
+            (not boundary_reached and signal_tracker.state != PcmSignalTracker.SILENCE)
+            or self.decoder_core.current_sequence
+        ):
+            return False
+        selected_mode = self._pending_receive_mode
+        self._pending_receive_mode = None
+        self._set_decoder_receive_mode(selected_mode)
+        self.output_queue.put((_RECEIVE_MODE_APPLIED, selected_mode))
+        return True
+
+    def _discard_pending_receive_mode_requests(self):
+        """Discard manual filter changes superseded by a confirmed control signal."""
+        self._pending_receive_mode = None
+        while True:
+            try:
+                self.receive_mode_requests.get_nowait()
+            except queue.Empty:
+                break
+
+    def _apply_queued_receive_mode_after_worker(self):
+        """Apply a deferred profile/filter selection after the worker has stopped."""
+        requests = self.__dict__.get("receive_mode_requests")
+        if requests is None:
+            return
+        while True:
+            try:
+                self._pending_receive_mode = requests.get_nowait()
+            except queue.Empty:
+                break
+        if self._pending_receive_mode is not None:
+            selected_mode = self._pending_receive_mode
+            self._pending_receive_mode = None
+            self._set_decoder_receive_mode(selected_mode)
+            self.receive_mode_variable.set(selected_mode)
+
+    def on_receive_mode_changed(self, event=None):
+        selected_mode = self.receive_mode_variable.get()
+        if self.is_decoding:
+            # The selector is disabled during a confirmed Wabun interval.
+            # Elsewhere, apply changes at a physical character boundary.
+            self.receive_mode_requests.put(selected_mode)
+            return
+        self._set_decoder_receive_mode(selected_mode)
         self.decoder_core.reset()
         self._clear_candidate_view()
         self.clear_received_data_button.config(
@@ -278,8 +345,8 @@ class MorseDecoderApp(tk.Tk):
             self.input_device_variable.set("システム既定")
             self.input_device_index = None
             if show_errors:
-                messagebox.showerror(
-                    "デバイス一覧エラー",
+                show_copyable_error(
+                    self, "デバイス一覧エラー",
                     "入力デバイス一覧を取得できませんでした: {}".format(error),
                 )
             return
@@ -312,16 +379,28 @@ class MorseDecoderApp(tk.Tk):
         self.input_device_variable.set(selected_label)
         self.input_device_index = self.input_device_by_label[selected_label]
 
-    def _entry_label(self, entry):
+    def _entry_display_value(self, entry, resolution=None):
+        """Format numeric digits for the text space active at reception time."""
         value = entry.value
-        if entry.aliases:
-            value += "（別表記: {}）".format(", ".join(entry.aliases))
+        if (
+            entry.kind == KIND_NUMBER
+            and resolution is not None
+            and NAMESPACE_WABUN in (resolution.active_namespaces or ())
+        ):
+            return value.translate(str.maketrans("0123456789", "０１２３４５６７８９"))
+        return value
+
+    def _entry_label(self, entry, resolution=None):
+        value = self._entry_display_value(entry, resolution)
+        aliases = tuple(alias for alias in entry.aliases if alias != value)
+        if aliases:
+            value += "（別表記: {}）".format(", ".join(aliases))
         return "{} [{}]".format(value, entry.namespace)
 
-    def _entry_output(self, entry):
+    def _entry_output(self, entry, resolution=None):
         if entry.entry_id == "prosign:AA":
             return "\n"
-        return entry.value
+        return self._entry_display_value(entry, resolution)
 
     def _render_candidate_fragment(self, fragment, uncertain=False):
         if not isinstance(fragment, CandidateFragment):
@@ -331,11 +410,23 @@ class MorseDecoderApp(tk.Tk):
         session_event = self.receive_session.record(fragment, uncertain=uncertain)
         if fragment.mode_transition and not uncertain:
             self.receive_mode_variable.set(fragment.mode_transition)
+            # Keep the profile selector available outside a signal-confirmed
+            # Wabun interval, but prevent a manual return from bypassing RATA.
+            mode_selector = self.__dict__.get("receive_mode_combobox")
+            if mode_selector is not None:
+                mode_selector.config(
+                    state=(
+                        tk.DISABLED
+                        if fragment.mode_transition != "欧文"
+                        else "readonly"
+                    )
+                )
         event_labels = {
             RECEIVE_EVENT_HORE_CONFIRMED: "ホレ確定",
             RECEIVE_EVENT_HORE_AMBIGUOUS: "ホレ曖昧",
             RECEIVE_EVENT_HORE_UNCERTAIN: "ホレ不確実",
-            RECEIVE_EVENT_RATA_OBSERVED: "ラタ候補観測",
+            RECEIVE_EVENT_RATA_OBSERVED: "ラタ候補観測（復帰条件未成立）",
+            RECEIVE_EVENT_RATA_AUTO_RETURN: "ラタ候補保持・欧文自動復帰",
             RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ラタ候補（ホレ未確認）",
             RECEIVE_EVENT_PARTIAL_SEQUENCE: "部分符号（制御符号prefix候補あり）",
         }
@@ -351,7 +442,7 @@ class MorseDecoderApp(tk.Tk):
             status = "未解読"
 
         selected = entries[0] if len(entries) == 1 and not uncertain else None
-        labels = " / ".join(self._entry_label(entry) for entry in entries)
+        labels = " / ".join(self._entry_label(entry, resolution) for entry in entries)
         if not labels:
             labels = "候補なし"
         self._candidate_sequence += 1
@@ -372,7 +463,7 @@ class MorseDecoderApp(tk.Tk):
                 fragment.boundary,
                 status,
                 labels,
-                self._entry_label(selected) if selected is not None else "",
+                self._entry_label(selected, resolution) if selected is not None else "",
             ),
         )
         self._refresh_candidate_result()
@@ -385,11 +476,11 @@ class MorseDecoderApp(tk.Tk):
             if selected is None:
                 parts.append("〔未選択:{}〕".format(fragment.resolution.raw_code))
             elif record["uncertain"]:
-                parts.append("〔受信不確実:{}〕".format(self._entry_output(selected)))
+                parts.append("〔受信不確実:{}〕".format(self._entry_output(selected, fragment.resolution)))
             else:
-                parts.append(self._entry_output(selected))
+                parts.append(self._entry_output(selected, fragment.resolution))
             if fragment.boundary == "WORD":
-                if selected is None or self._entry_output(selected) != "\n":
+                if selected is None or self._entry_output(selected, fragment.resolution) != "\n":
                     parts.append(" ")
         self.result_area.config(state=tk.NORMAL)
         self.result_area.delete("1.0", tk.END)
@@ -425,6 +516,8 @@ class MorseDecoderApp(tk.Tk):
             "| 和文区間状態 | {} |".format(
                 "継続中（[ホレ]確定後）"
                 if self.receive_session.wabun_interval_open
+                else "終了（[ラタ]による欧文自動復帰）"
+                if self.receive_session.wabun_interval_started
                 else "未開始／確定なし"
             ),
             "",
@@ -441,7 +534,8 @@ class MorseDecoderApp(tk.Tk):
                 RECEIVE_EVENT_HORE_CONFIRMED: "ホレ確定",
                 RECEIVE_EVENT_HORE_AMBIGUOUS: "ホレ曖昧",
                 RECEIVE_EVENT_HORE_UNCERTAIN: "ホレ不確実",
-                RECEIVE_EVENT_RATA_OBSERVED: "ラタ観測",
+                RECEIVE_EVENT_RATA_OBSERVED: "ラタ観測（復帰条件未成立）",
+                RECEIVE_EVENT_RATA_AUTO_RETURN: "ラタ候補保持・欧文自動復帰",
                 RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE: "ホレ未確認のラタ",
                 RECEIVE_EVENT_PARTIAL_SEQUENCE: "部分符号（制御符号prefix候補あり）",
             }
@@ -466,7 +560,7 @@ class MorseDecoderApp(tk.Tk):
                     self._markdown_cell(", ".join(resolution.active_namespaces or ())),
                     self._markdown_cell(resolution.active_profile),
                     self._markdown_cell(resolution.active_state),
-                    self._markdown_cell(self._entry_label(selected) if selected is not None else "(未選択)"),
+                    self._markdown_cell(self._entry_label(selected, resolution) if selected is not None else "(未選択)"),
                 )
             )
         lines.extend(("", "## 候補データ", "",
@@ -516,8 +610,9 @@ class MorseDecoderApp(tk.Tk):
         if record is None or not record["entries"]:
             self.candidate_confirm_button.config(state=tk.DISABLED)
             return
+        resolution = record["fragment"].resolution
         for entry in record["entries"]:
-            self.candidate_listbox.insert(tk.END, self._entry_label(entry))
+            self.candidate_listbox.insert(tk.END, self._entry_label(entry, resolution))
         selected = record["selected"]
         if selected is not None:
             for index, entry in enumerate(record["entries"]):
@@ -540,7 +635,7 @@ class MorseDecoderApp(tk.Tk):
             return
         selected = record["entries"][index]
         record["selected"] = selected
-        self.candidate_tree.set(iid, "selected", self._entry_label(selected))
+        self.candidate_tree.set(iid, "selected", self._entry_label(selected, record["fragment"].resolution))
         status = (
             "受信不確実（候補選択）"
             if record["uncertain"] else "利用者選択"
@@ -582,7 +677,7 @@ class MorseDecoderApp(tk.Tk):
             # The GUI dialog is the user-facing error path. Avoid a Japanese
             # console print here: CI/redirected consoles may use cp1252 and
             # raise UnicodeEncodeError before the dialog can be shown.
-            messagebox.showerror("エラー", f"マイクのオープンに失敗しました。\nマイク設定を確認してください。\n{e}")
+            show_copyable_error(self, "エラー", f"マイクのオープンに失敗しました。\nマイク設定を確認してください。\n{e}")
             return
 
         self.is_decoding = True
@@ -596,9 +691,16 @@ class MorseDecoderApp(tk.Tk):
         if "input_device_combobox" in self.__dict__:
             self.input_device_combobox.config(state=tk.DISABLED)
             self.refresh_input_devices_button.config(state=tk.DISABLED)
-        self.receive_mode_combobox.config(state=tk.DISABLED)
+        # Keep profile selection available outside a signal-confirmed Wabun interval.
+        self.receive_mode_combobox.config(state="readonly")
 
         # 状態リセット
+        self._pending_receive_mode = None
+        while True:
+            try:
+                self.receive_mode_requests.get_nowait()
+            except queue.Empty:
+                break
         self.decoder_core.reset()
         self._clear_candidate_view()
         self._worker_finished = False
@@ -625,7 +727,7 @@ class MorseDecoderApp(tk.Tk):
                 state=tk.NORMAL if self.text_area.get("1.0", "end-1c") else tk.DISABLED
             )
             self.update_status_label()
-            messagebox.showerror("エラー", "音声処理スレッドを開始できませんでした。\n{}".format(error))
+            show_copyable_error(self, "エラー", "音声処理スレッドを開始できませんでした。\n{}".format(error))
             return
 
         # キューの監視はGUIスレッドで継続する
@@ -701,6 +803,7 @@ class MorseDecoderApp(tk.Tk):
                 processing_budget_ms = STREAM_BLOCK_SIZE * 1000.0 / SAMPLE_RATE
 
                 while not self.stop_event.is_set():
+                    self._apply_pending_receive_mode_if_boundary(signal_tracker)
                     audio_buffer, overflowed = stream.read(STREAM_BLOCK_SIZE)
                     if overflowed:
                         overflow_count += 1
@@ -733,7 +836,16 @@ class MorseDecoderApp(tk.Tk):
                             previous_state, duration_samples = transition
                             duration = duration_samples / float(SAMPLE_RATE)
                             if previous_state == PcmSignalTracker.SILENCE:
-                                self.process_silence_gap(duration)
+                                fragment = self.process_silence_gap(duration)
+                                if fragment is not None and fragment.mode_transition:
+                                    # A confirmed control signal takes precedence
+                                    # over any profile change queued before its UI
+                                    # notification reached the main thread.
+                                    self._discard_pending_receive_mode_requests()
+                                else:
+                                    self._apply_pending_receive_mode_if_boundary(
+                                        signal_tracker, boundary_reached=True
+                                    )
                             else:
                                 self.process_sound_element(duration)
 
@@ -744,26 +856,39 @@ class MorseDecoderApp(tk.Tk):
                         ):
                             self._flush_idle_character()
 
+                        self._apply_pending_receive_mode_if_boundary(signal_tracker)
+
                     last_processing_ms = (time.perf_counter() - processing_started) * 1000.0
                     max_processing_ms = max(max_processing_ms, last_processing_ms)
 
         except sd.PortAudioError as error:
-            self.output_queue.put(
-                "\nオーディオエラー: {}\nマイクが利用できなくなった可能性があります。\n".format(error)
-            )
+            import traceback
+            self.output_queue.put((
+                _ERROR_MESSAGE,
+                "オーディオエラー",
+                "マイクが利用できなくなった可能性があります。\n{}".format(
+                    traceback.format_exc()
+                ),
+            ))
         except Exception as error:
             import traceback
-            traceback.print_exc()
-            self.output_queue.put("\n予期せぬエラー: {}\n".format(error))
+            self.output_queue.put((
+                _ERROR_MESSAGE,
+                "予期せぬ受信エラー",
+                traceback.format_exc(),
+            ))
         finally:
             try:
                 # Stream stop/error is not a Morse character boundary. Keep the
                 # final physical code visible, but never auto-confirm it.
                 self._queue_incomplete_receive_fragment(signal_tracker)
             except Exception as error:
-                self.output_queue.put(
-                    "\n受信終了時の部分符号処理エラー: {}\n".format(error)
-                )
+                import traceback
+                self.output_queue.put((
+                    _ERROR_MESSAGE,
+                    "受信終了時の部分符号処理エラー",
+                    traceback.format_exc(),
+                ))
             finally:
                 print("オーディオストリーム終了")
                 self.output_queue.put(_AUDIO_THREAD_FINISHED)
@@ -785,6 +910,7 @@ class MorseDecoderApp(tk.Tk):
             self.output_queue.put((_CANDIDATE_MESSAGE, fragment, False))
         if timing_changed:
             self.output_queue.put(_STATUS_UPDATE)
+        return fragment
 
 
     def check_queue(self):
@@ -792,10 +918,22 @@ class MorseDecoderApp(tk.Tk):
         try:
             while True:
                 message = self.output_queue.get_nowait()
-                if message is _STATUS_UPDATE:
+                if (
+                    isinstance(message, tuple)
+                    and len(message) == 3
+                    and message[0] is _ERROR_MESSAGE
+                ):
+                    show_copyable_error(self, message[1], message[2])
+                elif message is _STATUS_UPDATE:
                     self.update_status_label()
                 elif message is _AUDIO_THREAD_FINISHED:
                     self._worker_finished = True
+                elif (
+                    isinstance(message, tuple)
+                    and len(message) == 2
+                    and message[0] is _RECEIVE_MODE_APPLIED
+                ):
+                    self.receive_mode_variable.set(message[1])
                 elif (
                     isinstance(message, tuple)
                     and len(message) == 3
@@ -827,6 +965,7 @@ class MorseDecoderApp(tk.Tk):
         self._worker_finished = False
         self.is_decoding = False
         self.stop_event.set()
+        self._apply_queued_receive_mode_after_worker()
 
         if self._closing:
             self.destroy()

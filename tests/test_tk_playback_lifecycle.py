@@ -97,14 +97,14 @@ class TkinterPlaybackLifecycleTests(unittest.TestCase):
         app = self.make_app()
         app._playback_results.put((False, "audio device failed"))
 
-        with mock.patch.object(self.module.messagebox, "showerror") as showerror:
+        with mock.patch.object(self.module, "show_copyable_error") as showerror:
             app._poll_playback_results()
 
         self.assertEqual(app.text_area.config_calls, [{"state": self.module.tk.NORMAL}])
         self.assertEqual(app.text_area.deleted, [])
         app._enable_buttons.assert_called_once_with()
         showerror.assert_called_once()
-        self.assertIn("audio device failed", showerror.call_args[0][1])
+        self.assertIn("audio device failed", showerror.call_args[0][2])
 
     def test_close_during_playback_waits_for_worker_result(self):
         app = self.make_app()
@@ -308,13 +308,14 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         app = self.make_app("１２３＠")
         app.morse_mode_variable = FakeStringVar("和文（アマチュア連接）")
         with mock.patch.object(self.module.threading, "Thread") as thread:
-            with mock.patch.object(self.module.messagebox, "showerror") as showerror:
+            with mock.patch.object(self.module, "show_copyable_error") as showerror:
                 app.play_morse_message()
 
         thread.assert_not_called()
         showerror.assert_called_once()
-        self.assertEqual(showerror.call_args.args[0], "入力検証エラー")
-        self.assertIn("＠", showerror.call_args.args[1])
+        self.assertIs(showerror.call_args.args[0], app)
+        self.assertEqual(showerror.call_args.args[1], "入力検証エラー")
+        self.assertIn("＠", showerror.call_args.args[2])
         self.assertEqual(app.text_area.config_calls, [])
         self.assertEqual(app.play_button.config_calls, [])
 
@@ -378,7 +379,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         thread = mock.Mock()
         thread.start.side_effect = RuntimeError("thread unavailable")
         with mock.patch.object(self.module.threading, "Thread", return_value=thread):
-            with mock.patch.object(self.module.messagebox, "showerror") as showerror:
+            with mock.patch.object(self.module, "show_copyable_error") as showerror:
                 app.play_morse_message()
 
         self.assertIsNone(app._playback_thread)
@@ -388,7 +389,7 @@ class TkinterPlaybackStartTests(unittest.TestCase):
         )
         app._enable_buttons.assert_called_once_with()
         showerror.assert_called_once()
-        self.assertIn("thread unavailable", showerror.call_args[0][1])
+        self.assertIn("thread unavailable", showerror.call_args[0][2])
 
 
 class TkinterPlaybackWorkerTests(unittest.TestCase):
@@ -457,10 +458,9 @@ class TkinterPlaybackWorkerTests(unittest.TestCase):
                     app._play_morse_in_thread("A")
 
         player.close.assert_called_once_with()
-        self.assertEqual(
-            app._playback_results.get_nowait(),
-            (False, "stream write failed"),
-        )
+        succeeded, error_message = app._playback_results.get_nowait()
+        self.assertFalse(succeeded)
+        self.assertIn("RuntimeError: stream write failed", error_message)
 
     def test_worker_reports_player_construction_error(self):
         app = self.make_app()
@@ -471,10 +471,9 @@ class TkinterPlaybackWorkerTests(unittest.TestCase):
             ):
                 app._play_morse_in_thread("A")
 
-        self.assertEqual(
-            app._playback_results.get_nowait(),
-            (False, "no output device"),
-        )
+        succeeded, error_message = app._playback_results.get_nowait()
+        self.assertFalse(succeeded)
+        self.assertIn("RuntimeError: no output device", error_message)
 
     def test_worker_does_not_repeat_input_validation(self):
         app = self.make_app()
@@ -499,10 +498,9 @@ class TkinterPlaybackWorkerTests(unittest.TestCase):
                 with mock.patch.object(self.module, "play_morse_sequence"):
                     app._play_morse_in_thread("A")
 
-        self.assertEqual(
-            app._playback_results.get_nowait(),
-            (False, "stream close failed"),
-        )
+        succeeded, error_message = app._playback_results.get_nowait()
+        self.assertFalse(succeeded)
+        self.assertIn("RuntimeError: stream close failed", error_message)
 
     def test_close_error_does_not_replace_primary_playback_error(self):
         app = self.make_app()
@@ -516,10 +514,9 @@ class TkinterPlaybackWorkerTests(unittest.TestCase):
                 ):
                     app._play_morse_in_thread("A")
 
-        self.assertEqual(
-            app._playback_results.get_nowait(),
-            (False, "stream write failed"),
-        )
+        succeeded, error_message = app._playback_results.get_nowait()
+        self.assertFalse(succeeded)
+        self.assertIn("RuntimeError: stream write failed", error_message)
 
 
 class FakeAudioPlayer:

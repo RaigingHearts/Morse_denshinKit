@@ -167,12 +167,26 @@ class WabunTextNormalizationTests(unittest.TestCase):
         result = encode_wabun_text("カ ハ")
         self.assertEqual(result.code_sequence, (".-..", " ", "-..."))
 
-    def test_period_extension_requires_explicit_extended_profile(self):
-        with self.assertRaises(UnsupportedWabunCharacter):
-            encode_wabun_text("。", active_profile=PROFILE_AMATEUR_JOINED)
+    def test_japanese_full_stop_is_supported_in_amateur_wabun_profiles(self):
+        profiles = (
+            PROFILE_AMATEUR_JOINED,
+            PROFILE_AMATEUR_JOINED_EXTENDED,
+            PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+        for profile in profiles:
+            with self.subTest(profile=profile):
+                normalized = normalize_wabun_text("。", active_profile=profile)
+                self.assertEqual(normalized.normalized_text, "。")
+                self.assertEqual(normalized.send_tokens, ("。",))
+                encoded = encode_wabun_text("。", active_profile=profile)
+                self.assertEqual(encoded.code_sequence, (".-.-.-",))
+                self.assertEqual(
+                    encode_wabun_playback_sequence("。", active_profile=profile),
+                    ".-.-.-",
+                )
 
         result = encode_wabun_text(
-            "[ホレ]カ。[ラタ]", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED
+            "[ホレ]カ。[ラタ]", active_profile=PROFILE_AMATEUR_JOINED
         )
         self.assertEqual(
             result.code_sequence, ("-..---", ".-..", ".-.-.-", "...-.")

@@ -17,6 +17,8 @@ if PROJECT_ROOT not in sys.path:
 
 
 from morse_sound_generator import appconfig
+from morse_error_dialog import show_copyable_error
+
 from morse_encoding import (
     MODE_INTERNATIONAL,
     MODE_WABUN_AMATEUR_JOINED,
@@ -304,6 +306,16 @@ class MorseTelegraphApp:
         )
         self.phrase_scroll_frame.pack(pady=3, fill="x", padx=10)
 
+        self.template_phrase_controls_frame = tk.Frame(self.phrase_scroll_frame)
+        self.template_phrase_controls_frame.pack(fill="x", padx=5, pady=(0, 3))
+        self.template_phrase_toggle_button = tk.Button(
+            self.template_phrase_controls_frame,
+            text="電信定型文を非表示",
+            command=self.toggle_template_phrase_visibility,
+            font=("Inter", 9), relief=tk.RAISED, bd=2,
+        )
+        self.template_phrase_toggle_button.pack(side=tk.LEFT)
+
         self.phrase_scroll_canvas = tk.Canvas(
             self.phrase_scroll_frame, height=330, highlightthickness=0
         )
@@ -393,6 +405,27 @@ class MorseTelegraphApp:
         self.master.protocol("WM_DELETE_WINDOW", self._on_close)
         self.master.after(50, self._poll_playback_results)
 
+    def toggle_template_phrase_visibility(self):
+        """Show or hide only the 電信定型文 buttons in the shared phrase panel."""
+        if self.template_phrase_frame.winfo_manager():
+            self.template_phrase_frame.pack_forget()
+            self.template_phrase_toggle_button.config(text="電信定型文を表示")
+        else:
+            category_frames = [
+                child for child in self.phrase_scroll_content.winfo_children()
+                if child is not self.template_phrase_frame
+            ]
+            pack_options = {"pady": 3, "fill": "x", "padx": 5}
+            if category_frames:
+                self.template_phrase_frame.pack(
+                    before=category_frames[0], **pack_options
+                )
+            else:
+                self.template_phrase_frame.pack(**pack_options)
+            self.template_phrase_toggle_button.config(text="電信定型文を非表示")
+
+        self._update_phrase_scroll_region()
+
     def _update_phrase_scroll_region(self, event=None):
         """Update the scrollable bounds after phrase widgets are laid out."""
         self.phrase_scroll_canvas.configure(
@@ -443,8 +476,8 @@ class MorseTelegraphApp:
             self.output_device_index = None
             self.output_device_status_label.config(text="一覧取得失敗")
             if show_errors:
-                messagebox.showerror(
-                    "デバイス一覧エラー",
+                show_copyable_error(
+                    self, "デバイス一覧エラー",
                     "出力デバイス一覧を取得できませんでした: {}".format(error),
                 )
             return
@@ -650,7 +683,7 @@ class MorseTelegraphApp:
         try:
             self._playback_mode = self._get_selected_mode()
         except ValueError as error:
-            messagebox.showerror("モード選択エラー", str(error))
+            show_copyable_error(self, "モード選択エラー", str(error))
             return
 
         # Validate and encode on the GUI thread before changing any widget state
@@ -659,8 +692,8 @@ class MorseTelegraphApp:
         try:
             morse_line = morse(message, self._playback_mode)
         except ValueError as error:
-            messagebox.showerror(
-                "入力検証エラー",
+            show_copyable_error(
+                self, "入力検証エラー",
                 "送信できない入力があります: {}".format(error),
             )
             return
@@ -670,7 +703,7 @@ class MorseTelegraphApp:
             try:
                 self._select_output_device()
             except ValueError as error:
-                messagebox.showerror("デバイス選択エラー", str(error))
+                show_copyable_error(self, "デバイス選択エラー", str(error))
                 return
         else:
             # Keep the worker callable in non-GUI integrations and lifecycle tests.
@@ -718,7 +751,7 @@ class MorseTelegraphApp:
             self._playback_thread = None
             self._enable_buttons()
             self.text_area.config(state=tk.NORMAL)
-            messagebox.showerror("再生エラー", "再生スレッドを開始できませんでした: {}".format(error))
+            show_copyable_error(self, "再生エラー", "再生スレッドを開始できませんでした: {}".format(error))
 
     def _play_morse_in_thread(self, morse_line):
         """Play a prevalidated sequence and report its result through the Queue."""
@@ -733,15 +766,17 @@ class MorseTelegraphApp:
                     SAMPLERATE, FREQUENCY, device=selected_device
                 )
             play_morse_sequence(morse_line, player)
-        except Exception as error:
-            error_message = str(error)
+        except Exception:
+            import traceback
+            error_message = traceback.format_exc()
         finally:
             try:
                 if player is not None:
                     player.close()
-            except Exception as error:
+            except Exception:
+                import traceback
                 if error_message is None:
-                    error_message = str(error)
+                    error_message = traceback.format_exc()
             self._playback_results.put((error_message is None, error_message))
 
     def _poll_playback_results(self):
@@ -758,8 +793,8 @@ class MorseTelegraphApp:
                 if succeeded:
                     self.text_area.delete("1.0", tk.END)
                 else:
-                    messagebox.showerror(
-                        "再生エラー",
+                    show_copyable_error(
+                        self, "再生エラー",
                         "モールス信号の再生中にエラーが発生しました: {}".format(error_message),
                     )
         except queue.Empty:

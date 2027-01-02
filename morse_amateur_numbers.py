@@ -1,8 +1,9 @@
 """Ordinary Arabic numeral Morse assignments from common CW reference tables.
 
 This is deliberately separate from the statutory Japanese Wabun table.
-The values are direct digit tokens; no kanji aliases or Wabun abbreviated
-numeral forms are defined here.
+The values are direct ASCII digit tokens; no kanji aliases or Wabun abbreviated
+numeral forms are defined here. Unicode width is chosen by the receive text
+space when interpreted text is rendered, not represented as a second meaning.
 """
 
 from morse_catalog import (
@@ -57,6 +58,7 @@ _DIGITS = (
 
 
 def _entry(value, code):
+    fullwidth = chr(ord(value) + 0xFEE0)
     return MorseEntry(
         entry_id="amateur-numeric:{}".format(value),
         code=code,
@@ -65,13 +67,11 @@ def _entry(value, code):
         kind=KIND_NUMBER,
         profile_ids=(PROFILE_AMATEUR_NUMERIC,),
         source_refs=AMATEUR_NUMERIC_SOURCE_REFS,
+        aliases=(fullwidth,),
     )
 
 
 AMATEUR_NUMERIC_ENTRIES = tuple(
     _entry(value, code)
-    for value, code in _DIGITS
-) + tuple(
-    _entry(chr(ord(value) + 0xFEE0), code)
     for value, code in _DIGITS
 )

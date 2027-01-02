@@ -24,11 +24,15 @@ from morse_timing import LETTER_SEPARATOR
 
 
 class WabunAbbreviatedNumericTests(unittest.TestCase):
-    def test_entries_are_separate_and_keep_ascii_and_fullwidth_values(self):
-        self.assertEqual(len(WABUN_ABBREVIATED_NUMERIC_ENTRIES), 20)
+    def test_entries_keep_ascii_identity_and_fullwidth_input_aliases(self):
+        self.assertEqual(len(WABUN_ABBREVIATED_NUMERIC_ENTRIES), 10)
         self.assertEqual(
             {entry.value for entry in WABUN_ABBREVIATED_NUMERIC_ENTRIES},
-            set("0123456789") | set("０１２３４５６７８９"),
+            set("0123456789"),
+        )
+        self.assertEqual(
+            {entry.aliases[0] for entry in WABUN_ABBREVIATED_NUMERIC_ENTRIES},
+            set("０１２３４５６７８９"),
         )
         self.assertEqual(
             {entry.namespace for entry in WABUN_ABBREVIATED_NUMERIC_ENTRIES},
@@ -108,55 +112,45 @@ class WabunAbbreviatedNumericTests(unittest.TestCase):
                 ("T", NAMESPACE_INTERNATIONAL),
                 ("ム", NAMESPACE_WABUN),
                 ("0", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("０", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
             ".-": {
                 ("A", NAMESPACE_INTERNATIONAL),
                 ("イ", NAMESPACE_WABUN),
                 ("1", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("１", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
             "..-": {
                 ("U", NAMESPACE_INTERNATIONAL),
                 ("ウ", NAMESPACE_WABUN),
                 ("2", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("２", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
             "...-": {
                 ("V", NAMESPACE_INTERNATIONAL),
                 ("ク", NAMESPACE_WABUN),
                 ("3", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("３", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
             "....-": {
                 ("4", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("４", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
             ".....": {
                 ("5", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("５", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
             "-....": {
                 ("6", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("６", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
             "-...": {
                 ("B", NAMESPACE_INTERNATIONAL),
                 ("ハ", NAMESPACE_WABUN),
                 ("7", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("７", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
             "-..": {
                 ("D", NAMESPACE_INTERNATIONAL),
                 ("ホ", NAMESPACE_WABUN),
                 ("8", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("８", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
             "-.": {
                 ("N", NAMESPACE_INTERNATIONAL),
                 ("タ", NAMESPACE_WABUN),
                 ("9", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
-                ("９", NAMESPACE_WABUN_ABBREVIATED_NUMERIC),
             },
         }
 
@@ -173,9 +167,9 @@ class WabunAbbreviatedNumericTests(unittest.TestCase):
                 )
 
         for code, digits in (
-            ("....-", {"4", "４"}),
-            (".....", {"5", "５"}),
-            ("-....", {"6", "６"}),
+            ("....-", {"4"}),
+            (".....", {"5"}),
+            ("-....", {"6"}),
         ):
             with self.subTest(code=code):
                 result = catalog.resolve(

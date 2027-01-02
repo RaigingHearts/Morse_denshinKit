@@ -11,6 +11,7 @@ from morse_catalog import (
     KIND_CHARACTER,
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_WABUN,
+    PROFILE_AMATEUR_JOINED,
     STATUS_AMBIGUOUS,
     MorseEntry,
 )
@@ -182,6 +183,7 @@ class CandidateSelectionUiTests(unittest.TestCase):
         app.text_area = FakeText()
         app.clear_received_data_button = FakeButton()
         app.status_label = FakeButton()
+        app.receive_mode_combobox = FakeButton()
         app.is_decoding = False
         app.audio_thread = None
         app.decoder_core = mock.Mock()
@@ -426,6 +428,41 @@ class CandidateSelectionUiTests(unittest.TestCase):
             app.receive_mode_variable.get(),
             "和文（アマチュア連接）",
         )
+        self.assertEqual(
+            app.receive_mode_combobox.state,
+            self.module.tk.DISABLED,
+        )
+
+    def test_automatic_rata_return_unlocks_mode_selector_without_selecting_candidate(self):
+        app = self.make_app()
+        app.receive_session.wabun_interval_open = True
+        app.receive_session.wabun_interval_started = True
+        rata = MorseEntry(
+            "amateur-wabun:control:rata", "...-.", "[ラタ]",
+            "APPLICATION_CONTROL", "CONTROL",
+        )
+        understood = MorseEntry(
+            "prosign:UNDERSTOOD", "...-.", "Understood",
+            "PROSIGN", "CONTROL",
+        )
+        resolution = CandidateResolution(
+            raw_code="...-.",
+            original_candidates=(rata, understood),
+            filtered_candidates=(rata, understood),
+            active_namespaces=("APPLICATION_CONTROL", "PROSIGN"),
+            active_profile=PROFILE_AMATEUR_JOINED,
+            active_state=None,
+            status=STATUS_AMBIGUOUS,
+        )
+
+        app._render_candidate_fragment(
+            CandidateFragment(resolution, "CHARACTER", "欧文")
+        )
+
+        self.assertEqual(app.receive_mode_variable.get(), "欧文")
+        self.assertEqual(app.receive_mode_combobox.state, "readonly")
+        self.assertIsNone(app.candidate_records["candidate-1"]["selected"])
+        self.assertFalse(app.receive_session.wabun_interval_open)
 
     def test_uncertain_hore_fragment_does_not_update_visible_receive_mode(self):
         app = self.make_app()

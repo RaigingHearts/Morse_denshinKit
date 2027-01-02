@@ -309,5 +309,448 @@ class DecoderWorkerSourceTests(unittest.TestCase):
         self.assertIn("audio_buffer[chunk_start:chunk_start + CHUNK_SIZE]", source)
 
 
+
+class DecoderNumericPresentationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_decoder_module()
+
+    def test_ordinary_digit_width_tracks_hore_and_rata_text_space_transitions(self):
+        module = self.module
+        app = module.MorseDecoderApp.__new__(module.MorseDecoderApp)
+        catalog = module.build_receiver_catalog()
+        core = module.MorseDecoderCore(
+            catalog=catalog,
+            active_namespaces=module.INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    module.PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+                "amateur-wabun:control:rata": (
+                    module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (module.PROFILE_AMATEUR_JOINED,),
+                    True,
+                ),
+            },
+        )
+
+        hore = core._resolve_candidate_fragment("-..---", "CHARACTER")
+        self.assertEqual(hore.mode_transition, "和文（アマチュア連接）")
+        wabun = core._resolve_candidate_fragment(".----", "CHARACTER")
+        self.assertEqual(wabun.resolution.status, module.STATUS_CONFIRMED)
+        self.assertEqual(wabun.resolution.filtered_candidates[0].value, "1")
+        self.assertEqual(
+            app._entry_output(wabun.resolution.filtered_candidates[0], wabun.resolution),
+            "１",
+        )
+        self.assertEqual(
+            app._entry_label(wabun.resolution.filtered_candidates[0], wabun.resolution)
+            .split(" [", 1)[0],
+            "１",
+        )
+
+        rata = core._resolve_candidate_fragment("...-.", "CHARACTER")
+        self.assertEqual(rata.mode_transition, "欧文")
+        international = core._resolve_candidate_fragment(".----", "CHARACTER")
+        self.assertEqual(international.resolution.status, module.STATUS_CONFIRMED)
+        self.assertEqual(international.resolution.filtered_candidates[0].value, "1")
+        self.assertEqual(
+            app._entry_output(
+                international.resolution.filtered_candidates[0],
+                international.resolution,
+            ),
+            "1",
+        )
+
+    def test_abbreviated_wabun_digit_output_is_fullwidth(self):
+        module = self.module
+        app = module.MorseDecoderApp.__new__(module.MorseDecoderApp)
+        catalog = module.build_receiver_catalog()
+        resolution = catalog.resolve(
+            "....-",
+            active_namespaces=module.AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+            active_profile=module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+        numeric = next(
+            entry for entry in resolution.filtered_candidates
+            if entry.entry_id == "wabun-abbreviated-numeric:4"
+        )
+        self.assertEqual(app._entry_output(numeric, resolution), "４")
+
+
+class DecoderModeSelectionLifecycleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_decoder_module()
+
+    def test_queued_mode_change_waits_for_current_character_boundary(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.receive_mode_requests = queue.Queue()
+        app.receive_mode_requests.put("和文（アマチュア連接）")
+        app._pending_receive_mode = None
+        app.decoder_core = mock.Mock()
+        app.decoder_core.current_sequence = "."
+        app.output_queue = queue.Queue()
+        tracker = mock.Mock()
+        tracker.state = self.module.PcmSignalTracker.SILENCE
+
+        self.assertFalse(app._apply_pending_receive_mode_if_boundary(tracker))
+        self.assertEqual(app._pending_receive_mode, "和文（アマチュア連接）")
+        app.decoder_core.current_sequence = ""
+        self.assertTrue(app._apply_pending_receive_mode_if_boundary(tracker))
+        self.assertEqual(
+            app.decoder_core.active_profile, self.module.PROFILE_AMATEUR_JOINED
+        )
+
+    def test_queued_mode_change_can_apply_at_completed_silence_boundary(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.receive_mode_requests = queue.Queue()
+        app.receive_mode_requests.put("和文（アマチュア連接）")
+        app._pending_receive_mode = None
+        app.decoder_core = mock.Mock()
+        app.decoder_core.current_sequence = ""
+        app.output_queue = queue.Queue()
+        tracker = mock.Mock()
+        tracker.state = self.module.PcmSignalTracker.SOUND
+
+        self.assertTrue(
+            app._apply_pending_receive_mode_if_boundary(
+                tracker, boundary_reached=True
+            )
+        )
+        self.assertEqual(
+            app.decoder_core.active_profile, self.module.PROFILE_AMATEUR_JOINED
+        )
+
+    def test_deferred_profile_change_applies_after_worker_stops(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.receive_mode_requests = queue.Queue()
+        app.receive_mode_requests.put("和文（数字略体）")
+        app._pending_receive_mode = None
+        app.decoder_core = mock.Mock()
+        app.receive_mode_variable = mock.Mock()
+
+        app._apply_queued_receive_mode_after_worker()
+
+        self.assertEqual(
+            app.decoder_core.active_profile,
+            self.module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+        app.receive_mode_variable.set.assert_called_once_with("和文（数字略体）")
+
+    def test_confirmed_control_transition_discards_queued_manual_mode_change(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.receive_mode_requests = queue.Queue()
+        app.receive_mode_requests.put("欧文")
+        app._pending_receive_mode = "和文（数字略体）"
+
+        app._discard_pending_receive_mode_requests()
+
+        self.assertIsNone(app._pending_receive_mode)
+        self.assertTrue(app.receive_mode_requests.empty())
+
+    def test_mode_selector_is_locked_only_during_signal_controlled_wabun_interval(self):
+        source = DECODER_PATH.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        app_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MorseDecoderApp"
+        )
+        methods = {
+            node.name: node for node in app_class.body
+            if isinstance(node, ast.FunctionDef)
+        }
+        start_source = ast.get_source_segment(source, methods["start_decoding"])
+        render_source = ast.get_source_segment(
+            source, methods["_render_candidate_fragment"]
+        )
+        finish_source = ast.get_source_segment(
+            source, methods["_finish_decoding"]
+        )
+        self.assertIn('self.receive_mode_combobox.config(state="readonly")', start_source)
+        self.assertIn('state=(', render_source)
+        self.assertIn('tk.DISABLED', render_source)
+        self.assertIn('fragment.mode_transition != "欧文"', render_source)
+        self.assertIn('else "readonly"', render_source)
+        self.assertIn('self.receive_mode_combobox.config(state="readonly")', finish_source)
+
+    def test_manual_profile_change_is_queued_during_decode(self):
+        source = DECODER_PATH.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        app_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MorseDecoderApp"
+        )
+        handler = next(
+            node for node in app_class.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "on_receive_mode_changed"
+        )
+        attributes = {
+            node.attr for node in ast.walk(handler)
+            if isinstance(node, ast.Attribute)
+        }
+        self.assertIn("receive_mode_requests", attributes)
+        self.assertIn("self.receive_mode_requests.put(selected_mode)", source)
+
+
+class DecoderCompositeModeTransitionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_decoder_module()
+
+    def test_ambiguous_rata_preserves_candidates_and_returns_to_international(self):
+        module = self.module
+        core = module.MorseDecoderCore(
+            catalog=module.build_receiver_catalog(),
+            active_namespaces=module.INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    module.PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+                "amateur-wabun:control:rata": (
+                    module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (module.PROFILE_AMATEUR_JOINED,),
+                    True,
+                ),
+            },
+        )
+
+        hore = core._resolve_candidate_fragment("-..---", "CHARACTER")
+        self.assertEqual(hore.mode_transition, "和文（アマチュア連接）")
+        self.assertEqual(core.active_profile, module.PROFILE_AMATEUR_JOINED)
+
+        rata = core._resolve_candidate_fragment("...-.", "CHARACTER")
+        candidate_ids = {entry.entry_id for entry in rata.resolution.filtered_candidates}
+        self.assertIn("amateur-wabun:control:rata", candidate_ids)
+        self.assertIn("prosign:UNDERSTOOD", candidate_ids)
+        self.assertEqual(rata.resolution.status, "AMBIGUOUS")
+        self.assertEqual(rata.mode_transition, "欧文")
+        self.assertEqual(core.active_namespaces, module.INTERNATIONAL_RECEIVE_NAMESPACES)
+        self.assertIsNone(core.active_profile)
+
+        session = module.CompositeReceiveSessionState()
+        session.record(hore)
+        rata_event = session.record(rata)
+        self.assertEqual(rata_event.event_type, module.RECEIVE_EVENT_RATA_AUTO_RETURN)
+        self.assertFalse(session.wabun_interval_open)
+        self.assertEqual(session.wabun_interval_end_reason, "rata")
+
+        following = core._resolve_candidate_fragment("-...-", "CHARACTER")
+        following_ids = {entry.entry_id for entry in following.resolution.filtered_candidates}
+        self.assertIn("international-extension:=", following_ids)
+        self.assertIn("prosign:UNDERSTOOD", candidate_ids)
+        self.assertNotIn("amateur-wabun:メ", following_ids)
+
+    def test_manual_wabun_profile_does_not_enable_rata_auto_return(self):
+        module = self.module
+        cases = (
+            (
+                module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                module.PROFILE_AMATEUR_JOINED,
+            ),
+            (
+                module.AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+                module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+            ),
+        )
+        for namespaces, profile in cases:
+            with self.subTest(profile=profile):
+                core = module.MorseDecoderCore(
+                    catalog=module.build_receiver_catalog(),
+                    active_namespaces=namespaces,
+                    active_profile=profile,
+                    mode_transitions={
+                        "amateur-wabun:control:hore": (
+                            module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                            module.PROFILE_AMATEUR_JOINED,
+                            "和文（アマチュア連接）",
+                        ),
+                        "amateur-wabun:control:rata": (
+                            module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                            None,
+                            "欧文",
+                            (
+                                module.PROFILE_AMATEUR_JOINED,
+                                module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+                            ),
+                            True,
+                        ),
+                    },
+                )
+
+                rata = core._resolve_candidate_fragment("...-.", "CHARACTER")
+                candidate_ids = {
+                    entry.entry_id for entry in rata.resolution.filtered_candidates
+                }
+                self.assertIn("amateur-wabun:control:rata", candidate_ids)
+                self.assertIn("prosign:UNDERSTOOD", candidate_ids)
+                self.assertIsNone(rata.mode_transition)
+                self.assertEqual(core.active_namespaces, namespaces)
+                self.assertEqual(core.active_profile, profile)
+                self.assertFalse(core._wabun_interval_open)
+
+                event = module.CompositeReceiveSessionState().record(rata)
+                self.assertEqual(
+                    event.event_type,
+                    module.RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE,
+                )
+
+    def test_two_complete_hore_rata_cycles_preserve_live_numeric_text_space(self):
+        module = self.module
+        app = module.MorseDecoderApp.__new__(module.MorseDecoderApp)
+        core = module.MorseDecoderCore(
+            catalog=module.build_receiver_catalog(),
+            active_namespaces=module.INTERNATIONAL_RECEIVE_NAMESPACES,
+            mode_transitions={
+                "amateur-wabun:control:hore": (
+                    module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                    module.PROFILE_AMATEUR_JOINED,
+                    "和文（アマチュア連接）",
+                ),
+                "amateur-wabun:control:rata": (
+                    module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (
+                        module.PROFILE_AMATEUR_JOINED,
+                        module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+                    ),
+                    True,
+                ),
+            },
+        )
+        session = module.CompositeReceiveSessionState()
+        trace = (
+            ("-", "CHARACTER"),
+            (".", "CHARACTER"),
+            ("...", "CHARACTER"),
+            ("-", "WORD"),
+            (".----", "CHARACTER"),
+            ("..---", "CHARACTER"),
+            ("...--", "WORD"),
+            ("-..---", "WORD"),
+            (".-.--", "CHARACTER"),
+            ("---.-", "CHARACTER"),
+            ("..-..", "WORD"),
+            (".----", "CHARACTER"),
+            ("..---", "CHARACTER"),
+            ("...--", "WORD"),
+            ("...-.", "WORD"),
+            ("....-", "CHARACTER"),
+            (".....", "CHARACTER"),
+            ("-....", "WORD"),
+            ("-...-", "WORD"),
+            ("-..---", "WORD"),
+            ("....-", "CHARACTER"),
+            (".....", "CHARACTER"),
+            ("-....", "WORD"),
+            (".-.--", "CHARACTER"),
+            ("..", "CHARACTER"),
+            ("---.-", "WORD"),
+            ("...-.", "WORD"),
+            (".-.-.", "FINAL"),
+        )
+
+        fragments = []
+        events = []
+        for code, boundary in trace:
+            fragment = core._resolve_candidate_fragment(code, boundary)
+            fragments.append(fragment)
+            events.append(session.record(fragment))
+
+        self.assertEqual(len(fragments), 28)
+        self.assertEqual(
+            tuple(fragment.resolution.status for fragment in fragments[14:15]),
+            (module.STATUS_AMBIGUOUS,),
+        )
+        self.assertEqual(
+            tuple(fragment.resolution.status for fragment in fragments[26:27]),
+            (module.STATUS_AMBIGUOUS,),
+        )
+        for index in (14, 26):
+            candidate_ids = {
+                entry.entry_id
+                for entry in fragments[index].resolution.filtered_candidates
+            }
+            self.assertEqual(
+                candidate_ids,
+                {"amateur-wabun:control:rata", "prosign:UNDERSTOOD"},
+            )
+            self.assertEqual(
+                events[index].event_type,
+                module.RECEIVE_EVENT_RATA_AUTO_RETURN,
+            )
+
+        self.assertEqual(
+            events[7].event_type,
+            module.RECEIVE_EVENT_HORE_CONFIRMED,
+        )
+        self.assertEqual(
+            events[19].event_type,
+            module.RECEIVE_EVENT_HORE_CONFIRMED,
+        )
+        self.assertEqual(
+            tuple(
+                app._entry_output(
+                    fragments[index].resolution.filtered_candidates[0],
+                    fragments[index].resolution,
+                )
+                for index in (4, 5, 6, 11, 12, 13, 15, 16, 17, 20, 21, 22)
+            ),
+            ("1", "2", "3", "１", "２", "３", "4", "5", "6", "４", "５", "６"),
+        )
+        self.assertEqual(
+            fragments[18].resolution.filtered_candidates[0].value,
+            "=",
+        )
+        self.assertEqual(
+            tuple(
+                fragments[index].resolution.filtered_candidates[0].value
+                for index in (23, 24, 25)
+            ),
+            ("テ", "゛", "ス"),
+        )
+        self.assertEqual(
+            fragments[27].resolution.filtered_candidates[0].entry_id,
+            "prosign:AR",
+        )
+        self.assertEqual(
+            core.active_namespaces,
+            module.INTERNATIONAL_RECEIVE_NAMESPACES,
+        )
+        self.assertFalse(session.wabun_interval_open)
+        self.assertEqual(session.wabun_interval_end_reason, "rata")
+
+    def test_uncertain_rata_does_not_trigger_automatic_return(self):
+        module = self.module
+        core = module.MorseDecoderCore(
+            catalog=module.build_receiver_catalog(),
+            active_namespaces=module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+            active_profile=module.PROFILE_AMATEUR_JOINED,
+            mode_transitions={
+                "amateur-wabun:control:rata": (
+                    module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                    None,
+                    "欧文",
+                    (module.PROFILE_AMATEUR_JOINED,),
+                ),
+            },
+        )
+        fragment = core._resolve_candidate_fragment(
+            "...-.", "FINAL", allow_mode_transition=False
+        )
+        self.assertIsNone(fragment.mode_transition)
+        self.assertEqual(core.active_profile, module.PROFILE_AMATEUR_JOINED)
+
+
 if __name__ == "__main__":
     unittest.main()

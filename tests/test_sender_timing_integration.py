@@ -100,6 +100,27 @@ class SenderTimingIntegrationTests(unittest.TestCase):
             build_playback_events(gui_sequence),
         )
 
+    def test_cli_and_gui_send_japanese_full_stop_in_wabun_and_composite_modes(self):
+        cases = (
+            ("。", MODE_WABUN_AMATEUR_JOINED, ".-.-.-"),
+            ("[ホレ]カ。[ラタ]", MODE_MIXED_AMATEUR_JOINED,
+             "-..---" + LETTER_SEPARATOR + ".-.." + LETTER_SEPARATOR
+             + ".-.-.-" + LETTER_SEPARATOR + "...-."),
+            ("A[ホレ]。[ラタ]B", MODE_MIXED_WABUN_ABBREVIATED_NUMERIC,
+             ".-" + LETTER_SEPARATOR + "-..---" + LETTER_SEPARATOR
+             + ".-.-.-" + LETTER_SEPARATOR + "...-." + LETTER_SEPARATOR + "-..."),
+        )
+        for message, mode, expected in cases:
+            with self.subTest(message=message, mode=mode):
+                cli_sequence = self.cli.morse(message, mode)
+                gui_sequence = self.gui.morse(message, mode)
+                self.assertEqual(cli_sequence, expected)
+                self.assertEqual(gui_sequence, expected)
+                self.assertEqual(
+                    build_playback_events(cli_sequence),
+                    build_playback_events(gui_sequence),
+                )
+
     def test_cli_and_gui_encode_mixed_mode_identically(self):
         message = "A [ホレ] カ [ラタ] B"
         cli_sequence = self.cli.morse(message, MODE_MIXED_AMATEUR_JOINED)

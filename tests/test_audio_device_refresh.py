@@ -128,14 +128,14 @@ class AudioDeviceRefreshTests(unittest.TestCase):
         with mock.patch.object(
             self.sender, "query_audio_devices", side_effect=RuntimeError("PortAudio unavailable")
         ):
-            with mock.patch.object(self.sender.messagebox, "showerror") as showerror:
+            with mock.patch.object(self.sender, "show_copyable_error") as showerror:
                 app.refresh_output_devices()
 
         self.assertEqual(app.output_device_variable.get(), "システム既定")
         self.assertEqual(app.output_device_index, None)
         self.assertEqual(app.output_device_status_label.config_calls[-1], {"text": "一覧取得失敗"})
         showerror.assert_called_once()
-        self.assertIn("PortAudio unavailable", showerror.call_args[0][1])
+        self.assertIn("PortAudio unavailable", showerror.call_args[0][2])
 
     def test_receiver_refresh_preserves_existing_device_selection(self):
         app = self.make_receiver()
@@ -164,13 +164,13 @@ class AudioDeviceRefreshTests(unittest.TestCase):
         with mock.patch.object(
             self.receiver, "query_audio_devices", side_effect=RuntimeError("PortAudio unavailable")
         ):
-            with mock.patch.object(self.receiver.messagebox, "showerror") as showerror:
+            with mock.patch.object(self.receiver, "show_copyable_error") as showerror:
                 app.refresh_input_devices()
 
         self.assertEqual(app.input_device_variable.get(), "システム既定")
         self.assertIsNone(app.input_device_index)
         showerror.assert_called_once()
-        self.assertIn("PortAudio unavailable", showerror.call_args[0][1])
+        self.assertIn("PortAudio unavailable", showerror.call_args[0][2])
 
 
 
@@ -193,12 +193,12 @@ class AudioDeviceSelectionErrorTests(unittest.TestCase):
         app.output_device_variable = FakeVariable("[4] Removed device")
         app.output_device_by_label = {"システム既定": None}
 
-        with mock.patch.object(self.sender.messagebox, "showerror") as showerror:
+        with mock.patch.object(self.sender, "show_copyable_error") as showerror:
             with mock.patch.object(self.sender.threading, "Thread") as thread_factory:
                 app.play_morse_message()
 
         showerror.assert_called_once()
-        self.assertIn("一覧から選択", showerror.call_args[0][1])
+        self.assertIn("一覧から選択", showerror.call_args[0][2])
         thread_factory.assert_not_called()
 
     def test_receiver_reports_stream_open_failure_for_selected_device(self):
@@ -211,11 +211,11 @@ class AudioDeviceSelectionErrorTests(unittest.TestCase):
         with mock.patch.object(
             self.receiver.sd, "InputStream", side_effect=RuntimeError("device unavailable")
         ):
-            with mock.patch.object(self.receiver.messagebox, "showerror") as showerror:
+            with mock.patch.object(self.receiver, "show_copyable_error") as showerror:
                 app.start_decoding()
 
         showerror.assert_called_once()
-        self.assertIn("device unavailable", showerror.call_args[0][1])
+        self.assertIn("device unavailable", showerror.call_args[0][2])
 
 
 if __name__ == "__main__":

@@ -8,8 +8,11 @@ from morse_catalog import (
     NAMESPACE_PROSIGN,
     NAMESPACE_PROCEDURAL_SIGNAL,
     NAMESPACE_INTERNATIONAL,
+    NAMESPACE_AMATEUR_NUMERIC,
     NAMESPACE_WABUN,
+    NAMESPACE_WABUN_ABBREVIATED_NUMERIC,
     PROFILE_AMATEUR_JOINED,
+    PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
     PROFILE_AMATEUR_JOINED_EXTENDED,
     STATUS_AMBIGUOUS,
     STATUS_CONFIRMED,
@@ -38,6 +41,50 @@ from morse_decoder_catalog import (
 class ReceiverCatalogTests(unittest.TestCase):
     def setUp(self):
         self.catalog = build_receiver_catalog()
+
+    def test_ordinary_digits_are_single_semantic_candidates_in_both_text_spaces(self):
+        digits = (
+            ("0", "-----"), ("1", ".----"), ("2", "..---"),
+            ("3", "...--"), ("4", "....-"), ("5", "....."),
+            ("6", "-...."), ("7", "--..."), ("8", "---.."),
+            ("9", "----."),
+        )
+        for value, code in digits:
+            for profile in (None, PROFILE_AMATEUR_JOINED):
+                with self.subTest(value=value, profile=profile):
+                    result = self.catalog.resolve(
+                        code,
+                        active_namespaces=(NAMESPACE_AMATEUR_NUMERIC,),
+                        active_profile=profile,
+                    )
+                    self.assertEqual(result.status, STATUS_CONFIRMED)
+                    self.assertEqual(len(result.filtered_candidates), 1)
+                    entry = result.filtered_candidates[0]
+                    self.assertEqual(entry.value, value)
+                    self.assertTrue(entry.source_refs)
+                    self.assertFalse(any(
+                        character in "０１２３４５６７８９"
+                        for character in entry.value
+                    ))
+
+    def test_wabun_abbreviated_digits_are_single_ascii_catalog_entries(self):
+        digits = (
+            ("0", "-"), ("1", ".-"), ("2", "..-"), ("3", "...-"),
+            ("4", "....-"), ("5", "....."), ("6", "-...."),
+            ("7", "-..."), ("8", "-.."), ("9", "-."),
+        )
+        for value, code in digits:
+            with self.subTest(value=value):
+                result = self.catalog.resolve(
+                    code,
+                    active_namespaces=(NAMESPACE_WABUN_ABBREVIATED_NUMERIC,),
+                    active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+                )
+                self.assertEqual(result.status, STATUS_CONFIRMED)
+                self.assertEqual(len(result.filtered_candidates), 1)
+                entry = result.filtered_candidates[0]
+                self.assertEqual(entry.value, value)
+                self.assertTrue(entry.source_refs)
 
     def test_international_extension_punctuation_has_source_provenance(self):
         for value, code in INTERNATIONAL_EXTENSION_MAPPINGS.items():
@@ -284,23 +331,26 @@ class ReceiverCatalogTests(unittest.TestCase):
         )
         self.assertIn('"', quote.aliases)
 
-    def test_k_signal_remains_ambiguous_with_letter_k(self):
+    def test_k_is_one_character_with_contextual_invitation_to_transmit_use(self):
         self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
         self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, AMATEUR_WABUN_RECEIVE_NAMESPACES)
+        self.assertNotIn("K", PROCEDURAL_SIGNAL_CODE_DICT)
         result = self.catalog.resolve(
             "-.-",
             active_namespaces=(NAMESPACE_INTERNATIONAL, NAMESPACE_PROCEDURAL_SIGNAL),
         )
-        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        self.assertEqual(result.status, STATUS_CONFIRMED)
+        self.assertEqual(len(result.filtered_candidates), 1)
+        entry = result.filtered_candidates[0]
+        self.assertEqual(entry.entry_id, "international:K")
+        self.assertEqual(entry.value, "K")
+        self.assertEqual(entry.namespace, NAMESPACE_INTERNATIONAL)
+        self.assertEqual(entry.transmission_form, TRANSMISSION_FORM_SINGLE_CHARACTER)
+        self.assertEqual(len(entry.source_refs), 2)
         self.assertEqual(
-            {entry.value for entry in result.filtered_candidates},
-            {"K", "[K]（送信要求）"},
+            {ref.source_id for ref in entry.source_refs},
+            {"IARU_R1_EOP_2026_4TH_EDITION", "ITU_R_M1677_1"},
         )
-        signal = next(
-            entry for entry in result.filtered_candidates
-            if entry.namespace == NAMESPACE_PROCEDURAL_SIGNAL
-        )
-        self.assertEqual(len(signal.source_refs), 2)
 
     def test_ar_plus_is_an_alias_not_a_competing_candidate(self):
         result = self.catalog.resolve(
@@ -323,7 +373,7 @@ class ReceiverCatalogTests(unittest.TestCase):
 
     def test_transmission_form_is_independent_of_signal_namespace(self):
         expected = {
-            "K": (NAMESPACE_PROCEDURAL_SIGNAL, TRANSMISSION_FORM_SINGLE_CHARACTER),
+            "K": (NAMESPACE_INTERNATIONAL, TRANSMISSION_FORM_SINGLE_CHARACTER),
             "AS": (NAMESPACE_PROCEDURAL_SIGNAL, TRANSMISSION_FORM_CONTINUOUS),
             "CT": (NAMESPACE_PROCEDURAL_SIGNAL, TRANSMISSION_FORM_CONTINUOUS),
             "BK": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
@@ -336,9 +386,13 @@ class ReceiverCatalogTests(unittest.TestCase):
         for signal, (namespace, form) in expected.items():
             with self.subTest(signal=signal):
                 entry_id = (
-                    "procedural-signal:" + signal
-                    if namespace == NAMESPACE_PROCEDURAL_SIGNAL
-                    else "prosign:" + signal
+                    "international:" + signal
+                    if namespace == NAMESPACE_INTERNATIONAL
+                    else (
+                        "procedural-signal:" + signal
+                        if namespace == NAMESPACE_PROCEDURAL_SIGNAL
+                        else "prosign:" + signal
+                    )
                 )
                 entry = next(
                     entry for entry in self.catalog.entries
@@ -515,7 +569,6 @@ class ReceiverCatalogTests(unittest.TestCase):
             ".---": {("J", NAMESPACE_INTERNATIONAL), ("ヲ", NAMESPACE_WABUN)},
             "-.-": {
                 ("K", NAMESPACE_INTERNATIONAL),
-                ("[K]（送信要求）", NAMESPACE_PROCEDURAL_SIGNAL),
                 ("ワ", NAMESPACE_WABUN),
             },
             ".-..": {("L", NAMESPACE_INTERNATIONAL), ("カ", NAMESPACE_WABUN)},
@@ -554,6 +607,7 @@ class ReceiverCatalogTests(unittest.TestCase):
             ".-.-.-": {
                 (".", NAMESPACE_INTERNATIONAL),
                 ("、", NAMESPACE_WABUN),
+                ("。", NAMESPACE_WABUN),
             },
             ".-...": {
                 ("[AS]（Wait：待て）", NAMESPACE_PROCEDURAL_SIGNAL),
@@ -674,16 +728,16 @@ class ReceiverCatalogTests(unittest.TestCase):
             "amateur-wabun:control:hore",
         )
 
-    def test_wabun_period_extension_is_opt_in_by_profile(self):
+    def test_wabun_period_extension_is_available_in_joined_profiles(self):
         default_result = self.catalog.resolve(
             ".-.-.-", active_profile=PROFILE_AMATEUR_JOINED
         )
         extended_result = self.catalog.resolve(
             ".-.-.-", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED
         )
-        self.assertFalse(any(entry.value == "。" for entry in default_result.filtered_candidates))
+        self.assertTrue(any(entry.value == "。" for entry in default_result.filtered_candidates))
         self.assertTrue(any(entry.value == "。" for entry in extended_result.filtered_candidates))
-        extension = next(entry for entry in extended_result.filtered_candidates if entry.value == "。")
+        extension = next(entry for entry in default_result.filtered_candidates if entry.value == "。")
         source = next(ref for ref in extension.source_refs if ref.source_id == "MORSE_REFERENCE_CHECK_SHEET_20261226")
         self.assertEqual(source.verification_status, "unverified")
         base_result = self.catalog.resolve(".-", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED)

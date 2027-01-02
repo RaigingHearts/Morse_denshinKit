@@ -23,6 +23,7 @@ RECEIVE_EVENT_HORE_CONFIRMED = "HORE_CONFIRMED"
 RECEIVE_EVENT_HORE_AMBIGUOUS = "HORE_AMBIGUOUS"
 RECEIVE_EVENT_HORE_UNCERTAIN = "HORE_UNCERTAIN"
 RECEIVE_EVENT_RATA_OBSERVED = "RATA_OBSERVED"
+RECEIVE_EVENT_RATA_AUTO_RETURN = "RATA_AUTO_RETURN"
 RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE = "RATA_WITHOUT_CONFIRMED_HORE"
 RECEIVE_EVENT_PARTIAL_SEQUENCE = "PARTIAL_SEQUENCE"
 RECEIVE_EVENT_UNKNOWN_CODE = "UNKNOWN_CODE"
@@ -43,11 +44,11 @@ class ReceiveSessionEvent:
 
 
 class CompositeReceiveSessionState:
-    """Track HORE/RATA observations without inferring a completed pair.
+    """Track composite-telegraphy intervals independently of candidate choice.
 
-    Candidate resolution remains responsible for physical-code interpretation.
-    This class records what was observed and deliberately does not switch the
-    decoder's namespace/profile or close a Wabun interval on RATA.
+    A RATA control candidate may end the active Wabun interval while its
+    physical-code meaning remains ambiguous. The candidate set is never
+    modified or prioritized by this session tracker.
     """
 
     HORE_ENTRY_ID = "amateur-wabun:control:hore"
@@ -57,10 +58,19 @@ class CompositeReceiveSessionState:
     def __init__(self):
         self.events = []
         self.wabun_interval_open = False
+        self.wabun_interval_started = False
+        self.wabun_interval_end_reason = None
 
     def reset(self):
         self.events[:] = []
         self.wabun_interval_open = False
+        self.wabun_interval_started = False
+        self.wabun_interval_end_reason = None
+
+    def close_wabun_interval(self, reason):
+        """Close the interval and retain the signal-derived return reason."""
+        self.wabun_interval_open = False
+        self.wabun_interval_end_reason = reason
 
     @classmethod
     def _matching_control_prefixes(cls, code):
@@ -93,12 +103,18 @@ class CompositeReceiveSessionState:
             )
             if event_type == RECEIVE_EVENT_HORE_CONFIRMED:
                 self.wabun_interval_open = True
+                self.wabun_interval_started = True
+                self.wabun_interval_end_reason = None
         elif self.RATA_ENTRY_ID in entry_ids:
-            event_type = (
-                RECEIVE_EVENT_RATA_OBSERVED
-                if self.wabun_interval_open
-                else RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE
-            )
+            if self.wabun_interval_open and fragment.mode_transition == "欧文":
+                event_type = RECEIVE_EVENT_RATA_AUTO_RETURN
+                self.close_wabun_interval(reason="rata")
+            else:
+                event_type = (
+                    RECEIVE_EVENT_RATA_OBSERVED
+                    if self.wabun_interval_open
+                    else RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE
+                )
         elif resolution.status == "UNKNOWN":
             event_type = RECEIVE_EVENT_UNKNOWN_CODE
         elif resolution.status == "AMBIGUOUS":
@@ -170,11 +186,14 @@ class MorseDecoderCore:
         self.reset()
 
     def reset(self):
-        """Clear the current character and timing history."""
+        """Clear the current character, timing history, and signal-derived interval."""
         self.current_sequence = ""
         self.dit_duration = self.initial_dit_duration
         self.recent_dit_durations.clear()
         self.recent_intra_char_gap_durations.clear()
+        # A manually selected Wabun profile is not evidence of a HORE-opened
+        # composite interval. Only a confirmed HORE transition opens this gate.
+        self._wabun_interval_open = False
 
     def _validate_duration(self, duration):
         if isinstance(duration, bool) or not isinstance(duration, (int, float)):
@@ -282,17 +301,43 @@ class MorseDecoderCore:
             active_state=self.active_state,
         )
         mode_transition = None
-        if allow_mode_transition and len(resolution.filtered_candidates) == 1:
-            candidate = resolution.filtered_candidates[0]
-            transition = self.mode_transitions.get(candidate.entry_id)
-            # Automatic entry into Wabun applies only from the unprofiled
-            # International starting mode. An explicitly selected Wabun
-            # profile (including abbreviated numerals) remains authoritative.
-            if transition is not None and self.active_profile is None:
-                namespaces, profile, mode_label = transition
+        transition_candidates = [
+            entry for entry in resolution.filtered_candidates
+            if entry.entry_id in self.mode_transitions
+        ]
+        # Candidate interpretation and state transitions are separate, but
+        # ambiguous transitions are opt-in per control. HORE remains strict:
+        # an ambiguous HORE code must not switch modes. RATA may opt in while
+        # the receiver is inside its confirmed Wabun profile.
+        if allow_mode_transition and len(transition_candidates) == 1:
+            candidate = transition_candidates[0]
+            transition = self.mode_transitions[candidate.entry_id]
+            allowed_source_profiles = transition[3] if len(transition) > 3 else None
+            allow_ambiguous = bool(transition[4]) if len(transition) > 4 else False
+            transition_is_eligible = (
+                self.active_profile in allowed_source_profiles
+                if allowed_source_profiles is not None
+                else self.active_profile is None
+            )
+            transition_is_unambiguous = (
+                len(resolution.filtered_candidates) == 1 or allow_ambiguous
+            )
+            # RATA may share its physical code with another meaning, but
+            # it can end only an interval opened by a confirmed HORE signal.
+            # Merely selecting a Wabun profile manually is not sufficient.
+            if candidate.entry_id == CompositeReceiveSessionState.RATA_ENTRY_ID:
+                transition_is_eligible = (
+                    transition_is_eligible and self._wabun_interval_open
+                )
+            if transition_is_eligible and transition_is_unambiguous:
+                namespaces, profile, mode_label = transition[:3]
                 self.active_namespaces = tuple(namespaces)
                 self.active_profile = profile
                 mode_transition = mode_label
+                if candidate.entry_id == CompositeReceiveSessionState.HORE_ENTRY_ID:
+                    self._wabun_interval_open = True
+                elif candidate.entry_id == CompositeReceiveSessionState.RATA_ENTRY_ID:
+                    self._wabun_interval_open = False
         return CandidateFragment(resolution, boundary, mode_transition)
 
     def process_silence_gap_candidates(self, duration):

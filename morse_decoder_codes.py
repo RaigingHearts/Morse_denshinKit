@@ -176,6 +176,22 @@ INTERNATIONAL_ALIASES = {
 }
 
 INTERNATIONAL_SOURCE_REFS = {
+    # K remains one ordinary International character. Its invitation-to-transmit
+    # use is contextual, not a second physical-code candidate.
+    "K": (
+        SourceRef(
+            source_id="IARU_R1_EOP_2026_4TH_EDITION",
+            table="13.2.4 CW procedural signals / Prosigns",
+            locator="K — single-letter invitation to transmit; physical code -.-",
+            verification_status="confirmed",
+        ),
+        SourceRef(
+            source_id="ITU_R_M1677_1",
+            table="Annex 1 / Part II / 6",
+            locator="Invitation to transmit signal K (−.−)",
+            verification_status="confirmed",
+        ),
+    ),
     ",": (
         SourceRef(
             source_id="MFJ_451_MORSE_MODEM_MANUAL",
@@ -218,7 +234,6 @@ DISTRESS_SIGNAL_CODE_DICT = {
 }
 
 PROCEDURAL_SIGNAL_CODE_DICT = {
-    "K": "-.-",
     "AS": ".-...",
     "CT": "-.-.-",
 }
@@ -245,7 +260,6 @@ DISTRESS_SIGNAL_DISPLAY_VALUES = {
 }
 
 PROCEDURAL_SIGNAL_DISPLAY_VALUES = {
-    "K": "[K]（送信要求）",
     "AS": "[AS]（Wait：待て）",
     "CT": "[CT]（Starting signal：開始信号）",
 }
@@ -422,20 +436,6 @@ DISTRESS_SIGNAL_SOURCE_REFS = {
 }
 
 PROCEDURAL_SIGNAL_SOURCE_REFS = {
-    "K": (
-        SourceRef(
-            source_id="IARU_R1_EOP_2026_4TH_EDITION",
-            table="13.2.4 CW procedural signals / Prosigns",
-            locator="K — single-letter invitation to transmit; physical code -.-",
-            verification_status="confirmed",
-        ),
-        SourceRef(
-            source_id="ITU_R_M1677_1",
-            table="Annex 1 / Part II / 6",
-            locator="Invitation to transmit signal K (−.−)",
-            verification_status="confirmed",
-        ),
-    ),
     "AS": (
         SourceRef(
             source_id="ITU_R_M1677_1",
@@ -479,7 +479,6 @@ PROSIGN_STANDARDIZATION_STATUS = {
 }
 
 PROCEDURAL_SIGNAL_STANDARDIZATION_STATUS = {
-    "K": STANDARDIZATION_ITU_SIGNAL,
     "AS": STANDARDIZATION_ITU_SIGNAL,
     "CT": STANDARDIZATION_ITU_SIGNAL,
 }
