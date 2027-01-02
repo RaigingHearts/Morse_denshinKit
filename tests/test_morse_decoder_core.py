@@ -25,6 +25,7 @@ from morse_decoder_core import (
     RECEIVE_EVENT_HORE_CONFIRMED,
     RECEIVE_EVENT_HORE_UNCERTAIN,
     RECEIVE_EVENT_RATA_AUTO_RETURN,
+    RECEIVE_EVENT_RATA_OBSERVED,
     RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE,
 )
 
@@ -384,6 +385,13 @@ class ReceiveSessionStateTests(unittest.TestCase):
         self.assertEqual(event.event_type, RECEIVE_EVENT_RATA_AUTO_RETURN)
         self.assertFalse(session.wabun_interval_open)
         self.assertEqual(session.wabun_interval_end_reason, "rata")
+
+    def test_rata_without_applied_mode_transition_remains_an_observation(self):
+        session = ReceiveSessionState()
+        session.record(self.make_fragment("-..---"))
+        event = session.record(self.make_fragment("...-."))
+        self.assertEqual(event.event_type, RECEIVE_EVENT_RATA_OBSERVED)
+        self.assertTrue(session.wabun_interval_open)
 
     def test_rata_without_confirmed_hore_is_only_an_observation(self):
         session = ReceiveSessionState()
