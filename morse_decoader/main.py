@@ -48,7 +48,6 @@ from morse_error_dialog import show_copyable_error
 _STATUS_UPDATE = object()
 _AUDIO_THREAD_FINISHED = object()
 _CANDIDATE_MESSAGE = object()
-_RECEIVE_MODE_APPLIED = object()
 _ERROR_MESSAGE = object()
 
 
@@ -79,9 +78,6 @@ class MorseDecoderApp(tk.Tk):
         self.audio_thread = None
         self.stop_event = threading.Event()
         self.output_queue = queue.Queue()
-        # GUI requests are applied only by the audio worker at a character boundary.
-        self.receive_mode_requests = queue.Queue()
-        self._pending_receive_mode = None
 
         # ハードウェアに依存しない符号・タイミング解析状態
         self.decoder_catalog = build_receiver_catalog()
@@ -263,63 +259,10 @@ class MorseDecoderApp(tk.Tk):
             self.decoder_core.active_namespaces = INTERNATIONAL_RECEIVE_NAMESPACES
             self.decoder_core.active_profile = None
 
-    def _close_wabun_interval_for_manual_mode(self, selected_mode):
-        """Close a confirmed Wabun interval only after explicit International selection."""
-        if selected_mode != "欧文":
-            return
-        receive_session = self.__dict__.get("receive_session")
-        if receive_session is not None:
-            receive_session.close_wabun_interval(reason="manual")
-
-    def _apply_pending_receive_mode_if_boundary(self, signal_tracker, boundary_reached=False):
-        """Apply the newest manual mode request only between physical characters."""
-        while True:
-            try:
-                self._pending_receive_mode = self.receive_mode_requests.get_nowait()
-            except queue.Empty:
-                break
-
-        if self._pending_receive_mode is None:
-            return False
-        if (
-            (not boundary_reached and signal_tracker.state != PcmSignalTracker.SILENCE)
-            or self.decoder_core.current_sequence
-        ):
-            return False
-
-        selected_mode = self._pending_receive_mode
-        self._pending_receive_mode = None
-        self._set_decoder_receive_mode(selected_mode)
-        self.output_queue.put((_RECEIVE_MODE_APPLIED, selected_mode))
-        return True
-
-    def _apply_queued_receive_mode_after_worker(self):
-        """Apply a deferred selection after the worker has safely stopped."""
-        # Tkinter widgets route missing attributes through Misc.__getattr__,
-        # which may recurse on instances created with __new__ in lifecycle tests.
-        # This is application-owned state, so inspect the instance dictionary.
-        requests = self.__dict__.get("receive_mode_requests")
-        if requests is None:
-            return
-        while True:
-            try:
-                self._pending_receive_mode = requests.get_nowait()
-            except queue.Empty:
-                break
-        if self._pending_receive_mode is not None:
-            selected_mode = self._pending_receive_mode
-            self._pending_receive_mode = None
-            self._set_decoder_receive_mode(selected_mode)
-            self._close_wabun_interval_for_manual_mode(selected_mode)
-            self.receive_mode_variable.set(selected_mode)
-
     def on_receive_mode_changed(self, event=None):
+        # The selector is available only while idle. During a receive session,
+        # [ホレ] and [ラタ] are the sole mode-transition controls.
         selected_mode = self.receive_mode_variable.get()
-        if self.is_decoding:
-            # Do not touch the core from Tk's thread. The worker applies this
-            # after the in-flight physical character has been resolved.
-            self.receive_mode_requests.put(selected_mode)
-            return
         self._set_decoder_receive_mode(selected_mode)
         self.decoder_core.reset()
         self._clear_candidate_view()
@@ -689,15 +632,11 @@ class MorseDecoderApp(tk.Tk):
         if "input_device_combobox" in self.__dict__:
             self.input_device_combobox.config(state=tk.DISABLED)
             self.refresh_input_devices_button.config(state=tk.DISABLED)
-        self.receive_mode_combobox.config(state="readonly")
+        # A receive session follows the received control signals. Manual mode
+        # selection is intentionally unavailable until decoding has stopped.
+        self.receive_mode_combobox.config(state=tk.DISABLED)
 
         # 状態リセット
-        self._pending_receive_mode = None
-        while True:
-            try:
-                self.receive_mode_requests.get_nowait()
-            except queue.Empty:
-                break
         self.decoder_core.reset()
         self._clear_candidate_view()
         self._worker_finished = False
@@ -800,7 +739,6 @@ class MorseDecoderApp(tk.Tk):
                 processing_budget_ms = STREAM_BLOCK_SIZE * 1000.0 / SAMPLE_RATE
 
                 while not self.stop_event.is_set():
-                    self._apply_pending_receive_mode_if_boundary(signal_tracker)
                     audio_buffer, overflowed = stream.read(STREAM_BLOCK_SIZE)
                     if overflowed:
                         overflow_count += 1
@@ -834,11 +772,6 @@ class MorseDecoderApp(tk.Tk):
                             duration = duration_samples / float(SAMPLE_RATE)
                             if previous_state == PcmSignalTracker.SILENCE:
                                 self.process_silence_gap(duration)
-                                # This silence completed the previous character.
-                                # Apply before the newly detected tone is decoded.
-                                self._apply_pending_receive_mode_if_boundary(
-                                    signal_tracker, boundary_reached=True
-                                )
                             else:
                                 self.process_sound_element(duration)
 
@@ -849,7 +782,7 @@ class MorseDecoderApp(tk.Tk):
                         ):
                             self._flush_idle_character()
 
-                        self._apply_pending_receive_mode_if_boundary(signal_tracker)
+                        # Mode transitions are driven only by confirmed control signals.
 
                     last_processing_ms = (time.perf_counter() - processing_started) * 1000.0
                     max_processing_ms = max(max_processing_ms, last_processing_ms)
@@ -922,13 +855,6 @@ class MorseDecoderApp(tk.Tk):
                     self._worker_finished = True
                 elif (
                     isinstance(message, tuple)
-                    and len(message) == 2
-                    and message[0] is _RECEIVE_MODE_APPLIED
-                ):
-                    self.receive_mode_variable.set(message[1])
-                    self._close_wabun_interval_for_manual_mode(message[1])
-                elif (
-                    isinstance(message, tuple)
                     and len(message) == 3
                     and message[0] is _CANDIDATE_MESSAGE
                 ):
@@ -958,7 +884,6 @@ class MorseDecoderApp(tk.Tk):
         self._worker_finished = False
         self.is_decoding = False
         self.stop_event.set()
-        self._apply_queued_receive_mode_after_worker()
 
         if self._closing:
             self.destroy()
