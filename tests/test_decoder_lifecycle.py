@@ -472,8 +472,10 @@ class DecoderModeSelectionLifecycleTests(unittest.TestCase):
             source, methods["_finish_decoding"]
         )
         self.assertIn('self.receive_mode_combobox.config(state="readonly")', start_source)
-        self.assertIn("state=tk.DISABLED", render_source)
-        self.assertIn('state="readonly"', render_source)
+        self.assertIn('state=(', render_source)
+        self.assertIn('tk.DISABLED', render_source)
+        self.assertIn('fragment.mode_transition != "欧文"', render_source)
+        self.assertIn('else "readonly"', render_source)
         self.assertIn('self.receive_mode_combobox.config(state="readonly")', finish_source)
 
     def test_manual_profile_change_is_queued_during_decode(self):
