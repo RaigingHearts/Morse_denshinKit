@@ -17,6 +17,8 @@ if PROJECT_ROOT not in sys.path:
 
 
 from morse_sound_generator import appconfig
+from morse_error_dialog import show_copyable_error
+
 from morse_encoding import (
     MODE_INTERNATIONAL,
     MODE_WABUN_AMATEUR_JOINED,
@@ -443,8 +445,8 @@ class MorseTelegraphApp:
             self.output_device_index = None
             self.output_device_status_label.config(text="一覧取得失敗")
             if show_errors:
-                messagebox.showerror(
-                    "デバイス一覧エラー",
+                show_copyable_error(
+                    self, "デバイス一覧エラー",
                     "出力デバイス一覧を取得できませんでした: {}".format(error),
                 )
             return
@@ -650,7 +652,7 @@ class MorseTelegraphApp:
         try:
             self._playback_mode = self._get_selected_mode()
         except ValueError as error:
-            messagebox.showerror("モード選択エラー", str(error))
+            show_copyable_error(self, "モード選択エラー", str(error))
             return
 
         # Validate and encode on the GUI thread before changing any widget state
@@ -659,8 +661,8 @@ class MorseTelegraphApp:
         try:
             morse_line = morse(message, self._playback_mode)
         except ValueError as error:
-            messagebox.showerror(
-                "入力検証エラー",
+            show_copyable_error(
+                self, "入力検証エラー",
                 "送信できない入力があります: {}".format(error),
             )
             return
@@ -670,7 +672,7 @@ class MorseTelegraphApp:
             try:
                 self._select_output_device()
             except ValueError as error:
-                messagebox.showerror("デバイス選択エラー", str(error))
+                show_copyable_error(self, "デバイス選択エラー", str(error))
                 return
         else:
             # Keep the worker callable in non-GUI integrations and lifecycle tests.
@@ -718,7 +720,7 @@ class MorseTelegraphApp:
             self._playback_thread = None
             self._enable_buttons()
             self.text_area.config(state=tk.NORMAL)
-            messagebox.showerror("再生エラー", "再生スレッドを開始できませんでした: {}".format(error))
+            show_copyable_error(self, "再生エラー", "再生スレッドを開始できませんでした: {}".format(error))
 
     def _play_morse_in_thread(self, morse_line):
         """Play a prevalidated sequence and report its result through the Queue."""
@@ -758,8 +760,8 @@ class MorseTelegraphApp:
                 if succeeded:
                     self.text_area.delete("1.0", tk.END)
                 else:
-                    messagebox.showerror(
-                        "再生エラー",
+                    show_copyable_error(
+                        self, "再生エラー",
                         "モールス信号の再生中にエラーが発生しました: {}".format(error_message),
                     )
         except queue.Empty:
