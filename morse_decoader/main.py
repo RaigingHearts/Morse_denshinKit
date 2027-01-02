@@ -43,6 +43,7 @@ from morse_decoder_core import (
 from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
 from morse_signal import AdaptiveSignalDetector, DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 from morse_audio_devices import format_device_label, query_audio_devices
+from morse_error_dialog import show_copyable_error
 
 _STATUS_UPDATE = object()
 _AUDIO_THREAD_FINISHED = object()
@@ -349,8 +350,8 @@ class MorseDecoderApp(tk.Tk):
             self.input_device_variable.set("システム既定")
             self.input_device_index = None
             if show_errors:
-                messagebox.showerror(
-                    "デバイス一覧エラー",
+                show_copyable_error(
+                    self, "デバイス一覧エラー",
                     "入力デバイス一覧を取得できませんでした: {}".format(error),
                 )
             return
@@ -673,7 +674,7 @@ class MorseDecoderApp(tk.Tk):
             # The GUI dialog is the user-facing error path. Avoid a Japanese
             # console print here: CI/redirected consoles may use cp1252 and
             # raise UnicodeEncodeError before the dialog can be shown.
-            messagebox.showerror("エラー", f"マイクのオープンに失敗しました。\nマイク設定を確認してください。\n{e}")
+            show_copyable_error(self, "エラー", f"マイクのオープンに失敗しました。\nマイク設定を確認してください。\n{e}")
             return
 
         self.is_decoding = True
@@ -722,7 +723,7 @@ class MorseDecoderApp(tk.Tk):
                 state=tk.NORMAL if self.text_area.get("1.0", "end-1c") else tk.DISABLED
             )
             self.update_status_label()
-            messagebox.showerror("エラー", "音声処理スレッドを開始できませんでした。\n{}".format(error))
+            show_copyable_error(self, "エラー", "音声処理スレッドを開始できませんでした。\n{}".format(error))
             return
 
         # キューの監視はGUIスレッドで継続する
