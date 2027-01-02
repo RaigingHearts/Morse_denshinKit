@@ -21,7 +21,7 @@ def show_copyable_error(parent, title, message):
 
     message_area = tk.Text(
         text_frame, wrap=tk.WORD, height=12, width=88,
-        padx=6, pady=6, undo=False,
+        padx=6, pady=6, undo=False, exportselection=False,
     )
     scrollbar = ttk.Scrollbar(
         text_frame, orient=tk.VERTICAL, command=message_area.yview
@@ -48,6 +48,12 @@ def show_copyable_error(parent, title, message):
         button_frame, text="閉じる", command=dialog.destroy,
     ).pack(side=tk.RIGHT)
 
+    def select_all(event):
+        message_area.tag_add("sel", "1.0", "end-1c")
+        return "break"
+
+    message_area.bind("<Control-a>", select_all)
+    message_area.bind("<Control-A>", select_all)
     message_area.bind("<Control-c>", lambda event: (copy_message(), "break")[1])
     message_area.bind("<Control-C>", lambda event: (copy_message(), "break")[1])
     dialog.bind("<Escape>", lambda event: dialog.destroy())
