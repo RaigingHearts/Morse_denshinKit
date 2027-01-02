@@ -313,8 +313,9 @@ class TkinterPlaybackStartTests(unittest.TestCase):
 
         thread.assert_not_called()
         showerror.assert_called_once()
-        self.assertEqual(showerror.call_args.args[0], "入力検証エラー")
-        self.assertIn("＠", showerror.call_args.args[1])
+        self.assertIs(showerror.call_args.args[0], app)
+        self.assertEqual(showerror.call_args.args[1], "入力検証エラー")
+        self.assertIn("＠", showerror.call_args.args[2])
         self.assertEqual(app.text_area.config_calls, [])
         self.assertEqual(app.play_button.config_calls, [])
 
