@@ -685,8 +685,7 @@ class MorseDecoderApp(tk.Tk):
         if "input_device_combobox" in self.__dict__:
             self.input_device_combobox.config(state=tk.DISABLED)
             self.refresh_input_devices_button.config(state=tk.DISABLED)
-        # A receive session follows the received control signals. Manual mode
-        # selection is intentionally unavailable until decoding has stopped.
+        # Keep profile selection available outside a signal-confirmed Wabun interval.
         self.receive_mode_combobox.config(state="readonly")
 
         # 状態リセット
