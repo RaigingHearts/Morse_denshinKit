@@ -1,13 +1,15 @@
 """Reference-backed non-legal Wabun symbol aliases.
 
 These entries are kept outside the statutory JP_LEGAL catalog and are
-enabled only by an explicit extended operating profile.
+available in the amateur joined and abbreviated-numeric operating profiles.
 """
 
 from morse_catalog import (
     KIND_SYMBOL,
     NAMESPACE_WABUN,
+    PROFILE_AMATEUR_JOINED,
     PROFILE_AMATEUR_JOINED_EXTENDED,
+    PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
     MorseEntry,
     SourceRef,
 )
@@ -19,7 +21,11 @@ WABUN_PERIOD_EXTENSION_ENTRY = MorseEntry(
     value="。",
     namespace=NAMESPACE_WABUN,
     kind=KIND_SYMBOL,
-    profile_ids=(PROFILE_AMATEUR_JOINED_EXTENDED,),
+    profile_ids=(
+        PROFILE_AMATEUR_JOINED,
+        PROFILE_AMATEUR_JOINED_EXTENDED,
+        PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+    ),
     source_refs=(
         SourceRef(
             source_id="MORSE_REFERENCE_CHECK_SHEET_20261226",
