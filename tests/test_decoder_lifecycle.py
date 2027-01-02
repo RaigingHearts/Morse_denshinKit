@@ -387,6 +387,61 @@ class DecoderModeSelectionLifecycleTests(unittest.TestCase):
     def setUpClass(cls):
         cls.module = load_decoder_module()
 
+    def test_queued_mode_change_waits_for_current_character_boundary(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.receive_mode_requests = queue.Queue()
+        app.receive_mode_requests.put("和文（アマチュア連接）")
+        app._pending_receive_mode = None
+        app.decoder_core = mock.Mock()
+        app.decoder_core.current_sequence = "."
+        app.output_queue = queue.Queue()
+        tracker = mock.Mock()
+        tracker.state = self.module.PcmSignalTracker.SILENCE
+
+        self.assertFalse(app._apply_pending_receive_mode_if_boundary(tracker))
+        self.assertEqual(app._pending_receive_mode, "和文（アマチュア連接）")
+        app.decoder_core.current_sequence = ""
+        self.assertTrue(app._apply_pending_receive_mode_if_boundary(tracker))
+        self.assertEqual(
+            app.decoder_core.active_profile, self.module.PROFILE_AMATEUR_JOINED
+        )
+
+    def test_queued_mode_change_can_apply_at_completed_silence_boundary(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.receive_mode_requests = queue.Queue()
+        app.receive_mode_requests.put("和文（アマチュア連接）")
+        app._pending_receive_mode = None
+        app.decoder_core = mock.Mock()
+        app.decoder_core.current_sequence = ""
+        app.output_queue = queue.Queue()
+        tracker = mock.Mock()
+        tracker.state = self.module.PcmSignalTracker.SOUND
+
+        self.assertTrue(
+            app._apply_pending_receive_mode_if_boundary(
+                tracker, boundary_reached=True
+            )
+        )
+        self.assertEqual(
+            app.decoder_core.active_profile, self.module.PROFILE_AMATEUR_JOINED
+        )
+
+    def test_deferred_profile_change_applies_after_worker_stops(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.receive_mode_requests = queue.Queue()
+        app.receive_mode_requests.put("和文（数字略体）")
+        app._pending_receive_mode = None
+        app.decoder_core = mock.Mock()
+        app.receive_mode_variable = mock.Mock()
+
+        app._apply_queued_receive_mode_after_worker()
+
+        self.assertEqual(
+            app.decoder_core.active_profile,
+            self.module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+        app.receive_mode_variable.set.assert_called_once_with("和文（数字略体）")
+
     def test_confirmed_control_transition_discards_queued_manual_mode_change(self):
         app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
         app.receive_mode_requests = queue.Queue()
