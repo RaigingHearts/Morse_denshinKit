@@ -601,6 +601,7 @@ class ReceiverCatalogTests(unittest.TestCase):
             ".-.-.-": {
                 (".", NAMESPACE_INTERNATIONAL),
                 ("、", NAMESPACE_WABUN),
+                ("。", NAMESPACE_WABUN),
             },
             ".-...": {
                 ("[AS]（Wait：待て）", NAMESPACE_PROCEDURAL_SIGNAL),
@@ -721,16 +722,16 @@ class ReceiverCatalogTests(unittest.TestCase):
             "amateur-wabun:control:hore",
         )
 
-    def test_wabun_period_extension_is_opt_in_by_profile(self):
+    def test_wabun_period_extension_is_available_in_joined_profiles(self):
         default_result = self.catalog.resolve(
             ".-.-.-", active_profile=PROFILE_AMATEUR_JOINED
         )
         extended_result = self.catalog.resolve(
             ".-.-.-", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED
         )
-        self.assertFalse(any(entry.value == "。" for entry in default_result.filtered_candidates))
+        self.assertTrue(any(entry.value == "。" for entry in default_result.filtered_candidates))
         self.assertTrue(any(entry.value == "。" for entry in extended_result.filtered_candidates))
-        extension = next(entry for entry in extended_result.filtered_candidates if entry.value == "。")
+        extension = next(entry for entry in default_result.filtered_candidates if entry.value == "。")
         source = next(ref for ref in extension.source_refs if ref.source_id == "MORSE_REFERENCE_CHECK_SHEET_20261226")
         self.assertEqual(source.verification_status, "unverified")
         base_result = self.catalog.resolve(".-", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED)
