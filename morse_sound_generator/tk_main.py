@@ -735,15 +735,17 @@ class MorseTelegraphApp:
                     SAMPLERATE, FREQUENCY, device=selected_device
                 )
             play_morse_sequence(morse_line, player)
-        except Exception as error:
-            error_message = str(error)
+        except Exception:
+            import traceback
+            error_message = traceback.format_exc()
         finally:
             try:
                 if player is not None:
                     player.close()
-            except Exception as error:
+            except Exception:
+                import traceback
                 if error_message is None:
-                    error_message = str(error)
+                    error_message = traceback.format_exc()
             self._playback_results.put((error_message is None, error_message))
 
     def _poll_playback_results(self):
