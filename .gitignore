@@ -1,6 +1,50 @@
+# Byte-compiled / optimized / DLL files
 __pycache__/
-*.py[cod]
-*$py.class
+*.pyc
+*.pyd
+*.pyo
+*.dll
 
+# Git
+.git/
+
+# Virtual environment
+venv/
+env/
+.env/
+
+# tox testvenv
+.tox/
+
+# Editor files
+# VS Codeのワークスペース設定
+.vscode/
+
+# PyCharmなど他のIDEの設定
+.idea/
+
+# Build artifacts
+build/
+# PyInstallerの出力ディレクトリなど
+dist/
+# PyInstallerのSPECファイル
+# *.spec
+
+# Pytest
+.pytest_cache/
+# コンソール出力ログテキスト
+pytest_log_*.txt
+
+# application template
+# アプリケーションの設定用ファイル
+*settings.json
+# アプリケーションのログ出力ファイル
+*.log
 # Per-user operator settings (never commit)
 /morse_sound_generator/user_config.py
+
+# documents
+# テキストエディタの自動バックアップ
+*.BAK*
+# ConEmuのスタックダンプ出力ファイル（統合ターミナルソフト）
+*.stackdump
