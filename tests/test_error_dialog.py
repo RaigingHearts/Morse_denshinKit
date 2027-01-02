@@ -34,6 +34,9 @@ class FakeWidget:
     def yview(self, *args):
         self.calls.append(("yview", args))
 
+    def set(self, *args):
+        self.calls.append(("set", args))
+
 
 class FakeDialog(FakeWidget):
     def __init__(self):
