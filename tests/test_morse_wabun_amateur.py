@@ -162,7 +162,7 @@ class AmateurWabunReceiverCatalogTests(unittest.TestCase):
                 [(token, NAMESPACE_APPLICATION_CONTROL)],
             )
 
-    def test_reference_full_stop_extension_is_an_opt_in_receive_candidate(self):
+    def test_reference_full_stop_is_a_receive_candidate_in_joined_profiles(self):
         catalog = build_receiver_catalog()
         base = catalog.resolve(
             ".-.-.-", active_namespaces=(NAMESPACE_WABUN,),
