@@ -44,11 +44,13 @@ from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
 from morse_signal import AdaptiveSignalDetector, DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 from morse_audio_devices import format_device_label, query_audio_devices
 from morse_error_dialog import show_copyable_error
+from morse_error_dialog import show_copyable_error
 
 _STATUS_UPDATE = object()
 _AUDIO_THREAD_FINISHED = object()
 _CANDIDATE_MESSAGE = object()
 _RECEIVE_MODE_APPLIED = object()
+_ERROR_MESSAGE = object()
 
 
 def flush_incomplete_receive_fragment(decoder_core, signal_tracker, sample_rate):
@@ -854,22 +856,33 @@ class MorseDecoderApp(tk.Tk):
                     max_processing_ms = max(max_processing_ms, last_processing_ms)
 
         except sd.PortAudioError as error:
-            self.output_queue.put(
-                "\nオーディオエラー: {}\nマイクが利用できなくなった可能性があります。\n".format(error)
-            )
+            import traceback
+            self.output_queue.put((
+                _ERROR_MESSAGE,
+                "オーディオエラー",
+                "マイクが利用できなくなった可能性があります。\n{}".format(
+                    traceback.format_exc()
+                ),
+            ))
         except Exception as error:
             import traceback
-            traceback.print_exc()
-            self.output_queue.put("\n予期せぬエラー: {}\n".format(error))
+            self.output_queue.put((
+                _ERROR_MESSAGE,
+                "予期せぬ受信エラー",
+                traceback.format_exc(),
+            ))
         finally:
             try:
                 # Stream stop/error is not a Morse character boundary. Keep the
                 # final physical code visible, but never auto-confirm it.
                 self._queue_incomplete_receive_fragment(signal_tracker)
             except Exception as error:
-                self.output_queue.put(
-                    "\n受信終了時の部分符号処理エラー: {}\n".format(error)
-                )
+                import traceback
+                self.output_queue.put((
+                    _ERROR_MESSAGE,
+                    "受信終了時の部分符号処理エラー",
+                    traceback.format_exc(),
+                ))
             finally:
                 print("オーディオストリーム終了")
                 self.output_queue.put(_AUDIO_THREAD_FINISHED)
@@ -898,7 +911,13 @@ class MorseDecoderApp(tk.Tk):
         try:
             while True:
                 message = self.output_queue.get_nowait()
-                if message is _STATUS_UPDATE:
+                if (
+                    isinstance(message, tuple)
+                    and len(message) == 3
+                    and message[0] is _ERROR_MESSAGE
+                ):
+                    show_copyable_error(self, message[1], message[2])
+                elif message is _STATUS_UPDATE:
                     self.update_status_label()
                 elif message is _AUDIO_THREAD_FINISHED:
                     self._worker_finished = True
