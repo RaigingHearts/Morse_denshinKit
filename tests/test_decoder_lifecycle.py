@@ -406,7 +406,7 @@ class DecoderModeSelectionLifecycleTests(unittest.TestCase):
         self.assertIn('state="readonly"', render_source)
         self.assertIn('self.receive_mode_combobox.config(state="readonly")', finish_source)
 
-    def test_manual_mode_change_is_not_queued_during_decode(self):
+    def test_manual_profile_change_is_queued_during_decode(self):
         source = DECODER_PATH.read_text(encoding="utf-8")
         tree = ast.parse(source)
         app_class = next(
@@ -422,8 +422,8 @@ class DecoderModeSelectionLifecycleTests(unittest.TestCase):
             node.attr for node in ast.walk(handler)
             if isinstance(node, ast.Attribute)
         }
-        self.assertNotIn("receive_mode_requests", attributes)
-        self.assertNotIn("_pending_receive_mode", attributes)
+        self.assertIn("receive_mode_requests", attributes)
+        self.assertIn("self.receive_mode_requests.put(selected_mode)", source)
 
 
 class DecoderCompositeModeTransitionTests(unittest.TestCase):
