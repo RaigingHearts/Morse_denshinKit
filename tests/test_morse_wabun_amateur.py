@@ -83,7 +83,7 @@ class AmateurWabunControlCatalogTests(unittest.TestCase):
             active_profile=PROFILE_AMATEUR_JOINED,
         )
         self.assertEqual(
-            [entry.value for entry in base.filtered_candidates], ["、"],
+            [entry.value for entry in base.filtered_candidates], ["、", "。"],
         )
 
         extended = AMATEUR_WABUN_CATALOG.resolve(
@@ -93,11 +93,14 @@ class AmateurWabunControlCatalogTests(unittest.TestCase):
         self.assertEqual(
             [entry.value for entry in extended.filtered_candidates], ["、", "。"],
         )
-        encoded = encode_wabun_text(
-            "。", active_profile=PROFILE_AMATEUR_JOINED_EXTENDED,
-        )
-        self.assertEqual(encoded.code_sequence, (".-.-.-",))
-        for profile in (PROFILE_AMATEUR_JOINED, PROFILE_AMATEUR_WABUN):
+        for profile in (
+            PROFILE_AMATEUR_JOINED,
+            PROFILE_AMATEUR_JOINED_EXTENDED,
+            PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        ):
+            encoded = encode_wabun_text("。", active_profile=profile)
+            self.assertEqual(encoded.code_sequence, (".-.-.-",))
+        for profile in (PROFILE_AMATEUR_WABUN,):
             with self.subTest(profile=profile):
                 with self.assertRaises(UnsupportedWabunCharacter):
                     encode_wabun_text("。", active_profile=profile)
@@ -166,7 +169,7 @@ class AmateurWabunReceiverCatalogTests(unittest.TestCase):
             active_profile=PROFILE_AMATEUR_JOINED,
         )
         self.assertEqual(
-            [entry.value for entry in base.filtered_candidates], ["、"],
+            [entry.value for entry in base.filtered_candidates], ["、", "。"],
         )
 
         extended = catalog.resolve(
@@ -177,9 +180,14 @@ class AmateurWabunReceiverCatalogTests(unittest.TestCase):
             [entry.value for entry in extended.filtered_candidates], ["、", "。"],
         )
         period = next(
-            entry for entry in extended.filtered_candidates if entry.value == "。"
+            entry for entry in base.filtered_candidates if entry.value == "。"
         )
         self.assertEqual(period.source_refs[0].verification_status, "unverified")
+        numeric = catalog.resolve(
+            ".-.-.-", active_namespaces=(NAMESPACE_WABUN,),
+            active_profile=PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+        )
+        self.assertTrue(any(entry.value == "。" for entry in numeric.filtered_candidates))
 
     def test_receiver_catalog_excludes_archival_legal_entries(self):
         catalog = build_receiver_catalog()
