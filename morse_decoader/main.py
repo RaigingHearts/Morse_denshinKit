@@ -359,6 +359,17 @@ class MorseDecoderApp(tk.Tk):
         session_event = self.receive_session.record(fragment, uncertain=uncertain)
         if fragment.mode_transition and not uncertain:
             self.receive_mode_variable.set(fragment.mode_transition)
+            # Keep the profile selector available outside a signal-confirmed
+            # Wabun interval, but prevent a manual return from bypassing RATA.
+            mode_selector = self.__dict__.get("receive_mode_combobox")
+            if mode_selector is not None:
+                mode_selector.config(
+                    state=(
+                        tk.DISABLED
+                        if fragment.mode_transition != "欧文"
+                        else "readonly"
+                    )
+                )
         event_labels = {
             RECEIVE_EVENT_HORE_CONFIRMED: "ホレ確定",
             RECEIVE_EVENT_HORE_AMBIGUOUS: "ホレ曖昧",
@@ -457,7 +468,7 @@ class MorseDecoderApp(tk.Tk):
                 else "終了（[ラタ]による欧文自動復帰）"
                 if self.receive_session.wabun_interval_started
                 and self.receive_session.wabun_interval_end_reason == "rata"
-                else "終了（利用者による欧文切替）"
+                else "終了（[ラタ]による欧文自動復帰）"
                 if self.receive_session.wabun_interval_started
                 else "未開始／確定なし"
             ),
@@ -634,7 +645,7 @@ class MorseDecoderApp(tk.Tk):
             self.refresh_input_devices_button.config(state=tk.DISABLED)
         # A receive session follows the received control signals. Manual mode
         # selection is intentionally unavailable until decoding has stopped.
-        self.receive_mode_combobox.config(state=tk.DISABLED)
+        self.receive_mode_combobox.config(state="readonly")
 
         # 状態リセット
         self.decoder_core.reset()
