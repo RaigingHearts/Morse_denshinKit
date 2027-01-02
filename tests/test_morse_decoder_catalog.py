@@ -331,23 +331,26 @@ class ReceiverCatalogTests(unittest.TestCase):
         )
         self.assertIn('"', quote.aliases)
 
-    def test_k_signal_remains_ambiguous_with_letter_k(self):
+    def test_k_is_one_character_with_contextual_invitation_to_transmit_use(self):
         self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, INTERNATIONAL_RECEIVE_NAMESPACES)
         self.assertIn(NAMESPACE_PROCEDURAL_SIGNAL, AMATEUR_WABUN_RECEIVE_NAMESPACES)
+        self.assertNotIn("K", PROCEDURAL_SIGNAL_CODE_DICT)
         result = self.catalog.resolve(
             "-.-",
             active_namespaces=(NAMESPACE_INTERNATIONAL, NAMESPACE_PROCEDURAL_SIGNAL),
         )
-        self.assertEqual(result.status, STATUS_AMBIGUOUS)
+        self.assertEqual(result.status, STATUS_CONFIRMED)
+        self.assertEqual(len(result.filtered_candidates), 1)
+        entry = result.filtered_candidates[0]
+        self.assertEqual(entry.entry_id, "international:K")
+        self.assertEqual(entry.value, "K")
+        self.assertEqual(entry.namespace, NAMESPACE_INTERNATIONAL)
+        self.assertEqual(entry.transmission_form, TRANSMISSION_FORM_SINGLE_CHARACTER)
+        self.assertEqual(len(entry.source_refs), 2)
         self.assertEqual(
-            {entry.value for entry in result.filtered_candidates},
-            {"K", "[K]（送信要求）"},
+            {ref.source_id for ref in entry.source_refs},
+            {"IARU_R1_EOP_2026_4TH_EDITION", "ITU_R_M1677_1"},
         )
-        signal = next(
-            entry for entry in result.filtered_candidates
-            if entry.namespace == NAMESPACE_PROCEDURAL_SIGNAL
-        )
-        self.assertEqual(len(signal.source_refs), 2)
 
     def test_ar_plus_is_an_alias_not_a_competing_candidate(self):
         result = self.catalog.resolve(
@@ -370,7 +373,7 @@ class ReceiverCatalogTests(unittest.TestCase):
 
     def test_transmission_form_is_independent_of_signal_namespace(self):
         expected = {
-            "K": (NAMESPACE_PROCEDURAL_SIGNAL, TRANSMISSION_FORM_SINGLE_CHARACTER),
+            "K": (NAMESPACE_INTERNATIONAL, TRANSMISSION_FORM_SINGLE_CHARACTER),
             "AS": (NAMESPACE_PROCEDURAL_SIGNAL, TRANSMISSION_FORM_CONTINUOUS),
             "CT": (NAMESPACE_PROCEDURAL_SIGNAL, TRANSMISSION_FORM_CONTINUOUS),
             "BK": (NAMESPACE_PROSIGN, TRANSMISSION_FORM_CONTINUOUS),
@@ -383,9 +386,13 @@ class ReceiverCatalogTests(unittest.TestCase):
         for signal, (namespace, form) in expected.items():
             with self.subTest(signal=signal):
                 entry_id = (
-                    "procedural-signal:" + signal
-                    if namespace == NAMESPACE_PROCEDURAL_SIGNAL
-                    else "prosign:" + signal
+                    "international:" + signal
+                    if namespace == NAMESPACE_INTERNATIONAL
+                    else (
+                        "procedural-signal:" + signal
+                        if namespace == NAMESPACE_PROCEDURAL_SIGNAL
+                        else "prosign:" + signal
+                    )
                 )
                 entry = next(
                     entry for entry in self.catalog.entries
@@ -562,7 +569,6 @@ class ReceiverCatalogTests(unittest.TestCase):
             ".---": {("J", NAMESPACE_INTERNATIONAL), ("ヲ", NAMESPACE_WABUN)},
             "-.-": {
                 ("K", NAMESPACE_INTERNATIONAL),
-                ("[K]（送信要求）", NAMESPACE_PROCEDURAL_SIGNAL),
                 ("ワ", NAMESPACE_WABUN),
             },
             ".-..": {("L", NAMESPACE_INTERNATIONAL), ("カ", NAMESPACE_WABUN)},
