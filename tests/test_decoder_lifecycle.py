@@ -383,6 +383,21 @@ class DecoderNumericPresentationTests(unittest.TestCase):
 
 
 class DecoderModeSelectionLifecycleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_decoder_module()
+
+    def test_confirmed_control_transition_discards_queued_manual_mode_change(self):
+        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
+        app.receive_mode_requests = queue.Queue()
+        app.receive_mode_requests.put("欧文")
+        app._pending_receive_mode = "和文（数字略体）"
+
+        app._discard_pending_receive_mode_requests()
+
+        self.assertIsNone(app._pending_receive_mode)
+        self.assertTrue(app.receive_mode_requests.empty())
+
     def test_mode_selector_is_locked_only_during_signal_controlled_wabun_interval(self):
         source = DECODER_PATH.read_text(encoding="utf-8")
         tree = ast.parse(source)
