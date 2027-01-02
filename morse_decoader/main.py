@@ -830,10 +830,21 @@ class MorseDecoderApp(tk.Tk):
                             previous_state, duration_samples = transition
                             duration = duration_samples / float(SAMPLE_RATE)
                             if previous_state == PcmSignalTracker.SILENCE:
-                                self.process_silence_gap(duration)
-                                self._apply_pending_receive_mode_if_boundary(
-                                    signal_tracker, boundary_reached=True
-                                )
+                                fragment = self.process_silence_gap(duration)
+                                if fragment is not None and fragment.mode_transition:
+                                    # A confirmed control signal takes precedence
+                                    # over any profile change queued before its UI
+                                    # notification reached the main thread.
+                                    self._pending_receive_mode = None
+                                    while True:
+                                        try:
+                                            self.receive_mode_requests.get_nowait()
+                                        except queue.Empty:
+                                            break
+                                else:
+                                    self._apply_pending_receive_mode_if_boundary(
+                                        signal_tracker, boundary_reached=True
+                                    )
                             else:
                                 self.process_sound_element(duration)
 
@@ -898,6 +909,7 @@ class MorseDecoderApp(tk.Tk):
             self.output_queue.put((_CANDIDATE_MESSAGE, fragment, False))
         if timing_changed:
             self.output_queue.put(_STATUS_UPDATE)
+        return fragment
 
 
     def check_queue(self):
