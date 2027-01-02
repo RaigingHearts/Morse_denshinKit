@@ -1,6 +1,7 @@
 """Tests for selectable and copyable exception dialogs."""
 
 import unittest
+from contextlib import ExitStack
 from unittest import mock
 
 import morse_error_dialog
@@ -93,13 +94,34 @@ class CopyableErrorDialogTests(unittest.TestCase):
             buttons.append(widget)
             return widget
 
-        with (
-            mock.patch.object(morse_error_dialog.tk, "Toplevel", return_value=dialog),
-            mock.patch.object(morse_error_dialog.ttk, "Frame", side_effect=lambda *a, **k: FakeWidget(**k)),
-            mock.patch.object(morse_error_dialog.tk, "Text", side_effect=make_text),
-            mock.patch.object(morse_error_dialog.ttk, "Scrollbar", side_effect=lambda *a, **k: FakeWidget(**k)),
-            mock.patch.object(morse_error_dialog.ttk, "Button", side_effect=make_button),
-        ):
+        with ExitStack() as stack:
+            stack.enter_context(
+                mock.patch.object(
+                    morse_error_dialog.tk, "Toplevel", return_value=dialog
+                )
+            )
+            stack.enter_context(
+                mock.patch.object(
+                    morse_error_dialog.ttk, "Frame",
+                    side_effect=lambda *a, **k: FakeWidget(**k),
+                )
+            )
+            stack.enter_context(
+                mock.patch.object(
+                    morse_error_dialog.tk, "Text", side_effect=make_text
+                )
+            )
+            stack.enter_context(
+                mock.patch.object(
+                    morse_error_dialog.ttk, "Scrollbar",
+                    side_effect=lambda *a, **k: FakeWidget(**k),
+                )
+            )
+            stack.enter_context(
+                mock.patch.object(
+                    morse_error_dialog.ttk, "Button", side_effect=make_button
+                )
+            )
             morse_error_dialog.show_copyable_error(None, "Test error", message)
 
         self.assertEqual(dialog.window_title, "Test error")
