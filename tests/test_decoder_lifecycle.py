@@ -550,6 +550,60 @@ class DecoderCompositeModeTransitionTests(unittest.TestCase):
         self.assertIn("prosign:UNDERSTOOD", candidate_ids)
         self.assertNotIn("amateur-wabun:メ", following_ids)
 
+    def test_manual_wabun_profile_does_not_enable_rata_auto_return(self):
+        module = self.module
+        cases = (
+            (
+                module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                module.PROFILE_AMATEUR_JOINED,
+            ),
+            (
+                module.AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+                module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+            ),
+        )
+        for namespaces, profile in cases:
+            with self.subTest(profile=profile):
+                core = module.MorseDecoderCore(
+                    catalog=module.build_receiver_catalog(),
+                    active_namespaces=namespaces,
+                    active_profile=profile,
+                    mode_transitions={
+                        "amateur-wabun:control:hore": (
+                            module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+                            module.PROFILE_AMATEUR_JOINED,
+                            "和文（アマチュア連接）",
+                        ),
+                        "amateur-wabun:control:rata": (
+                            module.INTERNATIONAL_RECEIVE_NAMESPACES,
+                            None,
+                            "欧文",
+                            (
+                                module.PROFILE_AMATEUR_JOINED,
+                                module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
+                            ),
+                            True,
+                        ),
+                    },
+                )
+
+                rata = core._resolve_candidate_fragment("...-.", "CHARACTER")
+                candidate_ids = {
+                    entry.entry_id for entry in rata.resolution.filtered_candidates
+                }
+                self.assertIn("amateur-wabun:control:rata", candidate_ids)
+                self.assertIn("prosign:UNDERSTOOD", candidate_ids)
+                self.assertIsNone(rata.mode_transition)
+                self.assertEqual(core.active_namespaces, namespaces)
+                self.assertEqual(core.active_profile, profile)
+                self.assertFalse(core._wabun_interval_open)
+
+                event = module.CompositeReceiveSessionState().record(rata)
+                self.assertEqual(
+                    event.event_type,
+                    module.RECEIVE_EVENT_RATA_WITHOUT_CONFIRMED_HORE,
+                )
+
     def test_two_complete_hore_rata_cycles_preserve_live_numeric_text_space(self):
         module = self.module
         app = module.MorseDecoderApp.__new__(module.MorseDecoderApp)
