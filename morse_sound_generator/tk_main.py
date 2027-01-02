@@ -306,6 +306,16 @@ class MorseTelegraphApp:
         )
         self.phrase_scroll_frame.pack(pady=3, fill="x", padx=10)
 
+        self.template_phrase_controls_frame = tk.Frame(self.phrase_scroll_frame)
+        self.template_phrase_controls_frame.pack(fill="x", padx=5, pady=(0, 3))
+        self.template_phrase_toggle_button = tk.Button(
+            self.template_phrase_controls_frame,
+            text="電信定型文を非表示",
+            command=self.toggle_template_phrase_visibility,
+            font=("Inter", 9), relief=tk.RAISED, bd=2,
+        )
+        self.template_phrase_toggle_button.pack(side=tk.LEFT)
+
         self.phrase_scroll_canvas = tk.Canvas(
             self.phrase_scroll_frame, height=330, highlightthickness=0
         )
@@ -394,6 +404,27 @@ class MorseTelegraphApp:
         self._closing = False
         self.master.protocol("WM_DELETE_WINDOW", self._on_close)
         self.master.after(50, self._poll_playback_results)
+
+    def toggle_template_phrase_visibility(self):
+        """Show or hide only the 電信定型文 buttons in the shared phrase panel."""
+        if self.template_phrase_frame.winfo_manager():
+            self.template_phrase_frame.pack_forget()
+            self.template_phrase_toggle_button.config(text="電信定型文を表示")
+        else:
+            category_frames = [
+                child for child in self.phrase_scroll_content.winfo_children()
+                if child is not self.template_phrase_frame
+            ]
+            pack_options = {"pady": 3, "fill": "x", "padx": 5}
+            if category_frames:
+                self.template_phrase_frame.pack(
+                    before=category_frames[0], **pack_options
+                )
+            else:
+                self.template_phrase_frame.pack(**pack_options)
+            self.template_phrase_toggle_button.config(text="電信定型文を非表示")
+
+        self._update_phrase_scroll_region()
 
     def _update_phrase_scroll_region(self, event=None):
         """Update the scrollable bounds after phrase widgets are laid out."""
