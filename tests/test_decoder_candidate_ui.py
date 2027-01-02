@@ -11,6 +11,7 @@ from morse_catalog import (
     KIND_CHARACTER,
     NAMESPACE_RECEIVER_ONLY,
     NAMESPACE_WABUN,
+    PROFILE_AMATEUR_JOINED,
     STATUS_AMBIGUOUS,
     MorseEntry,
 )
