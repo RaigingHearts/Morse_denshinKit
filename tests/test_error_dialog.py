@@ -128,7 +128,13 @@ class CopyableErrorDialogTests(unittest.TestCase):
             morse_error_dialog.show_copyable_error(None, "Test error", message)
 
         self.assertEqual(dialog.window_title, "Test error")
-        self.assertEqual(text_widgets[0].calls[0], ("pack", mock.ANY))
+        self.assertIn(("pack", mock.ANY), text_widgets[0].calls)
+        self.assertTrue(
+            any(
+                call[0] == "configure" and "yscrollcommand" in call[1]
+                for call in text_widgets[0].calls
+            )
+        )
         self.assertIn(("insert", "1.0", message), text_widgets[0].calls)
         self.assertIn(
             ("configure", {"state": morse_error_dialog.tk.DISABLED}),
