@@ -282,6 +282,15 @@ class MorseDecoderApp(tk.Tk):
         self.output_queue.put((_RECEIVE_MODE_APPLIED, selected_mode))
         return True
 
+    def _discard_pending_receive_mode_requests(self):
+        """Discard manual filter changes superseded by a confirmed control signal."""
+        self._pending_receive_mode = None
+        while True:
+            try:
+                self.receive_mode_requests.get_nowait()
+            except queue.Empty:
+                break
+
     def _apply_queued_receive_mode_after_worker(self):
         """Apply a deferred profile/filter selection after the worker has stopped."""
         requests = self.__dict__.get("receive_mode_requests")
@@ -835,12 +844,7 @@ class MorseDecoderApp(tk.Tk):
                                     # A confirmed control signal takes precedence
                                     # over any profile change queued before its UI
                                     # notification reached the main thread.
-                                    self._pending_receive_mode = None
-                                    while True:
-                                        try:
-                                            self.receive_mode_requests.get_nowait()
-                                        except queue.Empty:
-                                            break
+                                    self._discard_pending_receive_mode_requests()
                                 else:
                                     self._apply_pending_receive_mode_if_boundary(
                                         signal_tracker, boundary_reached=True
