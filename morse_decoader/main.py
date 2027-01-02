@@ -44,7 +44,6 @@ from morse_catalog import PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC
 from morse_signal import AdaptiveSignalDetector, DEFAULT_RMS_THRESHOLD, PcmSignalTracker
 from morse_audio_devices import format_device_label, query_audio_devices
 from morse_error_dialog import show_copyable_error
-from morse_error_dialog import show_copyable_error
 
 _STATUS_UPDATE = object()
 _AUDIO_THREAD_FINISHED = object()
