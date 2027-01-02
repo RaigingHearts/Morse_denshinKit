@@ -518,9 +518,6 @@ class MorseDecoderApp(tk.Tk):
                 if self.receive_session.wabun_interval_open
                 else "終了（[ラタ]による欧文自動復帰）"
                 if self.receive_session.wabun_interval_started
-                and self.receive_session.wabun_interval_end_reason == "rata"
-                else "終了（[ラタ]による欧文自動復帰）"
-                if self.receive_session.wabun_interval_started
                 else "未開始／確定なし"
             ),
             "",
