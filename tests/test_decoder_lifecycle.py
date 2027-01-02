@@ -382,131 +382,45 @@ class DecoderNumericPresentationTests(unittest.TestCase):
         self.assertEqual(app._entry_output(numeric, resolution), "４")
 
 
-class DecoderLiveModeSwitchTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.module = load_decoder_module()
-
-    def make_app(self):
-        app = self.module.MorseDecoderApp.__new__(self.module.MorseDecoderApp)
-        app.is_decoding = True
-        app.receive_mode_variable = mock.Mock()
-        app.receive_mode_variable.get.return_value = "欧文"
-        app.receive_mode_variable.set = mock.Mock()
-        app.receive_mode_requests = queue.Queue()
-        app._pending_receive_mode = None
-        app.output_queue = queue.Queue()
-        app.decoder_core = mock.Mock()
-        app.receive_session = self.module.CompositeReceiveSessionState()
-        app.decoder_core.current_sequence = ""
-        app.decoder_core.active_namespaces = self.module.INTERNATIONAL_RECEIVE_NAMESPACES
-        app.decoder_core.active_profile = None
-        return app
-
-    def test_mode_change_during_decode_is_queued_without_resetting_or_clearing(self):
-        app = self.make_app()
-        app.on_receive_mode_changed()
-
-        self.assertEqual(app.receive_mode_requests.get_nowait(), "欧文")
-        app.decoder_core.reset.assert_not_called()
-
-    def test_manual_mode_change_waits_until_current_character_boundary(self):
-        app = self.make_app()
-        app.receive_mode_requests.put("和文（アマチュア連接）")
-        app.decoder_core.current_sequence = "."
-        tracker = mock.Mock()
-        tracker.state = self.module.PcmSignalTracker.SILENCE
-
-        self.assertFalse(app._apply_pending_receive_mode_if_boundary(tracker))
-        self.assertEqual(app._pending_receive_mode, "和文（アマチュア連接）")
-        app.decoder_core.current_sequence = ""
-
-        self.assertTrue(app._apply_pending_receive_mode_if_boundary(tracker))
-        self.assertEqual(
-            app.decoder_core.active_namespaces,
-            self.module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+class DecoderModeSelectionLifecycleTests(unittest.TestCase):
+    def test_mode_selector_is_disabled_for_the_entire_active_receive_session(self):
+        source = DECODER_PATH.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        app_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MorseDecoderApp"
         )
-        self.assertEqual(
-            app.decoder_core.active_profile,
-            self.module.PROFILE_AMATEUR_JOINED,
+        methods = {
+            node.name: node for node in app_class.body
+            if isinstance(node, ast.FunctionDef)
+        }
+        start_source = ast.get_source_segment(
+            source, methods["start_decoding"]
         )
-        message = app.output_queue.get_nowait()
-        self.assertIs(message[0], self.module._RECEIVE_MODE_APPLIED)
-        self.assertEqual(message[1], "和文（アマチュア連接）")
-
-    def test_completed_silence_boundary_applies_before_next_tone(self):
-        app = self.make_app()
-        app.receive_mode_requests.put("和文（アマチュア連接）")
-        tracker = mock.Mock()
-        # The signal tracker has already detected the next tone, but the
-        # previous character's silence has just been consumed.
-        tracker.state = self.module.PcmSignalTracker.SOUND
-
-        self.assertTrue(
-            app._apply_pending_receive_mode_if_boundary(
-                tracker, boundary_reached=True
-            )
+        finish_source = ast.get_source_segment(
+            source, methods["_finish_decoding"]
         )
-        self.assertEqual(
-            app.decoder_core.active_namespaces,
-            self.module.AMATEUR_WABUN_RECEIVE_NAMESPACES,
+        self.assertIn("self.receive_mode_combobox.config(state=tk.DISABLED)", start_source)
+        self.assertIn('self.receive_mode_combobox.config(state="readonly")', finish_source)
+
+    def test_manual_mode_change_is_not_queued_during_decode(self):
+        source = DECODER_PATH.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        app_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MorseDecoderApp"
         )
-
-    def test_mode_change_does_not_apply_while_tone_is_in_progress(self):
-        app = self.make_app()
-        app.receive_mode_requests.put("和文（数字略体）")
-        tracker = mock.Mock()
-        tracker.state = self.module.PcmSignalTracker.SOUND
-
-        self.assertFalse(app._apply_pending_receive_mode_if_boundary(tracker))
-        app.decoder_core.reset.assert_not_called()
-
-    def test_deferred_mode_is_applied_after_worker_stops_without_clearing_records(self):
-        app = self.make_app()
-        app.receive_session.wabun_interval_open = True
-        app.receive_session.wabun_interval_started = True
-        app.receive_mode_requests.put("和文（数字略体）")
-        app._apply_queued_receive_mode_after_worker()
-
-        self.assertEqual(
-            app.decoder_core.active_namespaces,
-            self.module.AMATEUR_WABUN_ABBREVIATED_NUMERIC_RECEIVE_NAMESPACES,
+        handler = next(
+            node for node in app_class.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "on_receive_mode_changed"
         )
-        self.assertEqual(
-            app.decoder_core.active_profile,
-            self.module.PROFILE_AMATEUR_WABUN_ABBREVIATED_NUMERIC,
-        )
-        self.assertTrue(app.receive_session.wabun_interval_open)
-        app.receive_mode_variable.set.assert_called_once_with("和文（数字略体）")
-        app.decoder_core.reset.assert_not_called()
-
-    def test_worker_applied_international_mode_closes_wabun_interval(self):
-        app = self.make_app()
-        app.is_decoding = False
-        app._worker_finished = False
-        app.audio_thread = None
-        app.receive_session.wabun_interval_open = True
-        app.receive_session.wabun_interval_started = True
-        app.output_queue.put((self.module._RECEIVE_MODE_APPLIED, "欧文"))
-
-        app.check_queue()
-
-        self.assertFalse(app.receive_session.wabun_interval_open)
-        self.assertTrue(app.receive_session.wabun_interval_started)
-        app.receive_mode_variable.set.assert_called_once_with("欧文")
-
-    def test_deferred_international_mode_closes_wabun_interval_without_resetting_history(self):
-        app = self.make_app()
-        app.receive_session.wabun_interval_open = True
-        app.receive_session.wabun_interval_started = True
-        app.receive_mode_requests.put("欧文")
-
-        app._apply_queued_receive_mode_after_worker()
-
-        self.assertFalse(app.receive_session.wabun_interval_open)
-        self.assertTrue(app.receive_session.wabun_interval_started)
-        app.receive_mode_variable.set.assert_called_once_with("欧文")
-        app.decoder_core.reset.assert_not_called()
+        attributes = {
+            node.attr for node in ast.walk(handler)
+            if isinstance(node, ast.Attribute)
+        }
+        self.assertNotIn("receive_mode_requests", attributes)
+        self.assertNotIn("_pending_receive_mode", attributes)
 
 
 class DecoderCompositeModeTransitionTests(unittest.TestCase):
